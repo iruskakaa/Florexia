@@ -12,12 +12,11 @@
     }
     return SPRITES[name];
   }
-  ['c_burg_long', 'c_burg_short', 'c_dark_short'].forEach(loadSprite);
+  ['c_burg_plain', 'c_dark_plain'].forEach(loadSprite);
+  // Yüzsüz, şapkasız modeller: kız bordo, erkek siyah
   F.charSprite = function (o) {
-    const hair = o.hair || 'hair_short';
     const boyColor = String(o.body || '').toLowerCase() === '#58a6ff';
-    if (boyColor) return 'c_dark_short';
-    return (hair === 'hair_long' || hair === 'hair_twin' || hair === 'hair_bun') ? 'c_burg_long' : 'c_burg_short';
+    return boyColor ? 'c_dark_plain' : 'c_burg_plain';
   };
 
   function hex(c) {

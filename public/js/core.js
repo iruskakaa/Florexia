@@ -19,7 +19,29 @@
 
   F.$ = (sel, root) => (root || document).querySelector(sel);
   F.$$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
-  F.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Süslü (şekilli) Unicode harfleri normal harfe çevirir: "Lᴀᴠɪɴɪᴀ" -> "Lavinia"
+  const FANCY = {
+    '\u1D00': 'a', '\u0299': 'b', '\u1D04': 'c', '\u1D05': 'd', '\u1D07': 'e', '\uA730': 'f', '\u0262': 'g', '\u029C': 'h',
+    '\u026A': 'i', '\u1D0A': 'j', '\u1D0B': 'k', '\u029F': 'l', '\u1D0D': 'm', '\u0274': 'n', '\u1D0F': 'o', '\u1D18': 'p',
+    '\u0280': 'r', '\uA731': 's', '\u1D1B': 't', '\u1D1C': 'u', '\u1D20': 'v', '\u1D21': 'w', '\u028F': 'y', '\u1D22': 'z',
+    '\u1D43': 'a', '\u1D47': 'b', '\u1D9C': 'c', '\u1D48': 'd', '\u1D49': 'e', '\u1DA0': 'f', '\u1D4D': 'g', '\u02B0': 'h',
+    '\u2071': 'i', '\u02B2': 'j', '\u1D4F': 'k', '\u02E1': 'l', '\u1D50': 'm', '\u207F': 'n', '\u1D52': 'o', '\u1D56': 'p',
+    '\u02B3': 'r', '\u02E2': 's', '\u1D57': 't', '\u1D58': 'u', '\u1D5B': 'v', '\u02B7': 'w', '\u02E3': 'x', '\u02B8': 'y', '\u1DBB': 'z',
+    '\u1D2C': 'A', '\u1D2E': 'B', '\u1D30': 'D', '\u1D31': 'E', '\u1D33': 'G', '\u1D34': 'H', '\u1D35': 'I', '\u1D36': 'J',
+    '\u1D37': 'K', '\u1D38': 'L', '\u1D39': 'M', '\u1D3A': 'N', '\u1D3C': 'O', '\u1D3E': 'P', '\u1D3F': 'R', '\u1D40': 'T',
+    '\u1D41': 'U', '\u2C7D': 'V', '\u1D42': 'W', '\u1D4A': 'a', '\u2090': 'a', '\u2091': 'e', '\u2092': 'o', '\u2093': 'x',
+    '\u2095': 'h', '\u2096': 'k', '\u2097': 'l', '\u2098': 'm', '\u2099': 'n', '\u209A': 'p', '\u209B': 's', '\u209C': 't'
+  };
+  F.plain = (s) => {
+    s = String(s == null ? '' : s);
+    if (/^[\x20-\x7E\u00A0-\u024F\u2000-\u206F]*$/.test(s)) return s;
+    let n = s;
+    try { n = s.normalize('NFKC'); } catch (e) { /* yok */ }
+    let out = '';
+    for (const ch of n) out += FANCY[ch] || ch;
+    return out;
+  };
+  F.esc = (s) => F.plain(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   F.fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
   F.days = (n) => n + ' ' + t('daysUnit');
   F.err = (code) => t('err_' + (code || 'BAD'));

@@ -212,7 +212,7 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const roleIc = dead ? 'ghost' : (role ? F.roleEmoji(role) : null);
     if (roleIc) drawIco(roleIc, 0, -103, 20);
-    const label = ((info ? info.name : '?') + (isMe ? ' (' + t('you') + ')' : '')).slice(0, 22);
+          const label = ((info ? F.plain(info.name) : '?') + (isMe ? ' (' + t('you') + ')' : '')).slice(0, 22);
     ctx.font = 'bold 13px system-ui, sans-serif';
     const w = ctx.measureText(label).width + 16;
     ctx.fillStyle = isMe ? 'rgba(255,214,90,0.95)' : 'rgba(18,12,30,0.82)';
@@ -402,7 +402,7 @@
   function onEvent(ev) {
     const room = F.currentRoom;
     if (!room) return;
-    const nm = (id) => { const p = room.players.find(x => x.id === id); return p ? p.name : '?'; };
+    const nm = (id) => { const p = room.players.find(x => x.id === id); return p ? F.plain(p.name) : '?'; };
     if (ev.type === 'shot') addFeed(t('eventShot', { name: nm(ev.by) }));
     else if (ev.type === 'death') addFeed(t('eventDeath', { name: nm(ev.target) }));
     else if (ev.type === 'pickup') addFeed(t('eventPickup', { name: nm(ev.by) }));
