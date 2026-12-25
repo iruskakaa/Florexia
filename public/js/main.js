@@ -54,7 +54,6 @@
       '<div class="xp-bar"><i style="width:' + xpPct + '%"></i></div></div></div>' +
       '<div class="tb-right">' +
       '<span class="chip coin" title="' + E(t('diamonds')) + '">' + F.icon('diamond') + ' <b>' + F.fmt(me.diamonds) + '</b></span>' +
-      '<span class="chip star" title="' + E(t('level')) + '">' + F.icon('fame') + ' <b>' + F.fmt(me.level) + '</b></span>' +
       '<button class="tb-profile" id="tbProfile">' + F.avatar({ name: me.name, avatar: me.avatar, frame: me.equipped.frame, gender: me.gender }, 38) + '<span class="tb-name">' + E(me.name) + '</span></button>' +
       '</div>';
     tb.querySelector('#brandBtn').addEventListener('click', () => F.showView('lobby'));

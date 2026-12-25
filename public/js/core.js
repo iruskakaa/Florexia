@@ -49,7 +49,7 @@
     for (const ch of n) out += FANCY[ch] || ch;
     return out;
   };
-  F.esc = (s) => F.plain(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  F.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   F.fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
   F.days = (n) => n + ' ' + t('daysUnit');
   F.err = (code) => t('err_' + (code || 'BAD'));
@@ -154,7 +154,7 @@
     const name = (u && (u.name || u.username)) || '?';
     const inner = avatar
       ? '<img src="' + F.esc(avatar) + '" alt="">'
-      : '<span class="av-letter">' + F.esc(String(name).charAt(0).toUpperCase()) + '</span>';
+      : '<span class="av-letter">' + F.esc((Array.from(String(name))[0] || '?').toUpperCase()) + '</span>';
     const g = (u && u.gender) === 'e' ? 'g-m' : 'g-f';
     return '<div class="av f-' + F.esc(frame) + ' ' + g + ' ' + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px"><div class="av-core">' + inner + '</div></div>';
   };

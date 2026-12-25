@@ -824,7 +824,7 @@
         shoes: SHOE[eq.shoes] || '#3b3b44',
         walk: walk[p.id] || 0, moving: !!moving[p.id], t: ts
       });
-      const label = (F.plain(p.name || '?') + (isMe ? ' (' + t('you') + ')' : '')).slice(0, 22);
+      const label = Array.from(String(p.name || '?')).slice(0, 22).join('') + (isMe ? ' (' + t('you') + ')' : '');
       ctx.font = 'bold 13px system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const w = ctx.measureText(label).width + 16;
