@@ -186,6 +186,19 @@
     fr.readAsDataURL(file);
   });
 
+  F.readMedia = (file, max) => new Promise((resolve, reject) => {
+    if (!file) return reject('NO_MEDIA');
+    if (file.size > 9 * 1024 * 1024) return reject('TOO_BIG');
+    const isVideo = /^video\//.test(file.type);
+    if (isVideo) {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => reject('READ');
+      fr.readAsDataURL(file);
+      return;
+    }
+    F.readImage(file, max || 1200).then(resolve, reject);
+  });
   F.copy = (text) => {
     const done = () => F.toast(t('copied'), 'ok');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);

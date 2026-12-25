@@ -100,7 +100,18 @@
     const isMe = rel.isMe;
     const now = Date.now();
     const ms = u.marriageSlots || 1;
-    let h = '<div class="profile">';
+    const bg = (u && u.profileBg) || null;
+    let bgHtml = '';
+    if (bg && bg.kind === 'image' && bg.value) {
+      bgHtml = '<div class="profile-bg profile-bg-img"><img src="' + E(bg.value) + '" alt=""></div>';
+    } else if (bg && bg.kind === 'video' && bg.value) {
+      bgHtml = '<div class="profile-bg profile-bg-vid"><video src="' + E(bg.value) + '" autoplay muted loop playsinline></video></div>';
+    } else if (bg && bg.kind === 'color' && bg.value) {
+      bgHtml = '<div class="profile-bg profile-bg-color" style="--pbg:' + E(F.colorHex(bg.value)) + '"></div>';
+    } else {
+      bgHtml = '<div class="profile-bg profile-bg-default"></div>';
+    }
+    let h = bgHtml + '<div class="profile-fx"></div><div class="profile">';
 
     /* Banner + başlık */
     h += '<div class="p-banner ' + (u.banner ? 'has-img' : '') + '">' + (u.banner ? '<img src="' + E(u.banner) + '" alt="">' : '<div class="p-banner-art"></div>') + '</div>';
@@ -1070,6 +1081,12 @@
       '<label class="switch-row"><div><b>' + E(t('showOnline')) + '</b></div>' +
       '<input type="checkbox" id="setOnline" ' + (u.settings.showOnline ? 'checked' : '') + '></label>' +
       '<p class="muted small">' + E(t('lastSeen', { time: F.timeAgo(u.lastSeen) })) + '</p></section>' +
+      '<section class="card"><h3>' + E(t('profileBgTitle')) + '</h3>' +
+      '<div class="pb-preview" id="pbPreview"></div>' +
+      '<div class="pb-colors" id="pbColors"></div>' +
+      '<div class="upload-row"><label class="btn ghost small file-btn">' + E(t('upload')) + '<input type="file" accept="image/*,video/*" id="pbFile"></label>' +
+      '<input id="pbUrl" placeholder="' + E(t('orUrl')) + '" value=""></div>' +
+      '<div class="row end gap"><button class="btn ghost small" id="pbClear">' + E(t('clear')) + '</button><button class="btn primary small" id="pbSave">' + E(t('save')) + '</button></div></section>' +
       '<section class="card"><h3>' + E(t('suggestions')) + '</h3>' +
       '<textarea id="sugText" rows="3" maxlength="1000" placeholder="' + E(t('suggestionPlaceholder')) + '"></textarea>' +
       '<div class="row end"><button class="btn primary" id="sugSend">' + E(t('sendSuggestion')) + '</button></div></section>' +
@@ -1115,6 +1132,59 @@
         F.setMe(r.data.user);
         if (F.view === 'profile') F.views.profile();
       }
+      F.toast(t('saved'), 'ok');
+    });
+
+    // Profil arka planı özelleştirme
+    let pb = F.me.profileBg || null;
+    const colorsEl = root.querySelector('#pbColors');
+    const previewEl = root.querySelector('#pbPreview');
+    const renderPbPreview = () => {
+      if (!previewEl) return;
+      if (!pb) { previewEl.innerHTML = '<div class="pb-prev-default"></div>'; return; }
+      if (pb.kind === 'image') previewEl.innerHTML = '<img src="' + E(pb.value) + '">';
+      else if (pb.kind === 'video') previewEl.innerHTML = '<video src="' + E(pb.value) + '" autoplay muted loop playsinline></video>';
+      else if (pb.kind === 'color') previewEl.innerHTML = '<div class="pb-prev-color" style="background:' + E(F.colorHex(pb.value)) + '"></div>';
+    };
+    if (colorsEl) {
+      colorsEl.innerHTML = (F.COLORS || []).map(c => '<button class="pb-color ' + (pb && pb.kind === 'color' && pb.value === c.id ? 'active' : '') + '" data-pbcolor="' + E(c.id) + '" style="background:' + E(c.color) + '" title="' + E(c.id) + '"></button>').join('');
+      colorsEl.querySelectorAll('[data-pbcolor]').forEach(b => b.addEventListener('click', () => {
+        pb = { kind: 'color', value: b.dataset.pbcolor };
+        colorsEl.querySelectorAll('[data-pbcolor]').forEach(x => x.classList.toggle('active', x === b));
+        renderPbPreview();
+      }));
+    }
+    renderPbPreview();
+    const fileInput = root.querySelector('#pbFile');
+    if (fileInput) fileInput.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try {
+        const data = await F.readMedia(f, 1200);
+        pb = { kind: /^video\//.test(f.type) ? 'video' : 'image', value: data };
+        renderPbPreview();
+      } catch (err) { F.toastErr(err); }
+    });
+    const urlInput = root.querySelector('#pbUrl');
+    const saveBtn = root.querySelector('#pbSave');
+    if (saveBtn) saveBtn.addEventListener('click', async () => {
+      if (urlInput && urlInput.value.trim()) {
+        const v = urlInput.value.trim();
+        pb = { kind: /\.(mp4|webm)(\?|$)/i.test(v) ? 'video' : 'image', value: v };
+      }
+      const r = await F.api('/profile', 'PATCH', { profileBg: pb });
+      if (!r.ok) return F.toastErr(r.error);
+      if (r.data.user) F.setMe(r.data.user);
+      F.toast(t('saved'), 'ok');
+      if (F.view === 'profile') F.views.profile();
+    });
+    const clearBtn = root.querySelector('#pbClear');
+    if (clearBtn) clearBtn.addEventListener('click', async () => {
+      pb = null;
+      const r = await F.api('/profile', 'PATCH', { profileBg: null });
+      if (r.ok && r.data.user) F.setMe(r.data.user);
+      renderPbPreview();
+      if (colorsEl) colorsEl.querySelectorAll('[data-pbcolor]').forEach(x => x.classList.remove('active'));
       F.toast(t('saved'), 'ok');
     });
   };

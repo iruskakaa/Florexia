@@ -706,3 +706,31 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
 .joystick { border: 3px solid #0a0204; background: radial-gradient(circle at 50% 40%, rgba(96,18,36,.6), rgba(8,3,5,.82)); box-shadow: 0 8px 0 rgba(0,0,0,.4), inset 0 0 24px rgba(0,0,0,.6); }
 .joy-knob { background: radial-gradient(circle at 35% 28%, #ffd0da 0%, #ff6a8c 22%, #c2183f 58%, #6a0d22 100%); border: 3px solid #14060b; box-shadow: 0 5px 0 #3d0512, inset 0 3px 0 rgba(255,255,255,.35); }
 .rg-right .room-status .btn.big { border-radius: 18px; }
+
+/* ---------- profil arka planı ---------- */
+.profile { position: relative; z-index: 2; }
+.profile-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: 20px; pointer-events: none; }
+.profile-bg img, .profile-bg video { width: 100%; height: 100%; object-fit: cover; filter: blur(2px) brightness(0.55); transform: scale(1.08); }
+.profile-bg-color { background: radial-gradient(120% 120% at 30% 20%, var(--pbg, #9c1730), #0a0507 78%); opacity: 0.9; }
+.profile-bg-default { background: radial-gradient(120% 120% at 30% 20%, #9c1730, #0a0507 78%); opacity: 0.9; }
+.profile-fx { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.profile-fx::before { content: ''; position: absolute; inset: -20%; background: radial-gradient(circle at 20% 10%, rgba(255,180,200,0.18), transparent 45%), radial-gradient(circle at 80% 80%, rgba(255,120,150,0.12), transparent 50%); animation: profileFx 8s ease-in-out infinite alternate; }
+.profile-fx::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px); background-size: 40px 40px; opacity: 0.12; animation: profileSparkle 6s linear infinite; }
+@keyframes profileFx { from { transform: translate(0,0) scale(1); } to { transform: translate(2%, -2%) scale(1.05); } }
+@keyframes profileSparkle { from { background-position: 0 0; } to { background-position: 40px 40px; } }
+
+/* settings profile bg preview */
+.pb-preview { width: 100%; height: 120px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #0a0507; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; }
+.pb-preview img, .pb-preview video { width: 100%; height: 100%; object-fit: cover; }
+.pb-prev-default { width: 100%; height: 100%; background: radial-gradient(120% 120% at 30% 20%, #9c1730, #0a0507 78%); }
+.pb-prev-color { width: 100%; height: 100%; }
+.pb-colors { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pb-color { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); cursor: pointer; }
+.pb-color.active { border-color: #fff; transform: scale(1.15); }
+
+/* ---------- auth ekranı efekt ---------- */
+#authScreen { background: radial-gradient(900px 640px at 50% -12%, #4a0d1d 0%, transparent 62%), radial-gradient(700px 520px at 100% 105%, #2a0811 0%, transparent 60%), #060304; }
+.auth-wrap { position: relative; }
+.auth-wrap::before { content: ''; position: absolute; inset: -40px; background: radial-gradient(circle at 30% 20%, rgba(216,27,74,0.25), transparent 55%), radial-gradient(circle at 70% 80%, rgba(154,15,48,0.2), transparent 55%); filter: blur(30px); z-index: -1; animation: authGlow 6s ease-in-out infinite alternate; }
+@keyframes authGlow { from { opacity: 0.6; transform: scale(1); } to { opacity: 1; transform: scale(1.05); } }
+.auth-card { box-shadow: 0 24px 60px rgba(0,0,0,0.5), 0 0 40px rgba(216,27,74,0.15); }

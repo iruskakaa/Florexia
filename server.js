@@ -175,6 +175,20 @@ api.patch('/profile', auth, (req, res) => {
   if (b.avatar !== undefined) u.avatar = cleanMedia(b.avatar);
   if (b.banner !== undefined) u.banner = cleanMedia(b.banner);
   if (b.music !== undefined) u.music = D.MUSIC_TRACKS.some(t => t.id === b.music) ? b.music : '';
+  if (b.profileBg !== undefined) {
+    const v = b.profileBg;
+    if (v === null || v === '') { u.profileBg = null; }
+    else if (typeof v === 'object') {
+      const kind = v.kind === 'image' || v.kind === 'video' || v.kind === 'color' ? v.kind : null;
+      let value = '';
+      if (kind === 'color') {
+        value = D.COLORS.some(c => c.id === v.value) ? v.value : '';
+      } else {
+        value = cleanMedia(v.value);
+      }
+      u.profileBg = kind && value ? { kind, value } : null;
+    }
+  }
   D.save(); pushMe(u); broadcastRoomOfUser(u.id);
   res.json({ ok: true, user: pub(u) });
 });
