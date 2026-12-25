@@ -23,7 +23,7 @@
       online.forEach(id => {
         const p = map[id] || { id, name: '?', frame: 'frame_default' };
         const rc = (F.presenceRooms || {})[id];
-        h += '<div class="pcard">' + F.avatar(p, 44) + '<div class="pcard-main"><b>' + E(p.name) + '</b><span class="muted small">@' + E(p.username || '') + (rc ? ' • ' + F.icon('house') + ' ' + E(t('activeFriends')) : '') + '</span></div>' +
+        h += '<div class="pcard" data-act="view" data-id="' + E(id) + '">' + F.avatar(p, 44) + '<div class="pcard-main"><b>' + E(p.name) + '</b><span class="muted small">@' + E(p.username || '') + (rc ? ' • ' + F.icon('house') + ' ' + E(t('activeFriends')) : '') + '</span></div>' +
           (rc ? '<button class="btn small primary" data-joinroom="' + E(rc) + '">' + E(t('joinTheirRoom')) + '</button>' : '') + '</div>';
       });
       h += '</div>';
@@ -41,6 +41,11 @@
     root.querySelector('#lbCodeBtn').addEventListener('click', codeGo);
     root.querySelector('#lbCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') codeGo(); });
     root.querySelectorAll('[data-joinroom]').forEach(b => b.addEventListener('click', () => { if (F.socket) F.socket.emit('room:code', { code: b.dataset.joinroom }); }));
+    F.viewClick(root, (e) => {
+      if (e.target.closest('[data-joinroom]')) return;
+      const v = e.target.closest('[data-act="view"]');
+      if (v) F.openUserProfile(v.dataset.id);
+    });
   };
 
   /* ============================ ODA ============================ */

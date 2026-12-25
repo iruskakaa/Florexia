@@ -12,7 +12,7 @@
   F.unread = 0;
   F.shopFilter = 'all';
   F.wardrobeCat = 'colors';
-  F.lbTab = 'fame';
+  F.lbTab = 'innocent';
   F.profileUserId = null;
   F.activeConv = null;
   F.authTab = 'login';

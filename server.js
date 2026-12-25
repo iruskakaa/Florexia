@@ -707,11 +707,10 @@ api.get('/leaderboard', auth, (req, res) => {
   }
   bf.sort((x, y) => y.value - x.value);
 
-  const sheriff = users.filter(u => (u.sheriffWins || 0) > 0).sort((a, b) => (b.sheriffWins || 0) - (a.sheriffWins || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.sheriffWins || 0 }));
-  const killer = users.filter(u => (u.killerWins || 0) > 0).sort((a, b) => (b.killerWins || 0) - (a.killerWins || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.killerWins || 0 }));
-  const hero = users.filter(u => (u.heroWins || 0) > 0).sort((a, b) => (b.heroWins || 0) - (a.heroWins || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.heroWins || 0 }));
+  const innocent = users.filter(u => (u.innocentWins || 0) > 0).sort((a, b) => (b.innocentWins || 0) - (a.innocentWins || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.innocentWins || 0 }));
+  const level = users.slice().sort((a, b) => (b.level || 0) - (a.level || 0) || (b.xp || 0) - (a.xp || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.level || 1, xp: u.xp || 0 }));
 
-  res.json({ fame, likes, marriages: marriages.slice(0, 100), bestFriends: bf.slice(0, 100), sheriff, killer, hero, weekKey: D.db.weekKey });
+  res.json({ innocent, level, weekKey: D.db.weekKey });
 });
 
 api.patch('/settings', auth, (req, res) => {
@@ -1015,6 +1014,7 @@ function finishGame(room, winner, reason) {
         if (p.role === 'sheriff') { u.sheriffWins = (u.sheriffWins || 0) + 1; progress(u, 'win_sheriff', 1); }
         if (p.role === 'killer') { u.killerWins = (u.killerWins || 0) + 1; progress(u, 'win_killer', 1); }
         if (p.role === 'rescuer') { u.heroWins = (u.heroWins || 0) + 1; progress(u, 'win_hero', 1); }
+        if (p.role === 'innocent' && p.alive) { u.innocentWins = (u.innocentWins || 0) + 1; }
       }
       addXp(u, won ? 100 : 40);
       pushMe(u);
