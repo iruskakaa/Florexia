@@ -572,11 +572,12 @@ function dmConv(a, b) {
   return c;
 }
 function convView(c, u) {
-  const last = c.messages[c.messages.length - 1];
+  const msgs = Array.isArray(c.messages) ? c.messages : (c.messages = []);
+  const last = msgs[msgs.length - 1];
   return {
     id: c.id, type: c.type, name: c.name, avatar: c.avatar, members: c.members,
-    last: last ? { from: last.from, text: last.text.slice(0, 80), ts: last.ts } : null,
-    unread: c.messages.filter(m => m.from !== u.id && !m.readBy.includes(u.id)).length,
+    last: last ? { from: last.from, text: String(last.text || '').slice(0, 80), ts: last.ts } : null,
+    unread: msgs.filter(m => m.from !== u.id && !(m.readBy || []).includes(u.id)).length,
     updatedAt: c.updatedAt
   };
 }
@@ -625,12 +626,13 @@ api.post('/conversations', auth, (req, res) => {
 api.get('/conversations/:id', auth, (req, res) => {
   const u = req.user, c = D.db.conversations[req.params.id];
   if (!canUseConv(c, u)) return res.status(404).json({ error: 'NOT_FOUND' });
+  const msgs = Array.isArray(c.messages) ? c.messages : (c.messages = []);
   let changed = false;
-  for (const m of c.messages) if (!m.readBy.includes(u.id)) { m.readBy.push(u.id); changed = true; }
+  for (const m of msgs) { if (!Array.isArray(m.readBy)) m.readBy = [m.from]; if (!m.readBy.includes(u.id)) { m.readBy.push(u.id); changed = true; } }
   if (changed) { D.save(); if (u.settings && u.settings.readReceipts !== false) emitToMembers(c, u.id, 'convread', { convId: c.id, by: u.id }); }
   const members = c.members.map(id => getUser(id)).filter(Boolean).map(miniUser);
   const full = c.members.map(id => { const x = getUser(id); return { id, readReceipts: x && x.settings ? !!x.settings.readReceipts : true }; });
-  res.json({ conversation: { ...convView(c, u), messages: c.messages.slice(-300), memberInfo: members, memberFlags: full } });
+  res.json({ conversation: { ...convView(c, u), messages: msgs.slice(-300), memberInfo: members, memberFlags: full } });
 });
 
 function emitToMembers(c, exceptId, event, data) {
@@ -640,6 +642,7 @@ function emitToMembers(c, exceptId, event, data) {
 api.post('/conversations/:id/message', auth, (req, res) => {
   const u = req.user, c = D.db.conversations[req.params.id];
   if (!canUseConv(c, u)) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (!Array.isArray(c.messages)) c.messages = [];
   const text = cleanText(req.body.text, 2000);
   if (!text) return res.status(400).json({ error: 'EMPTY' });
   const msg = { id: crypto.randomBytes(5).toString('hex'), from: u.id, text, ts: now(), readBy: [u.id] };
