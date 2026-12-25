@@ -750,7 +750,7 @@ function makeCode() {
   return code;
 }
 function createRoom(hostId) {
-  const room = { code: makeCode(), hostId, players: [], locked: [], chat: [], music: null, lobby: {}, game: null, inputs: {}, createdAt: now() };
+  const room = { code: makeCode(), hostId, players: [], locked: [], chat: [], music: null, lobby: {}, game: null, inputs: {}, startVotes: [], createdAt: now() };
   rooms.set(room.code, room);
   return room;
 }
@@ -779,6 +779,7 @@ function roomView(room) {
     code: room.code, hostId: room.hostId, max: ROOM_MAX, locked: room.locked,
     players: room.players.map(playerInfo).filter(Boolean),
     chat: room.chat.slice(-50), music: room.music, playing: !!room.game,
+    startVotes: room.startVotes || [],
     game: room.game ? { state: room.game.state, timeLeft: Math.max(0, Math.round((room.game.endsAt - now()) / 1000)) } : null
   };
 }
@@ -817,6 +818,7 @@ function leaveRoom(userId, opts = {}) {
   const room = roomOfUser(userId);
   if (!room) return;
   room.players = room.players.filter(p => p.userId !== userId);
+  if (room.startVotes) room.startVotes = room.startVotes.filter(id => id !== userId);
   delete room.inputs[userId];
   if (room.lobby) delete room.lobby[userId];
   const set = sockets.get(userId);
@@ -893,7 +895,8 @@ function hitsWall(floor, x, y, r) {
 function startGame(room) {
   const ids = room.players.map(p => p.userId).filter(id => getUser(id));
   const n = ids.length;
-  if (n < 3 || room.game) return;
+  if (n < 2 || room.game) return;
+  room.startVotes = [];
   const shuffled = [...ids].sort(() => Math.random() - 0.5);
   const killerCount = n >= 8 && Math.random() < 0.5 ? 2 : 1;
   let sheriffCount = n >= 6 && Math.random() < 0.4 ? 2 : 1;
@@ -1061,7 +1064,7 @@ setInterval(() => {
       stepGame(room);
       if (room.game && room.game.state === 'playing') broadcastGame(room);
     } else if (g.state === 'ended' && now() >= g.endAt) {
-      room.game = null; room.inputs = {};
+      room.game = null; room.inputs = {}; room.startVotes = [];
       broadcastRoom(room);
       broadcastLobby(room);
     }
@@ -1163,10 +1166,16 @@ io.on('connection', (socket) => {
 
   socket.on('room:start', withUser((u) => {
     const room = inRoom(u);
-    if (!room || room.hostId !== u.id) return;
-    if (room.game) return;
-    if (room.players.length < 3) { socket.emit('toast', { error: 'NEED_3' }); return; }
-    startGame(room);
+    if (!room || room.game) return;
+    if (!room.players.some(p => p.userId === u.id)) return;
+    if (!room.startVotes) room.startVotes = [];
+    if (!room.startVotes.includes(u.id)) room.startVotes.push(u.id);
+    broadcastRoom(room);
+    if (room.startVotes.length >= 2 && room.players.length >= 2) {
+      const votes = [...room.startVotes];
+      room.startVotes = [];
+      startGame(room);
+    }
   }));
 
   socket.on('room:chat', withUser((u, data) => {

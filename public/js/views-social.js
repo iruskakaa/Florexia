@@ -108,7 +108,7 @@
       '<div class="p-id"><div class="p-name">' + E(u.name) + '</div>' +
       '<div class="p-user">@' + E(u.username) + '</div>' +
       '<div class="p-meta"><span class="badge lv">' + E(t('level')) + ' ' + u.level + '</span>' +
-      '<span class="badge ' + (F.isOnline(u) ? 'on' : '') + '">' + (F.isOnline(u) ? '<span class="dot on"></span>' : '') + E(F.statusText(u)) + '</span></div></div></div>' +
+      (u.settings && u.settings.showOnline === false ? '' : '<span class="badge ' + (F.isOnline(u) ? 'on' : '') + '">' + (F.isOnline(u) ? '<span class="dot on"></span>' : '') + E(F.statusText(u)) + '</span>') + '</div></div></div>' +
       '<div class="p-bio">' + (u.bio ? E(u.bio) : '<span class="muted">' + E(t('noBio')) + '</span>') + '</div>' +
       '<div class="p-actions">' + actionButtons(u, rel) + '</div></div>';
 

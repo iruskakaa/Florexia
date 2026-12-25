@@ -177,12 +177,15 @@
 
     const st = el.querySelector('#roomStatus');
     if (st) {
+      const votes = Array.isArray(room.startVotes) ? room.startVotes : [];
+      const myVoted = votes.includes(F.me.id);
+      const voteCount = votes.length;
       st.innerHTML = room.playing
         ? '<span class="badge on">' + F.icon('heart') + ' ' + E(t('alive', { n: room.players.length })) + '</span>'
-        : (iAmHost
-          ? '<button class="btn primary big" id="rcStart" ' + (room.players.length < 3 ? 'disabled' : '') + '>' + F.icon('play') + ' ' + E(t('startGame')) + '</button>' +
-            (room.players.length < 3 ? '<span class="muted small">' + E(t('need3')) + '</span>' : '<span class="muted small">' + E(t('players')) + ': ' + room.players.length + '/' + room.max + '</span>')
-          : '<span class="muted small">' + F.icon('hourglass') + ' ' + E(t('waitingHost')) + '</span>');
+        : (room.players.length < 2
+          ? '<span class="muted small">' + F.icon('hourglass') + ' ' + E(t('need3')) + '</span>'
+          : '<button class="btn primary big" id="rcStart" ' + (myVoted ? 'disabled' : '') + '>' + F.icon('play') + ' ' + E(t('startGame')) + '</button>' +
+            '<span class="muted small">' + E(t('players')) + ': ' + room.players.length + '/' + room.max + ' • ' + voteCount + '/2</span>');
       const start = st.querySelector('#rcStart');
       if (start) start.addEventListener('click', () => { if (F.socket) F.socket.emit('room:start'); });
     }
