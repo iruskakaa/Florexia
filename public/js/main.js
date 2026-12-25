@@ -44,8 +44,8 @@
     const tb = $('#topbar');
     const lvl = Math.max(1, me.level || 1);
     const xp = me.xp || 0;
-    const xpPrev = (me.xpForCurrent != null) ? me.xpForCurrent : (10 * (lvl - 1) * (lvl - 1) * lvl);
-    const xpNext = (me.xpForNext != null) ? me.xpForNext : (10 * lvl * lvl * (lvl + 1));
+    const xpPrev = (me.xpForCurrent != null) ? me.xpForCurrent : (10 * (lvl - 1));
+    const xpNext = (me.xpForNext != null) ? me.xpForNext : (10 * lvl);
     const xpPct = Math.max(0, Math.min(100, Math.round(((xp - xpPrev) / Math.max(1, xpNext - xpPrev)) * 100)));
     tb.innerHTML = '<button class="brand" id="brandBtn"><img class="brand-cat" src="/img/splash/cat-sit.svg" alt=""><span>Florexia</span></button>' +
       '<div class="hud-xp">' +
