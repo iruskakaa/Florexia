@@ -628,7 +628,7 @@
     F.userNameCache = {};
     Object.values(map).forEach(p => { F.userNameCache[p.id] = p.name; });
     const now = Date.now();
-    let h = '<div class="page"><h2>👥 ' + E(t('nav_friends')) + '</h2>';
+    let h = '<div class="page"><h2>' + F.icon('friends', 'h-ic') + '<span>' + E(t('nav_friends')) + '</span></h2>';
 
     h += '<section class="card"><h3>🔎 ' + E(t('addFriends')) + '</h3>' +
       '<div class="row gap"><input id="frSearch" placeholder="' + E(t('searchUsers')) + '" maxlength="24"><button class="btn primary" id="frSearchBtn">' + E(t('search')) + '</button></div>' +
@@ -759,7 +759,7 @@
     F.unread = convs.reduce((s, c) => s + (c.unread || 0), 0);
     F.updateBadges();
 
-    let h = '<div class="page"><div class="row between wrap"><h2>💬 ' + E(t('conversations')) + '</h2>' +
+    let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('messages', 'h-ic') + '<span>' + E(t('conversations')) + '</span></h2>' +
       '<div class="row gap"><button class="btn ghost small" id="newChatBtn">➕ ' + E(t('newChat')) + '</button>' +
       '<button class="btn ghost small" id="newGroupBtn">👥 ' + E(t('newGroup')) + '</button></div></div>';
     if (!convs.length) h += '<div class="card empty">' + E(t('noConversations')) + '</div>';
@@ -985,7 +985,7 @@
     const d = r.data;
     const tab = F.lbTab || 'fame';
     const tabs = [['fame', '⭐ ' + t('lbFame')], ['likes', '❤️ ' + t('lbLikes')], ['marriages', '💍 ' + t('lbMarriages')], ['bestFriends', '💞 ' + t('lbBestFriends')]];
-    let h = '<div class="page"><h2>🏆 ' + E(t('nav_leaderboard')) + '</h2><div class="tabs">' +
+    let h = '<div class="page"><h2>' + F.icon('leaderboard', 'h-ic') + '<span>' + E(t('nav_leaderboard')) + '</span></h2><div class="tabs">' +
       tabs.map(([k, label]) => '<button class="tab ' + (tab === k ? 'active' : '') + '" data-lb="' + k + '">' + E(label) + '</button>').join('') + '</div>';
     const weekly = tab === 'fame' || tab === 'likes';
     h += '<p class="muted small">' + E(weekly ? t('lbNoteWeekly') + ' (' + t('weeklyResets', { week: d.weekKey }) + ')' : t('lbNoteAllTime')) + '</p>';

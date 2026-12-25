@@ -605,3 +605,19 @@ input:focus, textarea:focus, select:focus { border-color: #ff7f9c; box-shadow: i
   .tb-right { gap: 6px; }
 }
 
+/* --- menü simgeleri (emoji yerine SVG) --- */
+.ic { display: inline-block; width: 22px; height: 22px; vertical-align: middle; object-fit: contain; }
+.nav-item .ni { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.nav-item .ni img.ic { width: 23px; height: 23px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
+.nav-item:hover .ni img.ic { transform: scale(1.08); }
+.nav-item.active .ni img.ic { filter: brightness(0) invert(1) drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.nav-item .ni img.ic, h2 .ic { transition: transform .12s, filter .12s; }
+h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+@media (orientation: landscape) and (max-height: 480px) {
+  .nav-item .ni img.ic { width: 20px; height: 20px; }
+}
+@media (orientation: portrait) and (max-width: 520px) {
+  .nav-item .ni img.ic { width: 21px; height: 21px; }
+  h2 .ic.h-ic { width: 22px; height: 22px; }
+}
+

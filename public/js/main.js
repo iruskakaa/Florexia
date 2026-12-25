@@ -4,10 +4,14 @@
   const E = F.esc;
   const $ = F.$;
   const NAV = [
-    ['lobby', '🏠', 'nav_lobby'], ['profile', '👤', 'nav_profile'], ['friends', '👥', 'nav_friends'],
-    ['messages', '💬', 'nav_messages'], ['leaderboard', '🏆', 'nav_leaderboard'], ['wardrobe', '👗', 'nav_wardrobe'],
-    ['shop', '🛒', 'nav_shop'], ['quests', '🏹', 'nav_quests'], ['settings', '⚙️', 'nav_settings']
+    ['lobby', 'lobby', 'nav_lobby'], ['profile', 'profile', 'nav_profile'], ['friends', 'friends', 'nav_friends'],
+    ['messages', 'messages', 'nav_messages'], ['leaderboard', 'leaderboard', 'nav_leaderboard'], ['wardrobe', 'wardrobe', 'nav_wardrobe'],
+    ['shop', 'shop', 'nav_shop'], ['quests', 'quests', 'nav_quests'], ['settings', '⚙️', 'nav_settings']
   ];
+  F.icon = (name, cls) => {
+    if (!/^[a-z0-9-]+$/.test(name)) return name;
+    return '<img class="ic' + (cls ? ' ' + cls : '') + '" src="/img/icons/' + name + '.svg?v=1" alt="">';
+  };
   F.view = 'lobby';
   F.catalog = null;
 
@@ -65,7 +69,7 @@
       let badge = '';
       if (k === 'messages' && F.unread) badge = '<span class="nav-badge">' + F.unread + '</span>';
       if (k === 'friends' && me.friendReqs && me.friendReqs.length) badge = '<span class="nav-badge">' + me.friendReqs.length + '</span>';
-      return '<button class="nav-item ' + (F.view === k ? 'active' : '') + '" data-nav="' + k + '"><span class="ni">' + ic + '</span><span class="nl">' + E(t(key)) + '</span>' + badge + '</button>';
+      return '<button class="nav-item ' + (F.view === k ? 'active' : '') + '" data-nav="' + k + '"><span class="ni">' + F.icon(ic) + '</span><span class="nl">' + E(t(key)) + '</span>' + badge + '</button>';
     }).join('');
     nav.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.nav === 'messages') F.activeConv = null;

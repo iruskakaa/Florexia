@@ -40,7 +40,7 @@
     if (filter === 'all') items = items.filter(it => F.catOf(it.id) !== 'gift');
     else items = items.filter(it => F.catOf(it.id) === filter);
 
-    let h = '<div class="page"><div class="row between wrap"><h2>🛒 ' + E(t('shopTitle')) + '</h2><span class="badge lv">💎 ' + F.fmt(F.me.diamonds) + '</span></div>' +
+    let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('shop', 'h-ic') + '<span>' + E(t('shopTitle')) + '</span></h2><span class="badge lv">💎 ' + F.fmt(F.me.diamonds) + '</span></div>' +
       '<div class="tabs">' + cats.map(([k, key]) => '<button class="tab ' + (filter === k ? 'active' : '') + '" data-shopcat="' + k + '">' + E(t(key)) + '</button>').join('') + '</div>';
     if (filter === 'ring') h += '<p class="muted small">💍 ' + E(t('ringsNote')) + '</p>';
     if (filter === 'gift') h += '<p class="muted small">🎁 ' + E(t('giftsNote')) + '</p>';
@@ -99,7 +99,7 @@
       items = F.catalog.shop.filter(it => F.catOf(it.id) === slot);
     }
 
-    let h = '<div class="page"><div class="row between wrap"><h2>👗 ' + E(t('wardrobeTitle')) + '</h2><span class="badge lv">💎 ' + F.fmt(F.me.diamonds) + '</span></div>' +
+    let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('wardrobe', 'h-ic') + '<span>' + E(t('wardrobeTitle')) + '</span></h2><span class="badge lv">💎 ' + F.fmt(F.me.diamonds) + '</span></div>' +
       '<div class="tabs">' + cats.map(([k, key]) => '<button class="tab ' + (cat === k ? 'active' : '') + '" data-wcat="' + k + '">' + E(t(key)) + '</button>').join('') + '</div>';
     if (slot === 'skin') h += '<p class="muted small">' + E(t('skinsFree')) + '</p>';
     h += '<div class="shop-grid">';
@@ -139,7 +139,7 @@
     const root = $('#view');
     const defs = {};
     (F.catalog.quests || []).forEach(q => { defs[q.id] = q; });
-    let h = '<div class="page"><h2>🏹 ' + E(t('questsTitle')) + '</h2><p class="muted small">' + E(t('questsHint')) + '</p><div class="cards-list">';
+    let h = '<div class="page"><h2>' + F.icon('quests', 'h-ic') + '<span>' + E(t('questsTitle')) + '</span></h2><p class="muted small">' + E(t('questsHint')) + '</p><div class="cards-list">';
     (F.me.quests || []).forEach(q => {
       const def = defs[q.id];
       if (!def) return;
