@@ -3,7 +3,7 @@
   const F = window.F;
   // 3B görünümlü karakter görselleri (yeşil fondan kesilmiş PNG)
   const SPRITES = {};
-  const SPRITE_H = 92;
+  const SPRITE_H = 98;
   function loadSprite(name) {
     if (!SPRITES[name]) {
       const im = new Image();
@@ -12,12 +12,12 @@
     }
     return SPRITES[name];
   }
-  ['pink_short', 'pink_long', 'blue_spiky', 'blue_curly'].forEach(loadSprite);
+  ['c_burg_long', 'c_burg_short', 'c_dark_short'].forEach(loadSprite);
   F.charSprite = function (o) {
     const hair = o.hair || 'hair_short';
     const boyColor = String(o.body || '').toLowerCase() === '#58a6ff';
-    if (boyColor) return (hair === 'hair_spiky' || hair === 'hair_mohawk' || hair === 'hair_bun') ? 'blue_spiky' : 'blue_curly';
-    return (hair === 'hair_long' || hair === 'hair_twin' || hair === 'hair_bun') ? 'pink_long' : 'pink_short';
+    if (boyColor) return 'c_dark_short';
+    return (hair === 'hair_long' || hair === 'hair_twin' || hair === 'hair_bun') ? 'c_burg_long' : 'c_burg_short';
   };
 
   function hex(c) {

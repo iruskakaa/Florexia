@@ -684,3 +684,33 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
 .rp.empty { color: rgba(255,232,236,0.92); background: rgba(30,10,16,0.55); }
 .rp.empty .ic { width: 15px; height: 15px; opacity: .9; }
 .rg-right .room-chat { background: rgba(12,5,9,0.6); }
+
+/* ============ THE IMPOSTOR TARZI ARAYÜZ (bordo/siyah) ============ */
+.brand, .auth-title, .hero h2 { font-family: 'Rubik', system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-style: italic; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; }
+.brand { font-size: 24px; color: #fff; background: none; -webkit-text-fill-color: #fff; text-shadow: 0 3px 0 #a3123a, 0 5px 0 #000, 0 8px 14px rgba(0,0,0,.6); }
+.auth-title { font-size: 42px; background: none; color: #fff; -webkit-text-fill-color: #fff; filter: none; text-shadow: 0 4px 0 #a3123a, 0 7px 0 #000, 0 12px 24px rgba(0,0,0,.6); }
+.hero h2 { font-size: 27px; line-height: 1.1; }
+
+/* kalın çerçeveli, parlak, yuvarlak butonlar */
+.btn { position: relative; border: 3px solid #0a0204; border-radius: 16px; text-transform: uppercase; letter-spacing: .6px; font-weight: 900; background: linear-gradient(180deg, #4a1524 0%, #2a0c15 55%, #1a070d 100%); box-shadow: 0 5px 0 #000, 0 9px 18px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.18); text-shadow: 0 2px 0 rgba(0,0,0,.55); }
+.btn::after { content: ''; position: absolute; left: 7px; right: 7px; top: 3px; height: 36%; border-radius: 10px; background: linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,0)); pointer-events: none; }
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #000, 0 3px 8px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.12); }
+.btn.primary { background: linear-gradient(180deg, #ff6a8c 0%, #d81b4a 45%, #8a0c2a 100%); border-color: #0a0204; box-shadow: 0 5px 0 #3d0512, 0 10px 22px rgba(216,27,74,.45), inset 0 2px 0 rgba(255,255,255,.4); }
+.btn.danger { border-color: #0a0204; box-shadow: 0 5px 0 #4a0616, 0 10px 22px rgba(196,32,74,.4), inset 0 2px 0 rgba(255,255,255,.3); }
+.btn.ghost { border-color: #0a0204; }
+.btn.small { border-width: 2.5px; border-radius: 12px; }
+.btn.tiny { border-width: 2px; border-radius: 10px; }
+.btn.big { border-radius: 18px; }
+.card > h3 { font-size: 15px; letter-spacing: .8px; color: #fff; }
+
+/* HUD: kalın çerçeveli rozetler */
+.hud-chip, .hud-role { border: 2.5px solid #0a0204; background: linear-gradient(180deg, #2a0c16, #14060b); box-shadow: 0 3px 0 rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12); text-transform: uppercase; font-weight: 800; color: #fff; }
+.hud-role .role-ic img.ic { width: 24px; height: 24px; }
+.action-btn { border: 3px solid #0a0204; border-radius: 24px; text-transform: uppercase; font-weight: 900; letter-spacing: .5px; box-shadow: 0 6px 0 #3d0512, 0 12px 24px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.35); }
+.action-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #3d0512, 0 4px 10px rgba(0,0,0,.45); }
+.hud-full { border: 3px solid #0a0204; border-radius: 14px; }
+
+/* joystick: parlak balon topuz */
+.joystick { border: 3px solid #0a0204; background: radial-gradient(circle at 50% 40%, rgba(96,18,36,.6), rgba(8,3,5,.82)); box-shadow: 0 8px 0 rgba(0,0,0,.4), inset 0 0 24px rgba(0,0,0,.6); }
+.joy-knob { background: radial-gradient(circle at 35% 28%, #ffd0da 0%, #ff6a8c 22%, #c2183f 58%, #6a0d22 100%); border: 3px solid #14060b; box-shadow: 0 5px 0 #3d0512, inset 0 3px 0 rgba(255,255,255,.35); }
+.rg-right .room-status .btn.big { border-radius: 18px; }
