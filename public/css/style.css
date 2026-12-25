@@ -679,3 +679,6 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
   .rg-left .joystick { width: 98px; height: 98px; }
   .rg-left .joy-knob { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
 }
+.rp.empty { color: rgba(255,232,236,0.92); background: rgba(30,10,16,0.55); }
+.rp.empty .ic { width: 15px; height: 15px; opacity: .9; }
+.rg-right .room-chat { background: rgba(12,5,9,0.6); }

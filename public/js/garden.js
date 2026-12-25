@@ -360,7 +360,7 @@
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#12261c';
     ctx.fillRect(0, 0, W, H);
-    const scale = Math.max(0.52, Math.min(1.25, Math.min(W / 780, H / 760)));
+    const scale = Math.max(0.62, Math.min(1.45, Math.min(W / 640, H / 620)));
     const halfW = W / (2 * scale), halfH = H / (2 * scale);
     const me = pos[meId] || { x: G.W / 2, y: G.H / 2 };
     let camX = me.x, camY = me.y;
