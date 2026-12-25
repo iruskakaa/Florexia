@@ -319,7 +319,7 @@ api.post('/shop/buy', auth, (req, res) => {
     u.diamonds -= item.price; u.extraMarriageSlot = true;
   } else {
     const cat = D.catOf(item.id);
-    const listKey = cat === 'frame' ? 'frames' : cat === 'ring' ? 'rings' : null;
+    const listKey = cat === 'frame' ? 'frames' : cat === 'hat' ? 'hats' : cat === 'ring' ? 'rings' : null;
     if (!listKey) return res.status(400).json({ error: 'BAD_ITEM' });
     const owned = cat === 'ring' ? false : u.inventory[listKey].includes(item.id);
     if (owned) return res.status(400).json({ error: 'OWNED' });
@@ -343,6 +343,7 @@ api.post('/equip', auth, (req, res) => {
     u.equipped.color = id;
   } else if (slot === 'hat') {
     if (!D.HATS.some(h => h.id === id)) return res.status(400).json({ error: 'BAD_ITEM' });
+    if (!(u.inventory.hats || []).includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });
     u.equipped.hat = id;
   } else if (slot === 'frame') {
     if (!u.inventory.frames.includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });

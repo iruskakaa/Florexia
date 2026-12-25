@@ -33,7 +33,7 @@
     const cat = F.catOf(it.id);
     const inv = F.me.inventory || {};
     if (cat === 'frame') return (inv.frames || []).includes(it.id);
-    if (cat === 'hat') return true;
+    if (cat === 'hat') return (inv.hats || []).includes(it.id);
     return false;
   }
 
@@ -41,9 +41,9 @@
   F.views.shop = async () => {
     if (!F.catalog || !F.catalog.shop) await F.ensureCatalog();
     const root = $('#view');
-    const filter = ['all', 'frame', 'ring'].includes(F.shopFilter) ? F.shopFilter : 'all';
-    const cats = [['all', 'catAll'], ['frame', 'catFrame'], ['ring', 'catRing']];
-    let items = F.catalog.shop.filter(it => F.catOf(it.id) === 'frame' || F.catOf(it.id) === 'ring');
+    const filter = ['all', 'frame', 'hat', 'ring'].includes(F.shopFilter) ? F.shopFilter : 'all';
+    const cats = [['all', 'catAll'], ['frame', 'catFrame'], ['hat', 'catHats'], ['ring', 'catRing']];
+    let items = F.catalog.shop.filter(it => ['frame', 'hat', 'ring'].includes(F.catOf(it.id)));
     if (filter !== 'all') items = items.filter(it => F.catOf(it.id) === filter);
 
     let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('shop', 'h-ic') + '<span>' + E(t('shopTitle')) + '</span></h2><span class="badge lv">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</span></div>' +
@@ -89,7 +89,7 @@
   F.views.wardrobe = async () => {
     if (!F.catalog || !F.catalog.shop) await F.ensureCatalog();
     const root = $('#view');
-    const cats = [['colors', 'catColors', 'color'], ['frames', 'catFrames', 'frame'], ['hats', 'catHats', 'hat'], ['skins', 'catSkins', 'skin']];
+    const cats = [['colors', 'catColors', 'color'], ['frames', 'catFrames', 'frame'], ['hats', 'catHats', 'hat']];
     const cat = cats.some(c => c[0] === F.wardrobeCat) ? F.wardrobeCat : 'colors';
     const cur = cats.find(c => c[0] === cat) || cats[0];
     const slot = cur[2];
@@ -101,7 +101,7 @@
     } else if (slot === 'color') {
       items = (F.catalog.colors || F.COLORS.map(c => ({ id: c.id, color: c.color, name: { tr: c.id, en: c.id } })));
     } else if (slot === 'hat') {
-      items = (F.catalog.hats || []).map(hh => ({ id: hh.id, name: hh.name }));
+      items = (F.catalog.hats || []).filter(hh => (F.me.inventory.hats || []).includes(hh.id)).map(hh => ({ id: hh.id, name: hh.name }));
     } else {
       items = [{ id: 'frame_default', name: { tr: 'Çerçevesiz', en: 'No Frame' } }].concat(
         F.catalog.shop.filter(it => F.catOf(it.id) === 'frame' && isOwned(it))
