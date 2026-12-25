@@ -122,6 +122,7 @@
       if (!text) return;
       inp.value = '';
       if (F.socket) F.socket.emit('room:chat', { text });
+      inp.blur();
     };
     el.querySelector('#roomChatSend').addEventListener('click', send);
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });

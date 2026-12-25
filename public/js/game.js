@@ -211,14 +211,14 @@
     ctx.translate(pos.x, pos.y);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const roleIc = dead ? 'ghost' : (role ? F.roleEmoji(role) : null);
-    if (roleIc) drawIco(roleIc, 0, -76, 20);
+    if (roleIc) drawIco(roleIc, 0, -103, 20);
     const label = ((info ? info.name : '?') + (isMe ? ' (' + t('you') + ')' : '')).slice(0, 22);
     ctx.font = 'bold 13px system-ui, sans-serif';
     const w = ctx.measureText(label).width + 16;
     ctx.fillStyle = isMe ? 'rgba(255,214,90,0.95)' : 'rgba(18,12,30,0.82)';
-    rr(ctx, -w / 2, -104, w, 21, 10); ctx.fill();
+    rr(ctx, -w / 2, -133, w, 21, 10); ctx.fill();
     ctx.fillStyle = isMe ? '#2a1a00' : '#ffffff';
-    ctx.fillText(label, 0, -93);
+    ctx.fillText(label, 0, -122);
     ctx.restore();
   }
 

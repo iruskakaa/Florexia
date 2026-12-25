@@ -119,7 +119,7 @@
       const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
       const cols = ['#ff8fb8', '#ffd166', '#ffffff', '#ff9d6c', '#c79bff', '#ff6f91'];
       let tries = 0;
-      while (flowers.length < 70 && tries++ < 900) {
+      while (flowers.length < 120 && tries++ < 1400) {
         const x = 90 + rnd() * (W - 180), y = 90 + rnd() * (H - 180);
         if (Math.hypot(x - fountain.x, y - fountain.y) < 390) continue;
         if (Math.hypot(x - pond.x, y - pond.y) < pond.r + 70) continue;
