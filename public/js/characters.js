@@ -344,7 +344,7 @@
       }
       c.drawImage(im, -w / 2, -H + 1, w, H);
       if ('filter' in c) c.filter = 'none';
-      if (!dead) drawHat(c, o.hat, -H * 0.895, o.body, o.head, H / 98);
+      if (!dead) drawHat(c, o.hat, -H * 0.82, o.body, o.head, H / 98);
       // elde silah
       if (o.weapon && !dead) {
         const hx = w * 0.33, hy = -H * 0.4;

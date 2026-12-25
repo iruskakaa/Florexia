@@ -129,7 +129,7 @@ function cleanMedia(v) {
 }
 function slotsOf(u) { return 1 + (u.extraMarriageSlot ? 1 : 0); }
 function miniUser(u) {
-  return { id: u.id, name: u.name, username: u.username, avatar: u.avatar, frame: u.equipped.frame, gender: u.gender, level: u.level };
+  return { id: u.id, name: u.name, username: u.username, avatar: u.avatar, frame: u.equipped.frame, gender: u.gender, level: u.level, online: onlineSet.has(u.id), showOnline: !!(u.settings && u.settings.showOnline), lastSeen: u.lastSeen };
 }
 
 /* ============================ REST API ============================ */
@@ -615,7 +615,7 @@ api.get('/conversations/:id', auth, (req, res) => {
   if (!canUseConv(c, u)) return res.status(404).json({ error: 'NOT_FOUND' });
   let changed = false;
   for (const m of c.messages) if (!m.readBy.includes(u.id)) { m.readBy.push(u.id); changed = true; }
-  if (changed) { D.save(); emitToMembers(c, u.id, 'convread', { convId: c.id, by: u.id }); }
+  if (changed) { D.save(); if (u.settings && u.settings.readReceipts !== false) emitToMembers(c, u.id, 'convread', { convId: c.id, by: u.id }); }
   const members = c.members.map(id => getUser(id)).filter(Boolean).map(miniUser);
   const full = c.members.map(id => { const x = getUser(id); return { id, readReceipts: x ? x.settings.readReceipts : true }; });
   res.json({ conversation: { ...convView(c, u), messages: c.messages.slice(-300), memberInfo: members, memberFlags: full } });

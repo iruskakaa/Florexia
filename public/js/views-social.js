@@ -15,10 +15,12 @@
     return Math.floor(h / 24) + ' ' + t('daysUnit');
   };
   F.statusText = (u) => {
-    if (u.online) return t('online');
+    if (!u) return '';
     if (u.settings && u.settings.showOnline === false) return t('offline');
+    if (u.online) return t('online');
     return t('lastSeen', { time: F.timeAgo(u.lastSeen) });
   };
+  F.isOnline = (u) => !!(u && u.online && (u.settings ? u.settings.showOnline !== false : true));
   F.miniMe = () => {
     const m = F.me || {};
     return { id: m.id, name: m.name, username: m.username, avatar: m.avatar, frame: m.equipped ? m.equipped.frame : 'frame_default', gender: m.gender };
@@ -106,7 +108,7 @@
       '<div class="p-id"><div class="p-name">' + E(u.name) + '</div>' +
       '<div class="p-user">@' + E(u.username) + '</div>' +
       '<div class="p-meta"><span class="badge lv">' + E(t('level')) + ' ' + u.level + '</span>' +
-      '<span class="badge ' + (u.online ? 'on' : '') + '">' + (u.online ? '<span class="dot on"></span>' : '') + E(F.statusText(u)) + '</span></div></div></div>' +
+      '<span class="badge ' + (F.isOnline(u) ? 'on' : '') + '">' + (F.isOnline(u) ? '<span class="dot on"></span>' : '') + E(F.statusText(u)) + '</span></div></div></div>' +
       '<div class="p-bio">' + (u.bio ? E(u.bio) : '<span class="muted">' + E(t('noBio')) + '</span>') + '</div>' +
       '<div class="p-actions">' + actionButtons(u, rel) + '</div></div>';
 
@@ -713,7 +715,7 @@
         else if (p.incoming) btn = '<button class="btn small primary" data-fr="accept" data-id="' + E(p.id) + '">' + E(t('accept')) + '</button>';
         else if (p.outgoing) btn = '<button class="btn small ghost" disabled>' + E(t('requested')) + '</button>';
         else btn = '<button class="btn small primary" data-fr="add" data-id="' + E(p.id) + '">' + F.icon('plus') + ' ' + E(t('addFriend')) + '</button>';
-        return personCard(p, '@' + E(p.username) + (p.online ? ' • <span class="dot on"></span>' : ''), btn, 'view', p.id);
+        return personCard(p, '@' + E(p.username) + (F.isOnline(p) ? ' • <span class="dot on"></span>' : ''), btn, 'view', p.id);
       }).join('');
     };
     root.querySelector('#frSearchBtn').addEventListener('click', search);
@@ -899,7 +901,7 @@
 
     let h = '<div class="chat-page"><div class="card chat-head">' +
       '<button class="btn ghost small" id="chatBack">←</button>' + avatar +
-      '<div class="chat-title"><b>' + E(title) + '</b>' + (isGroup ? '<span class="muted small">' + E(t('groupMembers', { n: c.members.length })) + '</span>' : '<span class="muted small">' + E(peer ? (peer.online ? '<span class="dot on"></span>' + t('online') : '') : '') + '</span>') + '</div>' +
+      '<div class="chat-title"><b>' + E(title) + '</b>' + (isGroup ? '<span class="muted small">' + E(t('groupMembers', { n: c.members.length })) + '</span>' : '<span class="muted small">' + E(peer ? (F.isOnline(peer) ? '<span class="dot on"></span>' + t('online') : '') : '') + '</span>') + '</div>' +
       (isGroup ? '<button class="icon-btn" id="editGroupBtn" title="' + E(t('editGroup')) + '">' + F.icon('edit') + '</button>' : '') +
       '</div><div class="card chat-body"><div id="chatMsgs" class="chat-msgs"></div>' +
       '<div class="chat-input"><input id="chatInput" maxlength="2000" placeholder="' + E(t('typeMessage')) + '"><button class="btn primary" id="chatSend">' + E(t('send')) + '</button></div></div></div>';
@@ -919,7 +921,11 @@
         if (own) {
           const others = c.memberFlags.filter(f => f.id !== F.me.id && f.readReceipts !== false);
           const seen = others.length > 0 && others.every(f => m.readBy.includes(f.id));
-          seenHtml = '<span class="seen ' + (seen ? 'ok' : '') + '">' + E(seen ? t('seen') : t('sent')) + '</span>';
+          if (F.me && F.me.settings && F.me.settings.readReceipts === false) {
+            seenHtml = '<span class="seen">' + E(t('sent')) + '</span>';
+          } else {
+            seenHtml = '<span class="seen ' + (seen ? 'ok' : '') + '">' + E(seen ? t('seen') : t('sent')) + '</span>';
+          }
         }
         mh += '<div class="msg ' + (own ? 'own' : '') + '" data-mid="' + E(m.id) + '">' +
           (!own && isGroup ? F.avatar(sender || { name: '?' }, 28) : '') +
@@ -1096,12 +1102,18 @@
     });
     root.querySelector('#setReceipts').addEventListener('change', async (e) => {
       const r = await F.api('/settings', 'PATCH', { readReceipts: e.target.checked });
-      if (r.ok && r.data.user) F.setMe(r.data.user);
+      if (r.ok && r.data.user) {
+        F.setMe(r.data.user);
+        if (F.view === 'messages' && F.activeConv) F.refreshChat && F.refreshChat(F.activeConv);
+      }
       F.toast(t('saved'), 'ok');
     });
     root.querySelector('#setOnline').addEventListener('change', async (e) => {
       const r = await F.api('/settings', 'PATCH', { showOnline: e.target.checked });
-      if (r.ok && r.data.user) F.setMe(r.data.user);
+      if (r.ok && r.data.user) {
+        F.setMe(r.data.user);
+        if (F.view === 'profile') F.views.profile();
+      }
       F.toast(t('saved'), 'ok');
     });
   };

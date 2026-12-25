@@ -113,14 +113,14 @@ a { color: var(--pink); }
 .f-frame_default::after { content: ''; }
 /* Yeni profil çerçeveleri (gardıroptan takınca avatarın etrafında) */
 .av-frame { position: absolute; left: 50%; top: 50%; width: 145%; height: 145%; transform: translate(-50%, -50%); object-fit: contain; pointer-events: none; z-index: 3; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45)); }
-.av.f-frame_lace .av-frame { width: 170%; height: 170%; filter: drop-shadow(0 0 3px rgba(255,255,255,0.4)); }
-.av.f-frame_ornate .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 0 3px rgba(255,255,255,0.28)); }
-.av.f-frame_birds .av-frame { width: 155%; height: 155%; animation: frameFloat 3.6s ease-in-out infinite; }
-.av.f-frame_text .av-frame { width: 168%; height: 168%; filter: drop-shadow(0 0 2px rgba(255,255,255,0.5)); animation: frameSpin 24s linear infinite; }
-.av.f-frame_heart .av-frame { width: 150%; height: 150%; animation: framePulse 2.2s ease-in-out infinite; }
-.av.f-frame_flowers .av-frame { width: 160%; height: 160%; filter: drop-shadow(0 0 3px rgba(255,255,255,0.32)); }
-.av.f-frame_net .av-frame { width: 155%; height: 155%; animation: frameSpin 34s linear infinite reverse; }
-.av.f-frame_gothic .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 0 3px rgba(255,255,255,0.28)); }
+.av.f-frame_lace .av-frame { width: 159%; height: 159%; filter: drop-shadow(0 0 3px rgba(255,255,255,0.4)); }
+.av.f-frame_ornate .av-frame { width: 139%; height: 139%; filter: drop-shadow(0 0 3px rgba(255,255,255,0.28)); }
+.av.f-frame_birds .av-frame { width: 144%; height: 144%; animation: frameFloat 3.6s ease-in-out infinite; }
+.av.f-frame_text .av-frame { width: 157%; height: 157%; filter: drop-shadow(0 0 2px rgba(255,255,255,0.5)); animation: frameSpin 24s linear infinite; }
+.av.f-frame_heart .av-frame { width: 139%; height: 139%; animation: framePulse 2.2s ease-in-out infinite; }
+.av.f-frame_flowers .av-frame { width: 149%; height: 149%; filter: drop-shadow(0 0 3px rgba(255,255,255,0.32)); }
+.av.f-frame_net .av-frame { width: 144%; height: 144%; animation: frameSpin 34s linear infinite reverse; }
+.av.f-frame_gothic .av-frame { width: 139%; height: 139%; filter: drop-shadow(0 0 3px rgba(255,255,255,0.28)); }
 @keyframes frameSpin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 @keyframes frameFloat { 0%, 100% { transform: translate(-50%, -50%) rotate(-2.5deg) scale(1); } 50% { transform: translate(-50%, -50%) rotate(2.5deg) scale(1.03); } }
 @keyframes framePulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 3px rgba(255,60,90,0.55)); } 50% { transform: translate(-50%, -50%) scale(1.06); filter: drop-shadow(0 0 10px rgba(255,60,90,0.95)); } }
