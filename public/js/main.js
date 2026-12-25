@@ -200,7 +200,7 @@
     const tab = F.authTab;
     const lang = F.lang;
     scr.innerHTML = '<div class="auth-wrap"><div class="auth-card">' +
-      '<div class="auth-logo"><img src="/img/splash/cat-peek.svg" alt=""></div><h1 class="auth-title">Florexia</h1>' +
+      '<div class="auth-logo"><img src="/img/splash/cat-peek-dark.svg" alt=""></div><h1 class="auth-title">Florexia</h1>' +
       '<p class="muted center">' + E(t('tagline')) + '</p>' +
       '<div class="tabs center-tabs"><button class="tab ' + (tab === 'login' ? 'active' : '') + '" data-authtab="login">' + E(t('login')) + '</button>' +
       '<button class="tab ' + (tab === 'register' ? 'active' : '') + '" data-authtab="register">' + E(t('register')) + '</button></div>' +

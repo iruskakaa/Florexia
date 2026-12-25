@@ -32,7 +32,7 @@
       <rect x="11" y="11" width="8" height="8" fill="#ffffff" opacity=".38"/>
     </pattern>
   </defs>
-  <circle cx="100" cy="100" r="96" fill="#f4efe6" opacity=".5"/>
+  <circle cx="100" cy="100" r="96" fill="#f6ece6" opacity=".18"/>
   <g clip-path="url(#dc)">
     <rect width="200" height="200" fill="url(#df)"/>
     <rect width="200" height="200" fill="url(#df2)"/>
@@ -52,7 +52,7 @@
     <path d="M100 8 A 92 92 0 0 1 100 192" fill="none" stroke="#ffffff" stroke-width="10" opacity=".14"/>
     <ellipse cx="70" cy="60" rx="32" ry="16" fill="#ffffff" opacity=".5" transform="rotate(-32 70 60)"/>
   </g>
-  <circle cx="100" cy="100" r="92" fill="none" stroke="#0d0b0e" stroke-width="3.4"/>
-  <circle cx="100" cy="100" r="96" fill="none" stroke="#0d0b0e" stroke-width="1" opacity=".45"/>
-  <rect x="94" y="-3" width="12" height="10" rx="3" fill="#0d0b0e"/>
+  <circle cx="100" cy="100" r="92" fill="none" stroke="#f6ece6" stroke-width="3.4"/>
+  <circle cx="100" cy="100" r="96" fill="none" stroke="#f6ece6" stroke-width="1" opacity=".4"/>
+  <rect x="94" y="-3" width="12" height="10" rx="3" fill="#f6ece6"/>
 </svg>

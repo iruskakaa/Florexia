@@ -1,24 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 210" role="img" aria-label="Bakan siyah kedi">
-  <g fill="#0d0b0e">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 210" role="img" aria-label="Bakan kedi">
+  <g fill="#f6ece6">
     <path d="M116 185 C 112 134 140 100 200 100 C 260 100 288 134 284 185 Z"/>
     <path d="M118 140 C 114 108 116 88 122 78 C 142 86 162 98 174 112 Z"/>
     <path d="M282 140 C 286 108 284 88 278 78 C 258 86 238 98 226 112 Z"/>
     <rect x="44" y="136" width="72" height="50" rx="23"/>
     <rect x="284" y="136" width="72" height="50" rx="23"/>
   </g>
-  <g fill="#f4efe6">
+  <g fill="#24070d">
     <circle cx="166" cy="148" r="17"/>
     <circle cx="234" cy="148" r="17"/>
   </g>
-  <g fill="#0d0b0e">
+  <g fill="#0b0204">
     <circle cx="166" cy="149" r="9"/>
     <circle cx="234" cy="149" r="9"/>
   </g>
-  <g fill="#f4efe6">
+  <g fill="#f6ece6">
     <circle cx="162" cy="144" r="3.4"/>
     <circle cx="230" cy="144" r="3.4"/>
     <circle cx="170" cy="154" r="1.6"/>
     <circle cx="238" cy="154" r="1.6"/>
   </g>
-  <rect x="0" y="184" width="400" height="26" fill="#0d0b0e"/>
+  <rect x="0" y="185" width="400" height="25" fill="#f6ece6"/>
 </svg>
