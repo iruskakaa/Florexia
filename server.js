@@ -87,9 +87,7 @@ function addXp(u, amount) {
   if (nl > u.level) {
     const diff = nl - u.level;
     u.level = nl;
-    const bonus = 20 * diff;
-    u.diamonds += bonus;
-    notify(u.id, { type: 'levelup', level: nl, diamonds: bonus });
+    notify(u.id, { type: 'levelup', level: nl, diamonds: 0 });
   }
 }
 function addFame(u, amount) {
@@ -692,7 +690,11 @@ api.get('/leaderboard', auth, (req, res) => {
   }
   bf.sort((x, y) => y.value - x.value);
 
-  res.json({ fame, likes, marriages: marriages.slice(0, 100), bestFriends: bf.slice(0, 100), weekKey: D.db.weekKey });
+  const sheriff = users.filter(u => (u.sheriffWins || 0) > 0).sort((a, b) => (b.sheriffWins || 0) - (a.sheriffWins || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.sheriffWins || 0 }));
+  const killer = users.filter(u => (u.killerWins || 0) > 0).sort((a, b) => (b.killerWins || 0) - (a.killerWins || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.killerWins || 0 }));
+  const hero = users.filter(u => (u.heroWins || 0) > 0).sort((a, b) => (b.heroWins || 0) - (a.heroWins || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.heroWins || 0 }));
+
+  res.json({ fame, likes, marriages: marriages.slice(0, 100), bestFriends: bf.slice(0, 100), sheriff, killer, hero, weekKey: D.db.weekKey });
 });
 
 api.patch('/settings', auth, (req, res) => {
@@ -991,9 +993,13 @@ function finishGame(room, winner, reason) {
     results[id] = { role: p.role, won };
     if (u) {
       progress(u, 'play_games', 1);
-      if (won) progress(u, 'win_games', 1);
-      addXp(u, won ? 80 : 30);
-      u.diamonds += won ? 40 : 15;
+      if (won) {
+        progress(u, 'win_games', 1);
+        if (p.role === 'sheriff') { u.sheriffWins = (u.sheriffWins || 0) + 1; progress(u, 'win_sheriff', 1); }
+        if (p.role === 'killer') { u.killerWins = (u.killerWins || 0) + 1; progress(u, 'win_killer', 1); }
+        if (p.role === 'rescuer') { u.heroWins = (u.heroWins || 0) + 1; progress(u, 'win_hero', 1); }
+      }
+      addXp(u, won ? 100 : 40);
       pushMe(u);
     }
   }

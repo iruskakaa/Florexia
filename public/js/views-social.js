@@ -108,7 +108,8 @@
       '<div class="p-id"><div class="p-name">' + E(u.name) + '</div>' +
       '<div class="p-user">@' + E(u.username) + '</div>' +
       '<div class="p-meta"><span class="badge lv">' + E(t('level')) + ' ' + u.level + '</span>' +
-      (u.settings && u.settings.showOnline === false ? '' : '<span class="badge ' + (F.isOnline(u) ? 'on' : '') + '">' + (F.isOnline(u) ? '<span class="dot on"></span>' : '') + E(F.statusText(u)) + '</span>') + '</div></div></div>' +
+      (u.settings && u.settings.showOnline === false ? '' : '<span class="badge ' + (F.isOnline(u) ? 'on' : '') + '">' + (F.isOnline(u) ? '<span class="dot on"></span>' : '') + E(F.statusText(u)) + '</span>') + '</div>' +
+      '<div class="muted small p-since">' + E(t('memberSince')) + ': ' + E(new Date(u.createdAt).toLocaleDateString()) + '</div></div></div>' +
       '<div class="p-bio">' + (u.bio ? E(u.bio) : '<span class="muted">' + E(t('noBio')) + '</span>') + '</div>' +
       '<div class="p-actions">' + actionButtons(u, rel) + '</div></div>';
 
@@ -1020,17 +1021,17 @@
     if (!r.ok) { root.innerHTML = '<div class="empty">' + E(F.err(r.error)) + '</div>'; return; }
     const d = r.data;
     const tab = F.lbTab || 'fame';
-    const tabs = [['fame', 'fame', t('lbFame')], ['likes', 'heart', t('lbLikes')], ['marriages', 'ring', t('lbMarriages')], ['bestFriends', 'heart', t('lbBestFriends')]];
+    const tabs = [['fame', 'fame', t('lbFame')], ['likes', 'heart', t('lbLikes')], ['sheriff', 'gun', t('lbSheriff')], ['killer', 'knife', t('lbKiller')], ['hero', 'shield', t('lbHero')], ['marriages', 'ring', t('lbMarriages')], ['bestFriends', 'heart', t('lbBestFriends')]];
     let h = '<div class="page"><h2>' + F.icon('leaderboard', 'h-ic') + '<span>' + E(t('nav_leaderboard')) + '</span></h2><div class="tabs">' +
       tabs.map(([k, ic, label]) => '<button class="tab ' + (tab === k ? 'active' : '') + '" data-lb="' + k + '">' + F.icon(ic) + ' ' + E(label) + '</button>').join('') + '</div>';
     h += '<div class="card lb-card">';
-    if (tab === 'fame' || tab === 'likes') {
+    if (tab === 'fame' || tab === 'likes' || tab === 'sheriff' || tab === 'killer' || tab === 'hero') {
       const list = d[tab] || [];
       if (!list.length) h += '<p class="muted center">' + E(t('noData')) + '</p>';
       list.forEach((u, i) => {
         h += '<div class="lb-row" data-act="view" data-id="' + E(u.id) + '"><div class="lb-rank ' + (i < 3 ? 'r' + (i + 1) : '') + '">' + (i + 1) + '</div>' +
           F.avatar(u, 40) + '<div class="lb-name"><b>' + E(u.name) + '</b><span class="muted small">@' + E(u.username) + ' • ' + E(t('level')) + ' ' + u.level + '</span></div>' +
-          '<div class="lb-val">' + (tab === 'fame' ? F.icon('fame') + ' ' : F.icon('heart') + ' ') + F.fmt(u.value) + '</div></div>';
+          '<div class="lb-val">' + (tab === 'fame' ? F.icon('fame') + ' ' : tab === 'likes' ? F.icon('heart') + ' ' : tab === 'sheriff' ? F.icon('gun') + ' ' : tab === 'killer' ? F.icon('knife') + ' ' : F.icon('shield') + ' ') + F.fmt(u.value) + '</div></div>';
       });
     } else {
       const list = d[tab] || [];
