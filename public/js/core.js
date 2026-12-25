@@ -158,7 +158,7 @@
       : '<span class="av-letter">' + F.esc((Array.from(String(name))[0] || '?').toUpperCase()) + '</span>';
     const g = (u && u.gender) === 'e' ? 'g-m' : 'g-f';
     const hasFrame = F.FRAME_IDS.includes(frame);
-    const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + '.webp?v=1" alt="">' : '';
+    const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + '.png?v=2" alt="">' : '';
     return '<div class="av f-' + F.esc(frame) + ' ' + g + ' ' + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px">' + frameImg + '<div class="av-core">' + inner + '</div></div>';
   };
 
