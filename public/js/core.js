@@ -17,6 +17,14 @@
   F.activeConv = null;
   F.authTab = 'login';
 
+  // Karakter renkleri (sunucudaki COLORS listesiyle aynı)
+  F.COLORS = [
+    { id: 'color_burgundy', color: '#9c1730' }, { id: 'color_navy', color: '#2a4a8c' }, { id: 'color_pink', color: '#ff9cc4' },
+    { id: 'color_red', color: '#e01020' }, { id: 'color_green', color: '#2aa04a' }, { id: 'color_blue', color: '#2f7fe0' },
+    { id: 'color_yellow', color: '#f5c62e' }, { id: 'color_purple', color: '#8f2fbc' }, { id: 'color_lilac', color: '#c9a0f0' },
+    { id: 'color_black', color: '#1d1d24' }, { id: 'color_brown', color: '#8a532d' }, { id: 'color_orange', color: '#f07a25' }
+  ];
+  F.colorHex = (id) => { const c = F.COLORS.find(x => x.id === id); return c ? c.color : '#9c1730'; };
   F.$ = (sel, root) => (root || document).querySelector(sel);
   F.$$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   // Süslü (şekilli) Unicode harfleri normal harfe çevirir: "Lᴀᴠɪɴɪᴀ" -> "Lavinia"

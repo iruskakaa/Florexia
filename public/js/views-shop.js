@@ -84,8 +84,8 @@
   F.views.wardrobe = async () => {
     if (!F.catalog || !F.catalog.shop) await F.ensureCatalog();
     const root = $('#view');
-    const cat = F.wardrobeCat || 'frames';
-    const cats = [['frames', 'catFrames', 'frame'], ['hair', 'catHair', 'hair'], ['shoes', 'catShoes', 'shoes'], ['skins', 'catSkins', 'skin'], ['weapons', 'catWeapons', 'weapon'], ['knives', 'catKnives', 'knife']];
+    const cat = F.wardrobeCat || 'colors';
+    const cats = [['colors', 'catColors', 'color'], ['frames', 'catFrames', 'frame'], ['hair', 'catHair', 'hair'], ['shoes', 'catShoes', 'shoes'], ['skins', 'catSkins', 'skin'], ['weapons', 'catWeapons', 'weapon'], ['knives', 'catKnives', 'knife']];
     const cur = cats.find(c => c[0] === cat) || cats[0];
     const slot = cur[2];
     const eq = F.me.equipped || {};
@@ -93,6 +93,8 @@
     let items;
     if (slot === 'skin') {
       items = (F.catalog.skins || []).map(s => ({ id: s.id, name: s.name, free: true, color: s.color }));
+    } else if (slot === 'color') {
+      items = (F.catalog.colors || F.COLORS.map(c => ({ id: c.id, color: c.color, name: { tr: c.id, en: c.id } })));
     } else {
       items = F.catalog.shop.filter(it => F.catOf(it.id) === slot && isOwned(it));
     }
@@ -103,7 +105,7 @@
     items.forEach(it => {
       const equipped = eq[slot] === it.id;
       let visual;
-      if (slot === 'skin') visual = '<div class="skin-dot" style="background:' + E(it.color) + '"></div>';
+      if (slot === 'skin' || slot === 'color') visual = '<div class="skin-dot" style="background:' + E(it.color) + '"></div>';
       else if (slot === 'frame') visual = avPreview(it.id);
       else visual = itemVisual(it);
       let foot;

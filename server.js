@@ -335,6 +335,9 @@ api.post('/equip', auth, (req, res) => {
   if (slot === 'skin') {
     if (!D.SKINS.some(s => s.id === id)) return res.status(400).json({ error: 'BAD_ITEM' });
     u.equipped.skin = id;
+  } else if (slot === 'color') {
+    if (!D.COLORS.some(c => c.id === id)) return res.status(400).json({ error: 'BAD_ITEM' });
+    u.equipped.color = id;
   } else {
     const map = { frame: 'frames', hair: 'hairs', shoes: 'shoes', weapon: 'weapons', knife: 'knives' };
     if (!map[slot] || !u.inventory[map[slot]].includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });
@@ -714,7 +717,7 @@ api.post('/users/batch', auth, (req, res) => {
 });
 
 api.get('/catalog', auth, (req, res) => {
-  res.json({ shop: D.SHOP, skins: D.SKINS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL });
+  res.json({ shop: D.SHOP, skins: D.SKINS, colors: D.COLORS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL });
 });
 
 app.use('/api', api);

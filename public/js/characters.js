@@ -12,12 +12,26 @@
     }
     return SPRITES[name];
   }
-  ['c_burg_plain', 'c_dark_plain'].forEach(loadSprite);
-  // Yüzsüz, şapkasız modeller: kız bordo, erkek siyah
-  F.charSprite = function (o) {
-    const boyColor = String(o.body || '').toLowerCase() === '#58a6ff';
-    return boyColor ? 'c_dark_plain' : 'c_burg_plain';
-  };
+  const BASE_NAME = 'c_base';
+  loadSprite(BASE_NAME);
+  const DEFAULT_COLOR = '#9c1730';
+  const tinted = {};
+  // Beyaz parlak modeli istenen renge boyar (gölge ve ışık korunur)
+  function tintedChar(color) {
+    color = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : DEFAULT_COLOR;
+    if (tinted[color]) return tinted[color];
+    const base = loadSprite(BASE_NAME);
+    if (!base.complete || !base.naturalWidth) return null;
+    const cv = document.createElement('canvas'); cv.width = base.naturalWidth; cv.height = base.naturalHeight;
+    const x = cv.getContext('2d');
+    x.drawImage(base, 0, 0);
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = color; x.fillRect(0, 0, cv.width, cv.height);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(base, 0, 0);
+    x.globalCompositeOperation = 'screen'; x.globalAlpha = 0.45; x.drawImage(base, 0, 0);
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    tinted[color] = cv;
+    return cv;
+  }
 
   function hex(c) {
     c = String(c || '#000000').replace('#', '');
@@ -290,8 +304,8 @@
   /* Ana çizim: önce 3B görünümlü görsel, yüklenmediyse vektör çizim */
   F.drawChar = function (c, o) {
     const dead = !!o.dead;
-    const im = loadSprite(F.charSprite(o));
-    if (im && im.complete && im.naturalWidth) {
+    const im = tintedChar(o.body);
+    if (im) {
       const H = o.height || SPRITE_H, sc = H / im.height, w = im.width * sc;
       const t = o.t || 0, moving = !!o.moving, walk = o.walk || 0;
       const bob = moving ? -Math.abs(Math.sin(walk * 2)) * 3 : Math.sin(t / 800) * 0.9;

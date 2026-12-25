@@ -197,7 +197,7 @@
     }
     F.drawChar(ctx, {
       x: pos.x, y: pos.y,
-      body: girl ? '#ff7fb0' : '#58a6ff',
+      body: F.colorHex(eq.color),
       head: skinColor(eq.skin),
       hair: eq.hair || 'hair_short',
       shoes: SHOE[eq.shoes] || '#3b3b44',
