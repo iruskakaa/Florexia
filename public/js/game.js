@@ -183,8 +183,8 @@
     const role = (isMe && F.role && view.state === 'playing') ? F.role : (view.results && view.results[p.id] ? view.results[p.id].role : null);
     let weapon = null;
     if (isMe && !dead && F.role && view.state === 'playing') {
-      if (F.role === 'sheriff' || F.role === 'rescuer') weapon = { type: 'gun', color: WEAPON[eq.weapon] || '#2b2b33' };
-      else if (F.role === 'killer') weapon = { type: 'knife', color: KNIFE[eq.knife] || '#2b2b33' };
+      if (F.role === 'sheriff' || F.role === 'rescuer') weapon = { type: 'gun', color: '#2b2b33' };
+      else if (F.role === 'killer') weapon = { type: 'knife', color: '#2b2b33' };
     }
     if (isMe && role && role !== 'innocent' && !dead) {
       const pulse = 0.5 + 0.5 * Math.sin(nowTs / 250);
@@ -199,7 +199,7 @@
       x: pos.x, y: pos.y,
       body: F.colorHex(eq.color),
       head: skinColor(eq.skin),
-      hair: eq.hair || 'hair_short',
+      hat: eq.hat || 'hat_none',
       shoes: SHOE[eq.shoes] || '#3b3b44',
       dead,
       walk: view.walk[p.id] || 0,

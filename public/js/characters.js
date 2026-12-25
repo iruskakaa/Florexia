@@ -101,50 +101,68 @@
     c.restore();
   }
 
-  function drawHair(c, hair, beanTop) {
-    const top = beanTop; // gövdenin üst yüksekliği
-    if (!hair || hair === 'hair_none') return;
-    const col = '#3a2418', hi = 'rgba(255,200,150,0.35)';
+  /* Şapka: kafanın üstüne oturur (baseY = baş üstü, yukarısı negatif) */
+  function drawHat(c, hat, baseY, body, skin, sc) {
+    if (!hat || hat === 'hat_none') return;
     c.save();
-    if (hair === 'hair_long') {
-      // arkada kalan uzun saç
-      c.fillStyle = col;
-      rr(c, -27, top + 4, 9, 46, 4.5); c.fill();
-      rr(c, 18, top + 4, 9, 46, 4.5); c.fill();
-      c.fillStyle = 'rgba(0,0,0,0.22)';
-      rr(c, -27, top + 34, 9, 16, 4.5); c.fill();
-      rr(c, 18, top + 34, 9, 16, 4.5); c.fill();
-    }
-    // üstteki saç kapağı (şapka yok)
-    c.fillStyle = col;
-    c.beginPath();
-    c.ellipse(0, top + 2, 26, 16, 0, Math.PI, Math.PI * 2);
-    c.quadraticCurveTo(21, top + 11, 10, top + 4);
-    c.quadraticCurveTo(0, top + 9, -11, top + 3);
-    c.quadraticCurveTo(-21, top + 10, -26, top + 2);
-    c.closePath(); c.fill();
-    c.fillStyle = hi;
-    c.beginPath(); c.ellipse(-10, top - 7, 12, 4.5, -0.35, 0, Math.PI * 2); c.fill();
-    if (hair === 'hair_bun') {
-      c.fillStyle = col; c.beginPath(); c.arc(0, top - 15, 9, 0, Math.PI * 2); c.fill();
-      c.fillStyle = hi; c.beginPath(); c.ellipse(-3, top - 18, 4.5, 2.4, -0.4, 0, Math.PI * 2); c.fill();
-    } else if (hair === 'hair_spiky') {
-      c.fillStyle = col;
-      for (let i = -2; i <= 2; i++) {
-        c.beginPath();
-        c.moveTo(i * 8 - 5.5, top - 4); c.lineTo(i * 8, top - 16); c.lineTo(i * 8 + 5.5, top - 4);
-        c.closePath(); c.fill();
-      }
-    } else if (hair === 'hair_mohawk') {
-      c.fillStyle = col; rr(c, -5.5, top - 22, 11, 26, 5.5); c.fill();
-      c.fillStyle = hi; rr(c, -3, top - 19, 3, 13, 1.5); c.fill();
-    } else if (hair === 'hair_twin') {
-      c.fillStyle = col;
-      c.beginPath(); c.arc(-24, top + 6, 9, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(24, top + 6, 9, 0, Math.PI * 2); c.fill();
-      c.fillStyle = hi;
-      c.beginPath(); c.arc(-26, top + 5, 3, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(20, top + 5, 3, 0, Math.PI * 2); c.fill();
+    c.translate(0, baseY);
+    if (sc && sc !== 1) c.scale(sc, sc);
+    const col = body || '#9c1730';
+    const hi = 'rgba(255,255,255,0.35)';
+    if (hat === 'hat_cap') {
+      c.fillStyle = darken(col, 0.32);
+      c.beginPath(); c.ellipse(11, -2.5, 20, 5, 0.1, 0, Math.PI * 2); c.fill();
+      const dome = () => { c.beginPath(); c.ellipse(0, -3, 19, 16, 0, Math.PI, Math.PI * 2); c.closePath(); };
+      glossFill(c, dome, col, -5, -12, 26);
+      c.fillStyle = hi; c.beginPath(); c.arc(0, -18.5, 2.2, 0, Math.PI * 2); c.fill();
+    } else if (hat === 'hat_beanie') {
+      const dome = () => { c.beginPath(); c.ellipse(0, -5, 19, 17, 0, Math.PI, Math.PI * 2); c.closePath(); };
+      glossFill(c, dome, col, -5, -14, 26);
+      c.fillStyle = darken(col, 0.15); rr(c, -20, -9, 40, 10, 4.5); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.2)'; rr(c, -17.5, -7.5, 35, 2, 1); c.fill();
+      const pg = c.createRadialGradient(-2, -26, 1, 0, -23, 7);
+      pg.addColorStop(0, lighten(skin || '#ffe0bd', 0.55)); pg.addColorStop(1, darken(skin || '#ffe0bd', 0.15));
+      c.fillStyle = pg; c.beginPath(); c.arc(0, -23, 6, 0, Math.PI * 2); c.fill();
+    } else if (hat === 'hat_top') {
+      c.fillStyle = '#17151b';
+      c.beginPath(); c.ellipse(0, -2, 25, 5.5, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.ellipse(0, -3.2, 21, 3.4, 0, 0, Math.PI * 2); c.fill();
+      rr(c, -15, -36, 30, 35, 2.5);
+      const g = c.createLinearGradient(-15, 0, 15, 0);
+      g.addColorStop(0, '#3d3744'); g.addColorStop(0.45, '#211d27'); g.addColorStop(1, '#0d0b10');
+      c.fillStyle = g; c.fill();
+      c.fillStyle = col; rr(c, -15, -9, 30, 6, 1); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.25)'; rr(c, -13, -34, 4, 24, 2); c.fill();
+    } else if (hat === 'hat_witch') {
+      c.fillStyle = '#15131a';
+      c.beginPath(); c.ellipse(0, -2, 28, 6, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.moveTo(-15, -3); c.quadraticCurveTo(-10, -24, 5, -42); c.quadraticCurveTo(9, -22, 15, -3); c.closePath();
+      const g = c.createLinearGradient(-15, 0, 15, 0);
+      g.addColorStop(0, '#38323f'); g.addColorStop(0.5, '#1c1822'); g.addColorStop(1, '#0c0a0f');
+      c.fillStyle = g; c.fill();
+      c.fillStyle = col; rr(c, -15, -9, 30, 6, 2); c.fill();
+      c.fillStyle = '#e8c15a'; rr(c, -4.5, -9, 9, 7, 1.5); c.fill();
+      c.fillStyle = '#15131a'; rr(c, -2, -7, 4, 3, 0.8); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.16)'; c.beginPath(); c.ellipse(0, -3.4, 24, 3.2, 0, 0, Math.PI * 2); c.fill();
+    } else if (hat === 'hat_crown') {
+      const g = c.createLinearGradient(-18, -26, 18, -2);
+      g.addColorStop(0, '#fff3b0'); g.addColorStop(0.45, '#e8b93a'); g.addColorStop(1, '#9a6a10');
+      c.beginPath(); c.moveTo(-18, -2); c.lineTo(-19, -21); c.lineTo(-9, -12); c.lineTo(0, -26); c.lineTo(9, -12); c.lineTo(19, -21); c.lineTo(18, -2); c.closePath();
+      c.fillStyle = g; c.fill();
+      c.fillStyle = '#b8860b'; rr(c, -18, -8, 36, 6, 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.4)'; rr(c, -16, -21, 3, 8, 1.5); c.fill();
+      c.fillStyle = '#e0355c'; c.beginPath(); c.arc(0, -4.8, 2.3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#4fc3ff'; c.beginPath(); c.arc(-11, -4.8, 1.7, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(11, -4.8, 1.7, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -26, 2.4, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(-19, -21, 2, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(19, -21, 2, 0, Math.PI * 2); c.fill();
+    } else if (hat === 'hat_cowboy') {
+      const g = c.createLinearGradient(0, -20, 0, 0);
+      g.addColorStop(0, '#8a5a33'); g.addColorStop(1, '#5a3820');
+      c.fillStyle = darken('#6b4226', 0.15);
+      c.beginPath(); c.ellipse(0, -2, 29, 6.5, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.14)'; c.beginPath(); c.ellipse(0, -3.3, 25, 3.4, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.moveTo(-15, -3); c.quadraticCurveTo(-16, -19, -8, -19); c.quadraticCurveTo(0, -12, 8, -19); c.quadraticCurveTo(16, -19, 15, -3); c.closePath();
+      c.fillStyle = g; c.fill();
+      c.fillStyle = col; rr(c, -15, -8, 30, 5, 1.5); c.fill();
     }
     c.restore();
   }
@@ -154,7 +172,6 @@
     const body = dead ? '#cfd4ea' : (o.body || '#ff7fb0');
     const head = dead ? '#e4e8f6' : (o.head || '#ffe0bd');
     const shoes = dead ? '#aeb4cf' : (o.shoes || '#3b3b44');
-    const hair = dead ? null : o.hair;
     const t = o.t || 0;
     const moving = !!o.moving;
     const walk = o.walk || 0;
@@ -283,8 +300,8 @@
       c.beginPath(); c.ellipse(-14, -54, 3.8, 2.5, 0, 0, Math.PI * 2); c.ellipse(14, -54, 3.8, 2.5, 0, 0, Math.PI * 2); c.fill();
     }
 
-    // --- saç (şapka yok) ---
-    drawHair(c, hair, TOP + 8);
+    // --- şapka (kafanın üstüne oturur) ---
+    if (!dead) drawHat(c, o.hat, -80, body, head, 1);
 
     // --- silah ---
     if (o.weapon && !dead) {
@@ -327,6 +344,7 @@
       }
       c.drawImage(im, -w / 2, -H + 1, w, H);
       if ('filter' in c) c.filter = 'none';
+      if (!dead) drawHat(c, o.hat, -H * 0.895, o.body, o.head, H / 98);
       // elde silah
       if (o.weapon && !dead) {
         const hx = w * 0.33, hy = -H * 0.4;

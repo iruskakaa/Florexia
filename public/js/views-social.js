@@ -24,6 +24,7 @@
     return { id: m.id, name: m.name, username: m.username, avatar: m.avatar, frame: m.equipped ? m.equipped.frame : 'frame_default', gender: m.gender };
   };
   F.item = (id) => ((F.catalog && F.catalog.shop) || []).find(x => x.id === id);
+  F.giftItem = (id) => ((F.catalog && F.catalog.gifts) || []).find(x => x.id === id);
   F.ringName = (id) => { const it = F.item(id); return it ? lname(it.name) : ''; };
   F.ringStars = (id) => { const it = F.item(id); return it && it.tier ? F.icon('ring') + F.icon('fame', 'sm').repeat(it.tier) : F.icon('ring'); };
   F.openUserProfile = (id) => {
@@ -86,7 +87,6 @@
     else h += '<button class="btn primary small" data-act="add-friend">' + F.icon('plus') + ' ' + E(t('addFriend')) + '</button>';
     if (!rel.blockedMe) {
       h += '<button class="btn ghost small" data-act="message">' + F.icon('messages') + ' ' + E(t('message')) + '</button>';
-      h += '<button class="btn ghost small" data-act="gift">' + F.icon('gift') + ' ' + E(t('gift')) + '</button>';
       h += '<button class="btn ghost small" data-act="marry">' + F.icon('ring') + ' ' + E(t('marry')) + '</button>';
     }
     h += '<button class="btn ghost small" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button>';
@@ -119,6 +119,28 @@
       statBox(t('postsLikesLabel'), F.fmt(u.postLikes)) +
       (isMe ? statBox(t('diamonds'), F.icon('diamond') + ' ' + F.fmt(u.diamonds)) : '') +
       '</div>';
+
+    /* Hediyeler: profilde gorunur, hediyeler buradan gonderilir */
+    const giftDefs = (F.catalog && F.catalog.gifts) || [];
+    const received = (u.gifts || []).slice(0, 16);
+    const canGift = !isMe && !rel.blockedByMe && !rel.blockedMe;
+    h += '<section class="card" id="gifts"><h3>' + F.icon('gift') + ' ' + E(t('giftsTitle')) + ' <span class="muted small">' + (u.gifts || []).length + '</span></h3>';
+    if (received.length) {
+      h += '<div class="gift-received">' + received.map(g => {
+        const gd = F.giftItem(g.id) || { icon: 'gift' };
+        return '<span class="gr-item" title="' + E((g.fromName || '') + ' — ' + lname(gd.name)) + '">' + F.icon(gd.icon) + '</span>';
+      }).join('') + '</div>';
+    } else {
+      h += '<p class="muted">' + E(t('noGifts')) + '</p>';
+    }
+    if (canGift) {
+      h += '<p class="muted small">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + ' • ' + E(t('giftSendHint')) + '</p>' +
+        '<div class="gift-grid">' + giftDefs.map(g =>
+          '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-act="send-gift" data-gift="' + E(g.id) + '">' +
+          '<span class="gi">' + F.icon(g.icon) + '</span><span>' + E(lname(g.name)) + '</span>' +
+          '<span class="price">' + F.icon('diamond') + ' ' + g.price + '</span><span class="muted small">+' + g.fame + ' ' + F.icon('fame') + '</span></button>').join('') + '</div>';
+    }
+    h += '</section>';
 
     /* Evlilik */
     h += '<section class="card"><h3>' + F.icon('ring') + ' ' + E(t('marriages')) + ' <span class="muted small">' + (u.marriages || []).length + '/' + ms + '</span></h3>';
@@ -318,6 +340,17 @@
           return;
         }
         if (act === 'gift') { openGiftModal(u, { onDone: reload }); return; }
+        if (act === 'send-gift') {
+          const gid = el.dataset.gift;
+          const res = await F.api('/gift', 'POST', { to: u.id, giftId: gid });
+          if (!res.ok) return F.toastErr(res.error);
+          if (res.data.user) F.setMe(res.data.user);
+          const g = F.giftItem(gid);
+          if (g) F.giftAnim(F.miniMe(), g, { name: u.name });
+          F.toast(t('giftSent'), 'ok');
+          reload();
+          return;
+        }
         if (act === 'marry') { openRingModal(u, reload); return; }
         if (act === 'divorce') {
           const p = F.userNameCache && F.userNameCache[id];
@@ -536,7 +569,7 @@
 
   F.openGiftModal = (toUser, opts) => {
     opts = opts || {};
-    const gifts = ((F.catalog && F.catalog.shop) || []).filter(x => x.id.startsWith('gift_'));
+    const gifts = (F.catalog && F.catalog.gifts) || [];
     const m = F.modal(
       '<h3>' + F.icon('gift') + ' ' + E(t('gift')) + ' — ' + E(toUser.name) + '</h3>' +
       '<p class="muted small">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</p>' +
@@ -553,8 +586,9 @@
       const res = await F.api('/gift', 'POST', { to: toUser.id, giftId: b.dataset.gift });
       if (!res.ok) return F.toastErr(res.error);
       F.closeModal();
-      const g = F.item(b.dataset.gift);
-      F.giftAnim(F.miniMe(), g, { name: toUser.name });
+      if (res.data.user) F.setMe(res.data.user);
+      const g = F.giftItem(b.dataset.gift);
+      if (g) F.giftAnim(F.miniMe(), g, { name: toUser.name });
       F.toast(t('giftSent'), 'ok');
       if (opts.onDone) opts.onDone(res);
     });

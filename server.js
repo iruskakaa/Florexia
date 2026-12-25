@@ -285,6 +285,9 @@ function applyGift(sender, receiver, gift) {
   if (blockedEither(sender, receiver)) return { error: 'BLOCKED' };
   if (sender.diamonds < gift.price) return { error: 'NOT_ENOUGH' };
   sender.diamonds -= gift.price;
+  receiver.gifts = Array.isArray(receiver.gifts) ? receiver.gifts : [];
+  receiver.gifts.unshift({ id: gift.id, from: sender.id, fromName: sender.name, ts: now() });
+  if (receiver.gifts.length > 50) receiver.gifts.length = 50;
   addFame(receiver, gift.fame);
   addXp(sender, Math.max(10, Math.round(gift.price / 2)));
   addXp(receiver, Math.max(5, Math.round(gift.fame / 2)));
@@ -316,7 +319,7 @@ api.post('/shop/buy', auth, (req, res) => {
     u.diamonds -= item.price; u.extraMarriageSlot = true;
   } else {
     const cat = D.catOf(item.id);
-    const listKey = cat === 'frame' ? 'frames' : cat === 'hair' ? 'hairs' : cat === 'shoes' ? 'shoes' : cat === 'weapon' ? 'weapons' : cat === 'knife' ? 'knives' : cat === 'ring' ? 'rings' : null;
+    const listKey = cat === 'frame' ? 'frames' : cat === 'ring' ? 'rings' : null;
     if (!listKey) return res.status(400).json({ error: 'BAD_ITEM' });
     const owned = cat === 'ring' ? false : u.inventory[listKey].includes(item.id);
     if (owned) return res.status(400).json({ error: 'OWNED' });
@@ -338,10 +341,14 @@ api.post('/equip', auth, (req, res) => {
   } else if (slot === 'color') {
     if (!D.COLORS.some(c => c.id === id)) return res.status(400).json({ error: 'BAD_ITEM' });
     u.equipped.color = id;
+  } else if (slot === 'hat') {
+    if (!D.HATS.some(h => h.id === id)) return res.status(400).json({ error: 'BAD_ITEM' });
+    u.equipped.hat = id;
+  } else if (slot === 'frame') {
+    if (!u.inventory.frames.includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });
+    u.equipped.frame = id;
   } else {
-    const map = { frame: 'frames', hair: 'hairs', shoes: 'shoes', weapon: 'weapons', knife: 'knives' };
-    if (!map[slot] || !u.inventory[map[slot]].includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });
-    u.equipped[slot] = id;
+    return res.status(400).json({ error: 'BAD_ITEM' });
   }
   D.save(); pushMe(u); broadcastRoomOfUser(u.id);
   res.json({ ok: true, user: pub(u) });
@@ -717,7 +724,7 @@ api.post('/users/batch', auth, (req, res) => {
 });
 
 api.get('/catalog', auth, (req, res) => {
-  res.json({ shop: D.SHOP, skins: D.SKINS, colors: D.COLORS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL });
+  res.json({ shop: D.SHOP, gifts: D.GIFTS, hats: D.HATS, skins: D.SKINS, colors: D.COLORS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL });
 });
 
 app.use('/api', api);

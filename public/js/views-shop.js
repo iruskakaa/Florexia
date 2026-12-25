@@ -4,29 +4,36 @@
   const E = F.esc;
   const $ = F.$;
 
-  F.catOf = (id) => id.startsWith('frame_') ? 'frame' : id.startsWith('hair_') ? 'hair' : id.startsWith('shoes_') ? 'shoes' : id.startsWith('weapon_') ? 'weapon' : id.startsWith('knife_') ? 'knife' : id.startsWith('ring_') ? 'ring' : id.startsWith('gift_') ? 'gift' : id.startsWith('upgrade_') ? 'upgrade' : 'other';
-  const catIcon = { hair: 'sparkle', shoes: 'sparkle', weapon: 'gun', knife: 'knife', ring: 'ring', upgrade: 'heart', frame: 'image' };
+  F.catOf = (id) => id.startsWith('frame_') ? 'frame' : id.startsWith('hat_') ? 'hat' : id.startsWith('ring_') ? 'ring' : id.startsWith('gift_') ? 'gift' : id.startsWith('upgrade_') ? 'upgrade' : 'other';
 
   function avPreview(frameId) {
     const m = F.me;
     return F.avatar({ name: m.name, avatar: m.avatar, frame: frameId || (m.equipped && m.equipped.frame), gender: m.gender }, 64);
+  }
+  /* Şapka önizlemesi: küçük karakter başı, şapka kafaya oturmuş halde */
+  function hatPreview(hatId) {
+    try {
+      const cv = document.createElement('canvas'); cv.width = 96; cv.height = 104;
+      const c = cv.getContext('2d');
+      F.drawChar(c, { x: 48, y: 100, body: '#9c1730', head: '#f6cfa8', hat: hatId, t: 0, height: 92 });
+      return '<img class="hat-pv" src="' + cv.toDataURL() + '" alt="">';
+    } catch (e) { return '<div class="gi-big">' + F.icon('sparkle') + '</div>'; }
   }
   function itemVisual(it) {
     const cat = F.catOf(it.id);
     if (cat === 'frame') return avPreview(it.id);
     if (cat === 'gift') return '<div class="gi-big">' + F.icon(it.icon || 'gift') + '</div>';
     if (cat === 'ring') return '<div class="gi-big ring-big">' + F.ringStars(it.id) + '</div>';
-    return '<div class="gi-big">' + F.icon(catIcon[cat] || 'sparkle') + '</div>';
+    if (cat === 'hat') return hatPreview(it.id);
+    if (cat === 'color') return '<div class="skin-dot" style="background:' + E(it.color) + '"></div>';
+    if (cat === 'skin') return '<div class="skin-dot" style="background:' + E(it.color) + '"></div>';
+    return '<div class="gi-big">' + F.icon('sparkle') + '</div>';
   }
   function isOwned(it) {
     const cat = F.catOf(it.id);
     const inv = F.me.inventory || {};
     if (cat === 'frame') return (inv.frames || []).includes(it.id);
-    if (cat === 'hair') return (inv.hairs || []).includes(it.id);
-    if (cat === 'shoes') return (inv.shoes || []).includes(it.id);
-    if (cat === 'weapon') return (inv.weapons || []).includes(it.id);
-    if (cat === 'knife') return (inv.knives || []).includes(it.id);
-    if (cat === 'upgrade') return !!F.me.extraMarriageSlot;
+    if (cat === 'hat') return true;
     return false;
   }
 
@@ -34,22 +41,20 @@
   F.views.shop = async () => {
     if (!F.catalog || !F.catalog.shop) await F.ensureCatalog();
     const root = $('#view');
-    const filter = F.shopFilter || 'all';
-    const cats = [['all', 'catAll'], ['frame', 'catFrame'], ['hair', 'catHair'], ['shoes', 'catShoes'], ['weapon', 'catWeapon'], ['knife', 'catKnife'], ['ring', 'catRing'], ['gift', 'catGift'], ['upgrade', 'catUpgrade']];
-    let items = F.catalog.shop.filter(it => it.id.startsWith('ring_') || it.price > 0 || it.questOnly);
-    if (filter === 'all') items = items.filter(it => F.catOf(it.id) !== 'gift');
-    else items = items.filter(it => F.catOf(it.id) === filter);
+    const filter = ['all', 'frame', 'ring'].includes(F.shopFilter) ? F.shopFilter : 'all';
+    const cats = [['all', 'catAll'], ['frame', 'catFrame'], ['ring', 'catRing']];
+    let items = F.catalog.shop.filter(it => F.catOf(it.id) === 'frame' || F.catOf(it.id) === 'ring');
+    if (filter !== 'all') items = items.filter(it => F.catOf(it.id) === filter);
 
     let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('shop', 'h-ic') + '<span>' + E(t('shopTitle')) + '</span></h2><span class="badge lv">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</span></div>' +
       '<div class="tabs">' + cats.map(([k, key]) => '<button class="tab ' + (filter === k ? 'active' : '') + '" data-shopcat="' + k + '">' + E(t(key)) + '</button>').join('') + '</div>';
-    if (filter === 'upgrade') h += '<p class="muted small">' + F.icon('heart') + ' ' + E(t('slotLocked')) + ' — 100 ' + F.icon('diamond') + '</p>';
 
     h += '<div class="shop-grid">';
     items.forEach(it => {
       const cat = F.catOf(it.id);
+      const nm = it.name ? lname(it.name) : '';
       let foot = '';
       if (it.questOnly) foot = '<span class="muted small">' + F.icon('leaderboard') + ' ' + E(t('questOnly')) + '</span>';
-      else if (cat === 'gift') foot = '<span class="price">' + F.icon('diamond') + ' ' + it.price + '</span><span class="muted small">+' + it.fame + ' ' + F.icon('fame') + '</span>';
       else if (cat === 'ring') {
         const count = ((F.me.inventory.rings || []).filter(x => x === it.id)).length;
         foot = '<div class="row gap center"><span class="price">' + F.icon('diamond') + ' ' + F.fmt(it.price) + '</span>' + (count ? '<span class="badge on">×' + count + '</span>' : '') + '</div>' +
@@ -61,7 +66,7 @@
       }
       h += '<div class="shop-item ' + (isOwned(it) ? 'owned' : '') + '">' +
         '<div class="si-visual">' + itemVisual(it) + '</div>' +
-        '<div class="si-name">' + E(lname(it.name)) + '</div>' +
+        (nm ? '<div class="si-name">' + E(nm) + '</div>' : '') +
         (it.desc ? '<div class="muted small">' + E(lname(it.desc)) + '</div>' : '') +
         '<div class="si-foot">' + foot + '</div></div>';
     });
@@ -75,7 +80,7 @@
       const r = await F.api('/shop/buy', 'POST', { itemId: id });
       if (!r.ok) return F.toastErr(r.error);
       if (r.data.user) F.setMe(r.data.user);
-      F.toast(F.catOf(id) === 'upgrade' ? t('unlockSuccess') : t('buySuccess'), 'ok');
+      F.toast(t('buySuccess'), 'ok');
       F.views.shop();
     }));
   };
@@ -84,19 +89,23 @@
   F.views.wardrobe = async () => {
     if (!F.catalog || !F.catalog.shop) await F.ensureCatalog();
     const root = $('#view');
-    const cat = F.wardrobeCat || 'colors';
-    const cats = [['colors', 'catColors', 'color'], ['frames', 'catFrames', 'frame'], ['hair', 'catHair', 'hair'], ['shoes', 'catShoes', 'shoes'], ['skins', 'catSkins', 'skin'], ['weapons', 'catWeapons', 'weapon'], ['knives', 'catKnives', 'knife']];
+    const cats = [['colors', 'catColors', 'color'], ['frames', 'catFrames', 'frame'], ['hats', 'catHats', 'hat'], ['skins', 'catSkins', 'skin']];
+    const cat = cats.some(c => c[0] === F.wardrobeCat) ? F.wardrobeCat : 'colors';
     const cur = cats.find(c => c[0] === cat) || cats[0];
     const slot = cur[2];
     const eq = F.me.equipped || {};
 
     let items;
     if (slot === 'skin') {
-      items = (F.catalog.skins || []).map(s => ({ id: s.id, name: s.name, free: true, color: s.color }));
+      items = (F.catalog.skins || []).map(s => ({ id: s.id, name: s.name, color: s.color }));
     } else if (slot === 'color') {
       items = (F.catalog.colors || F.COLORS.map(c => ({ id: c.id, color: c.color, name: { tr: c.id, en: c.id } })));
+    } else if (slot === 'hat') {
+      items = (F.catalog.hats || []).map(hh => ({ id: hh.id, name: hh.name }));
     } else {
-      items = F.catalog.shop.filter(it => F.catOf(it.id) === slot && isOwned(it));
+      items = [{ id: 'frame_default', name: { tr: 'Çerçevesiz', en: 'No Frame' } }].concat(
+        F.catalog.shop.filter(it => F.catOf(it.id) === 'frame' && isOwned(it))
+      );
     }
 
     let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('wardrobe', 'h-ic') + '<span>' + E(t('wardrobeTitle')) + '</span></h2><span class="badge lv">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</span></div>' +
@@ -104,16 +113,14 @@
     h += '<div class="shop-grid">';
     items.forEach(it => {
       const equipped = eq[slot] === it.id;
-      let visual;
-      if (slot === 'skin' || slot === 'color') visual = '<div class="skin-dot" style="background:' + E(it.color) + '"></div>';
-      else if (slot === 'frame') visual = avPreview(it.id);
-      else visual = itemVisual(it);
+      const nm = it.name ? lname(it.name) : '';
+      const visual = slot === 'frame' ? avPreview(it.id) : itemVisual(it);
       let foot;
       if (equipped) foot = '<span class="badge on">' + F.icon('check') + ' ' + E(t('equipped')) + '</span>';
       else foot = '<button class="btn small primary" data-equip="' + E(it.id) + '" data-slot="' + E(slot) + '">' + E(t('equip')) + '</button>';
       h += '<div class="shop-item ' + (equipped ? 'owned equipped' : 'owned') + '">' +
         '<div class="si-visual">' + visual + '</div>' +
-        '<div class="si-name">' + E(lname(it.name)) + '</div>' +
+        (nm ? '<div class="si-name">' + E(nm) + '</div>' : '') +
         '<div class="si-foot">' + foot + '</div></div>';
     });
     if (!items.length) h += '<p class="muted center">' + E(t('wardrobeEmpty')) + '</p>';
@@ -145,8 +152,7 @@
       let reward = '';
       if (def.reward.diamonds) reward += '<span class="badge lv">' + F.icon('diamond') + ' ' + E(t('rewardDiamonds', { n: def.reward.diamonds })) + '</span> ';
       if (def.reward.frame) {
-        const fr = F.item(def.reward.frame);
-        reward += '<span class="badge lv">' + F.icon('image') + ' ' + E(t('rewardFrame', { name: fr ? lname(fr.name) : def.reward.frame })) + '</span> ';
+        reward += '<span class="badge lv">' + F.icon('image') + ' ' + E(t('rewardFrame')) + '</span> ';
       }
       h += '<div class="card quest ' + (q.done ? 'done' : '') + '">' +
         '<div class="row between wrap"><b>' + E(lname(def.text)) + '</b>' + reward + '</div>' +

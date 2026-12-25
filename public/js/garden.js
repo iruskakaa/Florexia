@@ -820,7 +820,7 @@
         x: cur.x, y: cur.y,
         body: F.colorHex(eq.color),
         head: skinColor(eq.skin),
-        hair: eq.hair || 'hair_short',
+        hat: eq.hat || 'hat_none',
         shoes: SHOE[eq.shoes] || '#3b3b44',
         walk: walk[p.id] || 0, moving: !!moving[p.id], t: ts
       });

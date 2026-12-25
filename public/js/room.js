@@ -237,7 +237,7 @@
     const room = F.currentRoom;
     const target = room && room.players.find(p => p.id === toId);
     if (!target) return;
-    const gifts = ((F.catalog && F.catalog.shop) || []).filter(x => x.id.startsWith('gift_'));
+    const gifts = (F.catalog && F.catalog.gifts) || [];
     const m = F.modal('<h3>' + F.icon('gift') + ' ' + E(t('giftTo', { name: target.name })) + '</h3>' +
       '<p class="muted small">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</p>' +
       '<div class="gift-grid">' + gifts.map(g => '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-rgift="' + E(g.id) + '"><span class="gi">' + F.icon(g.icon) + '</span><span>' + E(lname(g.name)) + '</span><span class="price">' + F.icon('diamond') + ' ' + g.price + '</span><span class="muted small">+' + g.fame + ' ' + F.icon('fame') + '</span></button>').join('') + '</div>' +

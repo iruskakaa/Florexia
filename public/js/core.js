@@ -147,6 +147,7 @@
   });
 
   /* ---- Avatar / çerçeve ---- */
+  F.FRAME_IDS = ['frame_lace', 'frame_ornate', 'frame_birds', 'frame_text', 'frame_heart', 'frame_flowers', 'frame_net', 'frame_gothic'];
   F.avatar = (u, size, extra) => {
     size = size || 56;
     const frame = (u && u.frame) || 'frame_default';
@@ -156,7 +157,9 @@
       ? '<img src="' + F.esc(avatar) + '" alt="">'
       : '<span class="av-letter">' + F.esc((Array.from(String(name))[0] || '?').toUpperCase()) + '</span>';
     const g = (u && u.gender) === 'e' ? 'g-m' : 'g-f';
-    return '<div class="av f-' + F.esc(frame) + ' ' + g + ' ' + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px"><div class="av-core">' + inner + '</div></div>';
+    const hasFrame = F.FRAME_IDS.includes(frame);
+    const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + '.webp?v=1" alt="">' : '';
+    return '<div class="av f-' + F.esc(frame) + ' ' + g + ' ' + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px">' + frameImg + '<div class="av-core">' + inner + '</div></div>';
   };
 
   /* ---- Dosya -> dataURL ---- */
