@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0507">
+<title>Florexia</title>
+<link rel="stylesheet" href="/css/style.css?v=20261224c">
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+  <div class="sp-bg"></div>
+  <div class="sp-rings"><span></span><span></span><span></span></div>
+  <div class="sp-embers"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="sp-center">
+    <div class="sp-rose">🌹</div>
+    <div class="sp-logo" aria-label="Florexia"><b>F</b><b>l</b><b>o</b><b>r</b><b>e</b><b>x</b><b>i</b><b>a</b></div>
+    <div class="sp-line"></div>
+    <div class="sp-sub">GİZEMLİ MALİKÂNE</div>
+  </div>
+</div>
+
+<div id="authScreen" class="hidden"></div>
+
+<div id="app" class="hidden">
+  <header id="topbar"></header>
+  <div class="app-body">
+    <nav id="nav"></nav>
+    <main id="view"></main>
+  </div>
+</div>
+
+<div id="roomScreen" class="hidden"></div>
+
+<div id="gameScreen" class="hidden">
+  <canvas id="gameCanvas"></canvas>
+  <div class="game-hud">
+    <div class="hud-top">
+      <div id="hudRole" class="hud-role"></div>
+      <div class="hud-mid">
+        <span id="hudTimer" class="hud-chip">⏱ 8:00</span>
+        <span id="hudAlive" class="hud-chip"></span>
+        <span id="hudFloor" class="hud-chip"></span>
+      </div>
+    </div>
+    <div id="hudFeed" class="hud-feed"></div>
+    <div id="hudDead" class="hud-dead hidden"></div>
+    <div class="hud-hint"></div>
+    <div class="hud-controls">
+      <div class="joystick" id="joystick" aria-label="Joystick">
+        <span class="joy-arrow up">▲</span>
+        <span class="joy-arrow down">▼</span>
+        <span class="joy-arrow left">◀</span>
+        <span class="joy-arrow right">▶</span>
+        <div class="joy-knob" id="joyKnob"></div>
+      </div>
+      <button id="hudAction" class="action-btn hidden"></button>
+    </div>
+    <div id="hudResult" class="hud-result hidden"></div>
+  </div>
+</div>
+
+<div id="giftLayer"></div>
+<div id="modalRoot" class="hidden"></div>
+<div id="toastRoot"></div>
+
+<script src="/js/config.js?v=20261224d"></script>
+<script>document.write('<script src="' + (window.FLOREXIA_API || '') + '/socket.io/socket.io.js"><\/script>');</script>
+<script src="/js/i18n.js?v=20261224d"></script>
+<script src="/js/game-map.js?v=20261224d"></script>
+<script src="/js/core.js?v=20261224d"></script>
+<script src="/js/views-social.js?v=20261224d"></script>
+<script src="/js/views-shop.js?v=20261224d"></script>
+<script src="/js/room.js?v=20261224d"></script>
+<script src="/js/game.js?v=20261224d"></script>
+<script src="/js/main.js?v=20261224d"></script>
+</body>
+</html>

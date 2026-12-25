@@ -1,0 +1,1207 @@
+/* Florexia - sunucu: REST API + Socket.IO (odalar, sohbet, oyun motoru) */
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const crypto = require('crypto');
+const path = require('path');
+const D = require('./lib/data');
+const MAPS = require('./public/js/game-map.js');
+
+const app = express();
+const server = http.createServer(app);
+// Sitenin ön yüzü farklı bir adreste olabilir (ör. florexa.web.app); izin verilen adresler.
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || 'https://florexia.web.app,https://florexia.firebaseapp.com').split(',').map((s) => s.trim()).filter(Boolean);
+const originAllowed = (o) => !o || ALLOWED_ORIGINS.includes(o);
+const io = new Server(server, { cors: { origin: (origin, cb) => cb(null, originAllowed(origin)) } });
+const PORT = process.env.PORT || 3000;
+app.set('trust proxy', 1);
+app.use((req, res, next) => {
+  const o = req.headers.origin;
+  if (o && originAllowed(o)) {
+    res.setHeader('Access-Control-Allow-Origin', o);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-token');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+  }
+  next();
+});
+const DAY = 86400000;
+const ROOM_MAX = 10;
+const GAME_TIME = 8 * 60 * 1000;
+
+app.use(express.json({ limit: '14mb' }));
+
+// İstek günlüğü: hata ayıklama için /api isteklerini terminale yazar.
+app.use('/api', (req, res, next) => {
+  const origJson = res.json.bind(res);
+  res.locals.errCode = '';
+  res.json = (body) => { if (body && body.error) res.locals.errCode = body.error; return origJson(body); };
+  res.on('finish', () => {
+    if (req.method !== 'GET' || res.statusCode >= 400) {
+      console.log(new Date().toISOString().slice(11, 19), req.method, req.originalUrl.split('?')[0], res.statusCode, res.locals.errCode || '');
+    }
+  });
+  next();
+});
+
+app.use(express.static(path.join(__dirname, 'public')));
+
+D.load();
+
+const sockets = new Map();     // userId -> Set(socket)
+const onlineSet = new Set();
+const proposals = new Map();   // evlilik teklifleri
+const rooms = new Map();       // code -> room
+
+/* ============================ YARDIMCILAR ============================ */
+const now = () => Date.now();
+const getUser = (id) => D.db.users[id] || null;
+const pub = (u) => D.publicUser(u, onlineSet);
+
+function emitUser(userId, event, data) {
+  const set = sockets.get(userId);
+  if (!set) return;
+  for (const s of set) s.emit(event, data);
+}
+function pushMe(u) { emitUser(u.id, 'me', pub(u)); }
+function notify(userId, payload) { emitUser(userId, 'notify', payload); }
+function broadcastPresence() {
+  const map = {};
+  for (const r of rooms.values()) for (const p of r.players) map[p.userId] = r.code;
+  io.emit('presence', { ids: Array.from(onlineSet), rooms: map });
+}
+
+function touchWeek() {
+  const wk = D.weekKey();
+  if (D.db.weekKey !== wk) {
+    D.db.weekKey = wk;
+    for (const u of Object.values(D.db.users)) { u.weeklyFame = 0; u.weeklyLikes = 0; }
+    D.save();
+  }
+}
+function addXp(u, amount) {
+  if (!u || amount <= 0 || u.level >= D.MAX_LEVEL) return;
+  u.xp += amount;
+  const nl = D.levelFromXp(u.xp);
+  if (nl > u.level) {
+    const diff = nl - u.level;
+    u.level = nl;
+    const bonus = 20 * diff;
+    u.diamonds += bonus;
+    notify(u.id, { type: 'levelup', level: nl, diamonds: bonus });
+  }
+}
+function addFame(u, amount) {
+  if (!u || !amount) return;
+  touchWeek();
+  u.fame += amount;
+  u.weeklyFame += amount;
+}
+function progress(u, type, n = 1) {
+  if (!u) return;
+  for (const q of u.quests) {
+    if (!q || q.done) continue;
+    const def = D.QUEST_BY_ID[q.id];
+    if (def && def.type === type) {
+      q.progress = Math.min(def.target, q.progress + n);
+      if (q.progress >= def.target) q.done = true;
+    }
+  }
+}
+const areFriends = (u, otherId) => u.friends.some(f => f.userId === otherId);
+const isBlocked = (u, otherId) => u.blocked.includes(otherId);
+const blockedEither = (a, b) => isBlocked(a, b) || isBlocked(b, a);
+const friendDays = (u, otherId) => {
+  const f = u.friends.find(f => f.userId === otherId);
+  return f ? Math.floor((now() - f.since) / DAY) : 0;
+};
+function cleanText(v, max) {
+  if (typeof v !== 'string') return '';
+  return v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max);
+}
+function cleanMedia(v) {
+  if (typeof v !== 'string') return '';
+  const s = v.trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s) || /^data:image\//i.test(s) || /^data:video\//i.test(s)) return s.slice(0, 11 * 1024 * 1024);
+  return '';
+}
+function slotsOf(u) { return 1 + (u.extraMarriageSlot ? 1 : 0); }
+function miniUser(u) {
+  return { id: u.id, name: u.name, username: u.username, avatar: u.avatar, frame: u.equipped.frame, gender: u.gender, level: u.level };
+}
+
+/* ============================ REST API ============================ */
+const api = express.Router();
+
+function auth(req, res, next) {
+  const u = D.userByToken(req.headers['x-token']);
+  if (!u) return res.status(401).json({ error: 'AUTH' });
+  req.user = u;
+  next();
+}
+
+api.get('/ping', (req, res) => res.json({ ok: true, time: now() }));
+
+api.post('/register', (req, res) => {
+  const username = String(req.body.username || '').trim().toLowerCase();
+  const password = String(req.body.password || '');
+  const name = cleanText(req.body.name, 24) || username;
+  const gender = req.body.gender === 'e' ? 'e' : (req.body.gender === 'k' ? 'k' : '');
+  if (!/^[a-z0-9_]{3,16}$/.test(username)) return res.status(400).json({ error: 'BAD_USERNAME' });
+  if (password.length < 4) return res.status(400).json({ error: 'BAD_PASSWORD' });
+  if (!gender) return res.status(400).json({ error: 'BAD_GENDER' });
+  if (D.findUserByUsername(username)) return res.status(400).json({ error: 'USERNAME_TAKEN' });
+  const u = D.createUser({ username, password, name, gender });
+  res.json({ token: u.token, user: pub(u) });
+});
+
+api.post('/login', (req, res) => {
+  const username = String(req.body.username || '').trim().toLowerCase();
+  const password = String(req.body.password || '');
+  const u = D.findUserByUsername(username);
+  if (!u || u.passwordHash !== D.hashPassword(password)) return res.status(400).json({ error: 'BAD_LOGIN' });
+  if (!u.token) { u.token = crypto.randomBytes(16).toString('hex'); D.db.sessions[u.token] = u.id; }
+  D.db.sessions[u.token] = u.id;
+  D.save();
+  res.json({ token: u.token, user: pub(u) });
+});
+
+api.get('/me', auth, (req, res) => res.json({ user: pub(req.user) }));
+
+api.patch('/profile', auth, (req, res) => {
+  const u = req.user, b = req.body;
+  if (b.name !== undefined) { const n = cleanText(b.name, 24); if (n) u.name = n; }
+  if (b.bio !== undefined) u.bio = cleanText(b.bio, 300);
+  if (b.avatar !== undefined) u.avatar = cleanMedia(b.avatar);
+  if (b.banner !== undefined) u.banner = cleanMedia(b.banner);
+  if (b.music !== undefined) u.music = D.MUSIC_TRACKS.some(t => t.id === b.music) ? b.music : '';
+  D.save(); pushMe(u); broadcastRoomOfUser(u.id);
+  res.json({ ok: true, user: pub(u) });
+});
+
+api.post('/username', auth, (req, res) => {
+  const u = req.user;
+  const un = String(req.body.username || '').trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,16}$/.test(un)) return res.status(400).json({ error: 'BAD_USERNAME' });
+  if (un === u.username.toLowerCase()) return res.status(400).json({ error: 'SAME' });
+  const other = D.findUserByUsername(un);
+  if (other && other.id !== u.id) return res.status(400).json({ error: 'USERNAME_TAKEN' });
+  const free = u.usernameFreeUsed < 2;
+  if (!free && u.diamonds < 40) return res.status(400).json({ error: 'NOT_ENOUGH' });
+  if (free) u.usernameFreeUsed++; else u.diamonds -= 40;
+  u.username = un;
+  D.save(); pushMe(u);
+  res.json({ ok: true, user: pub(u), free });
+});
+
+api.get('/user/:id', auth, (req, res) => {
+  const u = req.user, t = getUser(req.params.id);
+  if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  const relation = {
+    isMe: t.id === u.id,
+    isFriend: areFriends(u, t.id),
+    friendDays: friendDays(u, t.id),
+    incoming: u.friendReqs.some(r => r.fromId === t.id),
+    outgoing: t.friendReqs.some(r => r.fromId === u.id),
+    blockedByMe: isBlocked(u, t.id),
+    blockedMe: isBlocked(t, u.id),
+    likedByMe: t.profileLikes.includes(u.id),
+    incomingMarriage: t.marriages.some(m => m.partnerId === u.id),
+    bestFriend: u.bestFriends.some(b => b.userId === t.id)
+  };
+  res.json({ user: pub(t), relation });
+});
+
+api.post('/like/:id', auth, (req, res) => {
+  const u = req.user, t = getUser(req.params.id);
+  if (!t || t.id === u.id) return res.status(400).json({ error: 'BAD' });
+  touchWeek();
+  const i = t.profileLikes.indexOf(u.id);
+  if (i >= 0) { t.profileLikes.splice(i, 1); t.weeklyLikes = Math.max(0, t.weeklyLikes - 1); }
+  else {
+    t.profileLikes.push(u.id); t.weeklyLikes++;
+    progress(u, 'profile_likes', 1);
+    notify(t.id, { type: 'like', from: miniUser(u) });
+  }
+  D.save(); pushMe(t);
+  res.json({ ok: true, liked: i < 0, likeCount: t.profileLikes.length, user: pub(t) });
+});
+
+api.post('/posts', auth, (req, res) => {
+  const u = req.user;
+  const media = cleanMedia(req.body.media);
+  const caption = cleanText(req.body.caption, 200);
+  if (!media) return res.status(400).json({ error: 'NO_MEDIA' });
+  u.posts.unshift({ id: crypto.randomBytes(5).toString('hex'), media, caption, ts: now(), likes: [], comments: [] });
+  if (u.posts.length > 60) u.posts.length = 60;
+  progress(u, 'post_photo', 1);
+  D.save(); pushMe(u);
+  res.json({ ok: true, posts: u.posts });
+});
+
+api.delete('/posts/:postId', auth, (req, res) => {
+  const u = req.user;
+  const before = u.posts.length;
+  u.posts = u.posts.filter(p => p.id !== req.params.postId);
+  if (u.posts.length === before) return res.status(404).json({ error: 'NOT_FOUND' });
+  D.save(); pushMe(u);
+  res.json({ ok: true, posts: u.posts });
+});
+
+api.post('/posts/:postId/like', auth, (req, res) => {
+  const u = req.user, t = getUser(req.body.ownerId);
+  if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  const p = t.posts.find(p => p.id === req.params.postId);
+  if (!p) return res.status(404).json({ error: 'NOT_FOUND' });
+  touchWeek();
+  const i = p.likes.indexOf(u.id);
+  if (i >= 0) { p.likes.splice(i, 1); t.weeklyLikes = Math.max(0, t.weeklyLikes - 1); }
+  else { p.likes.push(u.id); t.weeklyLikes++; progress(u, 'like_posts', 1); if (t.id !== u.id) notify(t.id, { type: 'postlike', from: miniUser(u), postId: p.id }); }
+  D.save(); pushMe(t);
+  res.json({ ok: true, liked: i < 0, likes: p.likes.length, postLikes: t.posts.reduce((s, x) => s + x.likes.length, 0) });
+});
+
+api.post('/posts/:postId/comment', auth, (req, res) => {
+  const u = req.user;
+  const t = getUser(req.body.ownerId);
+  if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  const p = t.posts.find(p => p.id === req.params.postId);
+  if (!p) return res.status(404).json({ error: 'NOT_FOUND' });
+  const text = cleanText(req.body.text, 200);
+  if (!text) return res.status(400).json({ error: 'EMPTY' });
+  p.comments.push({ id: crypto.randomBytes(4).toString('hex'), from: u.id, name: u.name, avatar: u.avatar, text, ts: now() });
+  if (p.comments.length > 200) p.comments.shift();
+  if (t.id !== u.id) notify(t.id, { type: 'comment', from: miniUser(u), postId: p.id, text });
+  D.save(); pushMe(t);
+  res.json({ ok: true, comments: p.comments });
+});
+
+/* ----- Hediye ----- */
+function applyGift(sender, receiver, gift) {
+  if (!gift || D.catOf(gift.id) !== 'gift') return { error: 'BAD_GIFT' };
+  if (sender.id === receiver.id) return { error: 'SELF' };
+  if (blockedEither(sender, receiver)) return { error: 'BLOCKED' };
+  if (sender.diamonds < gift.price) return { error: 'NOT_ENOUGH' };
+  sender.diamonds -= gift.price;
+  addFame(receiver, gift.fame);
+  addXp(sender, Math.max(10, Math.round(gift.price / 2)));
+  addXp(receiver, Math.max(5, Math.round(gift.fame / 2)));
+  progress(sender, 'send_gifts', 1);
+  D.save(); pushMe(sender); pushMe(receiver);
+  const info = { from: miniUser(sender), gift: { id: gift.id, icon: gift.icon, name: gift.name, price: gift.price, fame: gift.fame } };
+  notify(receiver.id, { type: 'gift', ...info });
+  return { ok: true, info };
+}
+
+api.post('/gift', auth, (req, res) => {
+  const r = getUser(req.body.to);
+  if (!r) return res.status(404).json({ error: 'NOT_FOUND' });
+  const gift = D.SHOP_BY_ID[req.body.giftId];
+  const out = applyGift(req.user, r, gift);
+  if (out.error) return res.status(400).json({ error: out.error });
+  res.json({ ok: true, user: pub(req.user) });
+});
+
+/* ----- Mağaza / gardırop ----- */
+api.post('/shop/buy', auth, (req, res) => {
+  const u = req.user;
+  const item = D.SHOP_BY_ID[req.body.itemId];
+  if (!item || item.questOnly) return res.status(400).json({ error: 'BAD_ITEM' });
+  if (D.catOf(item.id) === 'gift') return res.status(400).json({ error: 'USE_GIFT' });
+  if (D.catOf(item.id) === 'upgrade') {
+    if (u.extraMarriageSlot) return res.status(400).json({ error: 'OWNED' });
+    if (u.diamonds < item.price) return res.status(400).json({ error: 'NOT_ENOUGH' });
+    u.diamonds -= item.price; u.extraMarriageSlot = true;
+  } else {
+    const cat = D.catOf(item.id);
+    const listKey = cat === 'frame' ? 'frames' : cat === 'hair' ? 'hairs' : cat === 'shoes' ? 'shoes' : cat === 'weapon' ? 'weapons' : cat === 'knife' ? 'knives' : cat === 'ring' ? 'rings' : null;
+    if (!listKey) return res.status(400).json({ error: 'BAD_ITEM' });
+    const owned = cat === 'ring' ? false : u.inventory[listKey].includes(item.id);
+    if (owned) return res.status(400).json({ error: 'OWNED' });
+    if (u.diamonds < item.price) return res.status(400).json({ error: 'NOT_ENOUGH' });
+    u.diamonds -= item.price;
+    u.inventory[listKey].push(item.id);
+  }
+  progress(u, 'buy_item', 1);
+  D.save(); pushMe(u);
+  res.json({ ok: true, user: pub(u) });
+});
+
+api.post('/equip', auth, (req, res) => {
+  const u = req.user;
+  const slot = req.body.slot, id = req.body.itemId;
+  if (slot === 'skin') {
+    if (!D.SKINS.some(s => s.id === id)) return res.status(400).json({ error: 'BAD_ITEM' });
+    u.equipped.skin = id;
+  } else {
+    const map = { frame: 'frames', hair: 'hairs', shoes: 'shoes', weapon: 'weapons', knife: 'knives' };
+    if (!map[slot] || !u.inventory[map[slot]].includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });
+    u.equipped[slot] = id;
+  }
+  D.save(); pushMe(u); broadcastRoomOfUser(u.id);
+  res.json({ ok: true, user: pub(u) });
+});
+
+/* ----- Görevler ----- */
+api.post('/quests/claim', auth, (req, res) => {
+  const u = req.user;
+  const idx = u.quests.findIndex(q => q && q.id === req.body.questId);
+  if (idx < 0) return res.status(400).json({ error: 'BAD' });
+  const q = u.quests[idx], def = D.QUEST_BY_ID[q.id];
+  if (!def) return res.status(400).json({ error: 'BAD' });
+  if (!q.done) return res.status(400).json({ error: 'NOT_DONE' });
+  const r = def.reward || {};
+  const given = {};
+  if (r.diamonds) { u.diamonds += r.diamonds; given.diamonds = r.diamonds; }
+  if (r.frame) {
+    if (u.inventory.frames.includes(r.frame)) { u.diamonds += 100; given.diamonds = (given.diamonds || 0) + 100; }
+    else { u.inventory.frames.push(r.frame); given.frame = r.frame; }
+  }
+  u.questCounts[q.id] = (u.questCounts[q.id] || 0) + 1;
+  const nq = D.pickQuest(u, [q.id]);
+  u.quests[idx] = nq || { id: 'q_play3', progress: 0, done: false };
+  addXp(u, 30);
+  D.save(); pushMe(u);
+  res.json({ ok: true, given, user: pub(u) });
+});
+
+/* ----- Kullanıcı arama & arkadaşlar ----- */
+api.get('/users/search', auth, (req, res) => {
+  const u = req.user;
+  const q = String(req.query.q || '').trim().toLowerCase();
+  if (q.length < 2) return res.json({ users: [] });
+  const list = Object.values(D.db.users).filter(x => x.id !== u.id && !blockedEither(u, x) && (x.username.toLowerCase().includes(q) || x.name.toLowerCase().includes(q)));
+  list.sort((a, b) => (b.username.toLowerCase() === q ? 1 : 0) - (a.username.toLowerCase() === q ? 1 : 0));
+  res.json({
+    users: list.slice(0, 20).map(x => ({
+      ...miniUser(x), online: onlineSet.has(x.id),
+      isFriend: areFriends(u, x.id),
+      outgoing: x.friendReqs.some(r => r.fromId === u.id),
+      incoming: u.friendReqs.some(r => r.fromId === x.id)
+    }))
+  });
+});
+
+api.post('/friends/request', auth, (req, res) => {
+  const u = req.user, t = getUser(req.body.userId);
+  if (!t || t.id === u.id) return res.status(400).json({ error: 'BAD' });
+  if (blockedEither(u, t)) return res.status(400).json({ error: 'BLOCKED' });
+  if (areFriends(u, t.id)) return res.status(400).json({ error: 'ALREADY_FRIENDS' });
+  const incoming = u.friendReqs.find(r => r.fromId === t.id);
+  if (incoming) {
+    u.friendReqs = u.friendReqs.filter(r => r.fromId !== t.id);
+    makeFriends(u, t);
+    notify(t.id, { type: 'friendaccept', from: miniUser(u) });
+    return res.json({ ok: true, friends: true });
+  }
+  if (!t.friendReqs.some(r => r.fromId === u.id)) {
+    t.friendReqs.push({ fromId: u.id, ts: now() });
+    notify(t.id, { type: 'friendreq', from: miniUser(u) });
+  }
+  D.save(); pushMe(u); pushMe(t);
+  res.json({ ok: true, sent: true });
+});
+
+function makeFriends(a, b) {
+  if (!areFriends(a, b.id)) a.friends.push({ userId: b.id, since: now() });
+  if (!areFriends(b, a.id)) b.friends.push({ userId: a.id, since: now() });
+  progress(a, 'add_friends', 1);
+  progress(b, 'add_friends', 1);
+  D.save(); pushMe(a); pushMe(b);
+}
+
+api.post('/friends/respond', auth, (req, res) => {
+  const u = req.user, from = getUser(req.body.fromId);
+  const reqItem = u.friendReqs.find(r => r.fromId === req.body.fromId);
+  if (!reqItem || !from) return res.status(400).json({ error: 'BAD' });
+  u.friendReqs = u.friendReqs.filter(r => r.fromId !== from.id);
+  if (req.body.accept) {
+    makeFriends(u, from);
+    notify(from.id, { type: 'friendaccept', from: miniUser(u) });
+  }
+  D.save(); pushMe(u);
+  res.json({ ok: true, accepted: !!req.body.accept, user: pub(u) });
+});
+
+api.post('/friends/remove', auth, (req, res) => {
+  const u = req.user, t = getUser(req.body.userId);
+  if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  u.friends = u.friends.filter(f => f.userId !== t.id);
+  t.friends = t.friends.filter(f => f.userId !== u.id);
+  u.bestFriends = u.bestFriends.filter(b => b.userId !== t.id);
+  t.bestFriends = t.bestFriends.filter(b => b.userId !== u.id);
+  D.save(); pushMe(u); pushMe(t);
+  res.json({ ok: true });
+});
+
+api.post('/block', auth, (req, res) => {
+  const u = req.user, t = getUser(req.body.userId);
+  if (!t || t.id === u.id) return res.status(400).json({ error: 'BAD' });
+  if (!u.blocked.includes(t.id)) u.blocked.push(t.id);
+  u.friends = u.friends.filter(f => f.userId !== t.id);
+  t.friends = t.friends.filter(f => f.userId !== u.id);
+  D.save(); pushMe(u);
+  res.json({ ok: true });
+});
+api.post('/unblock', auth, (req, res) => {
+  const u = req.user;
+  u.blocked = u.blocked.filter(id => id !== req.body.userId);
+  D.save(); pushMe(u);
+  res.json({ ok: true });
+});
+api.post('/report', auth, (req, res) => {
+  const u = req.user, t = getUser(req.body.userId);
+  if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  D.db.reports.push({ id: crypto.randomBytes(5).toString('hex'), by: u.id, byName: u.username, target: t.id, targetName: t.username, reason: cleanText(req.body.reason, 300), context: cleanText(req.body.context, 100), ts: now() });
+  D.save();
+  res.json({ ok: true });
+});
+
+api.post('/bestfriend', auth, (req, res) => {
+  const u = req.user, t = getUser(req.body.userId);
+  if (!t || !areFriends(u, t.id)) return res.status(400).json({ error: 'NOT_FRIENDS' });
+  if (req.body.add) {
+    if (!u.bestFriends.some(b => b.userId === t.id)) u.bestFriends.push({ userId: t.id, since: now() });
+  } else u.bestFriends = u.bestFriends.filter(b => b.userId !== t.id);
+  D.save(); pushMe(u);
+  res.json({ ok: true, user: pub(u) });
+});
+
+/* ----- Evlilik ----- */
+api.post('/marry', auth, (req, res) => {
+  const u = req.user, t = getUser(req.body.userId), ringId = req.body.ringId;
+  if (!t || t.id === u.id) return res.status(400).json({ error: 'BAD' });
+  if (blockedEither(u, t)) return res.status(400).json({ error: 'BLOCKED' });
+  if (D.catOf(ringId) !== 'ring') return res.status(400).json({ error: 'BAD_RING' });
+  const ri = u.inventory.rings.indexOf(ringId);
+  if (ri < 0) return res.status(400).json({ error: 'NO_RING' });
+  if (u.marriages.some(m => m.partnerId === t.id)) return res.status(400).json({ error: 'ALREADY_MARRIED' });
+  if (u.marriages.length >= slotsOf(u)) return res.status(400).json({ error: 'SLOTS_FULL' });
+  if (t.marriages.length >= slotsOf(t)) return res.status(400).json({ error: 'TARGET_SLOTS_FULL' });
+  u.inventory.rings.splice(ri, 1);
+  const id = crypto.randomBytes(6).toString('hex');
+  proposals.set(id, { id, from: u.id, to: t.id, ringId, ts: now() });
+  notify(t.id, { type: 'proposal', proposalId: id, ringId, from: pub(u) });
+  D.save(); pushMe(u);
+  res.json({ ok: true, proposalId: id });
+});
+
+api.post('/marriage/respond', auth, (req, res) => {
+  const u = req.user, p = proposals.get(req.body.proposalId);
+  if (!p || p.to !== u.id) return res.status(400).json({ error: 'BAD' });
+  proposals.delete(p.id);
+  const from = getUser(p.from);
+  if (!from) return res.status(400).json({ error: 'BAD' });
+  if (!req.body.accept) {
+    from.inventory.rings.push(p.ringId); D.save(); pushMe(from);
+    notify(from.id, { type: 'married_no', by: miniUser(u) });
+    return res.json({ ok: true, accepted: false, user: pub(u) });
+  }
+  const space = from.marriages.length < slotsOf(from) && u.marriages.length < slotsOf(u);
+  if (!space || blockedEither(from, u)) {
+    from.inventory.rings.push(p.ringId); D.save(); pushMe(from);
+    return res.status(400).json({ error: 'SLOTS_FULL' });
+  }
+  const t = now();
+  from.marriages.push({ partnerId: u.id, ringId: p.ringId, since: t, by: from.id });
+  u.marriages.push({ partnerId: from.id, ringId: p.ringId, since: t, by: from.id });
+  progress(from, 'marry', 1); progress(u, 'marry', 1);
+  addXp(from, 40); addXp(u, 40);
+  D.save(); pushMe(from); pushMe(u);
+  notify(from.id, { type: 'married_yes', by: miniUser(u), ringId: p.ringId });
+  broadcastRoomOfUser(from.id); broadcastRoomOfUser(u.id);
+  res.json({ ok: true, accepted: true, user: pub(u) });
+});
+
+api.post('/divorce', auth, (req, res) => {
+  const u = req.user, p = getUser(req.body.partnerId);
+  if (!p) return res.status(404).json({ error: 'NOT_FOUND' });
+  const m = u.marriages.find(m => m.partnerId === p.id);
+  if (!m) return res.status(400).json({ error: 'NOT_MARRIED' });
+  const t = now(), days = Math.floor((t - m.since) / DAY);
+  u.marriages = u.marriages.filter(x => x.partnerId !== p.id);
+  p.marriages = p.marriages.filter(x => x.partnerId !== u.id);
+  u.exMarriages.unshift({ partnerId: p.id, ringId: m.ringId, days, endedAt: t });
+  p.exMarriages.unshift({ partnerId: u.id, ringId: m.ringId, days, endedAt: t });
+  const prop = getUser(m.by);
+  if (prop) prop.inventory.rings.push(m.ringId);
+  D.save(); pushMe(u); pushMe(p);
+  notify(p.id, { type: 'divorced', by: miniUser(u) });
+  broadcastRoomOfUser(u.id); broadcastRoomOfUser(p.id);
+  res.json({ ok: true, user: pub(u) });
+});
+
+api.post('/marriage/slots', auth, (req, res) => res.status(400).json({ error: 'USE_SHOP' }));
+
+/* ----- Mesajlar ----- */
+function dmId(a, b) {
+  return 'dm_' + crypto.createHash('sha1').update([a, b].sort().join('|')).digest('hex').slice(0, 16);
+}
+function dmConv(a, b) {
+  const id = dmId(a, b);
+  let c = D.db.conversations[id];
+  if (!c) {
+    c = { id, type: 'dm', members: [a, b], name: '', avatar: '', messages: [], createdAt: now(), updatedAt: now() };
+    D.db.conversations[id] = c;
+  }
+  return c;
+}
+function convView(c, u) {
+  const last = c.messages[c.messages.length - 1];
+  return {
+    id: c.id, type: c.type, name: c.name, avatar: c.avatar, members: c.members,
+    last: last ? { from: last.from, text: last.text.slice(0, 80), ts: last.ts } : null,
+    unread: c.messages.filter(m => m.from !== u.id && !m.readBy.includes(u.id)).length,
+    updatedAt: c.updatedAt
+  };
+}
+function canUseConv(c, u) {
+  if (!c || !c.members.includes(u.id)) return false;
+  if (c.type === 'dm') {
+    const other = getUser(c.members.find(id => id !== u.id));
+    if (other && blockedEither(u, other)) return false;
+  }
+  return true;
+}
+
+api.get('/conversations', auth, (req, res) => {
+  const u = req.user;
+  const list = Object.values(D.db.conversations).filter(c => canUseConv(c, u)).map(c => convView(c, u));
+  list.sort((a, b) => b.updatedAt - a.updatedAt);
+  res.json({ conversations: list });
+});
+
+api.post('/conversations', auth, (req, res) => {
+  const u = req.user, b = req.body;
+  if (b.type === 'dm') {
+    const t = getUser(b.userId);
+    if (!t || t.id === u.id) return res.status(400).json({ error: 'BAD' });
+    if (blockedEither(u, t)) return res.status(400).json({ error: 'BLOCKED' });
+    const c = dmConv(u.id, t.id);
+    D.save();
+    return res.json({ conversation: convView(c, u) });
+  }
+  if (b.type === 'group') {
+    const name = cleanText(b.name, 40);
+    if (!name) return res.status(400).json({ error: 'BAD_NAME' });
+    const ids = Array.from(new Set([u.id, ...(Array.isArray(b.memberIds) ? b.memberIds : [])])).filter(id => getUser(id) && !blockedEither(u, getUser(id)));
+    if (ids.length < 2) return res.status(400).json({ error: 'NEED_MEMBERS' });
+    if (ids.length > 30) return res.status(400).json({ error: 'TOO_MANY' });
+    const id = 'grp_' + crypto.randomBytes(5).toString('hex');
+    const c = { id, type: 'group', members: ids, name, avatar: cleanMedia(b.avatar), createdBy: u.id, messages: [], createdAt: now(), updatedAt: now() };
+    D.db.conversations[id] = c;
+    D.save();
+    for (const id of ids) if (id !== u.id) notify(id, { type: 'added_group', convId: c.id, name });
+    return res.json({ conversation: convView(c, u) });
+  }
+  res.status(400).json({ error: 'BAD' });
+});
+
+api.get('/conversations/:id', auth, (req, res) => {
+  const u = req.user, c = D.db.conversations[req.params.id];
+  if (!canUseConv(c, u)) return res.status(404).json({ error: 'NOT_FOUND' });
+  let changed = false;
+  for (const m of c.messages) if (!m.readBy.includes(u.id)) { m.readBy.push(u.id); changed = true; }
+  if (changed) { D.save(); emitToMembers(c, u.id, 'convread', { convId: c.id, by: u.id }); }
+  const members = c.members.map(id => getUser(id)).filter(Boolean).map(miniUser);
+  const full = c.members.map(id => { const x = getUser(id); return { id, readReceipts: x ? x.settings.readReceipts : true }; });
+  res.json({ conversation: { ...convView(c, u), messages: c.messages.slice(-300), memberInfo: members, memberFlags: full } });
+});
+
+function emitToMembers(c, exceptId, event, data) {
+  for (const id of c.members) if (id !== exceptId) emitUser(id, event, data);
+}
+
+api.post('/conversations/:id/message', auth, (req, res) => {
+  const u = req.user, c = D.db.conversations[req.params.id];
+  if (!canUseConv(c, u)) return res.status(404).json({ error: 'NOT_FOUND' });
+  const text = cleanText(req.body.text, 2000);
+  if (!text) return res.status(400).json({ error: 'EMPTY' });
+  const msg = { id: crypto.randomBytes(5).toString('hex'), from: u.id, text, ts: now(), readBy: [u.id] };
+  c.messages.push(msg);
+  if (c.messages.length > 500) c.messages.shift();
+  c.updatedAt = now();
+  progress(u, 'messages', 1);
+  D.save();
+  emitToMembers(c, u.id, 'notify', { type: 'msg', convId: c.id, group: c.type === 'group', name: c.type === 'group' ? c.name : u.name, from: miniUser(u), text: text.slice(0, 90) });
+  emitToMembers(c, u.id, 'convevent', { convId: c.id, msg });
+  res.json({ ok: true, message: msg, user: pub(u) });
+});
+
+api.patch('/conversations/:id', auth, (req, res) => {
+  const u = req.user, c = D.db.conversations[req.params.id];
+  if (!c || c.type !== 'group' || !c.members.includes(u.id)) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (req.body.name !== undefined) { const n = cleanText(req.body.name, 40); if (n) c.name = n; }
+  if (req.body.avatar !== undefined) c.avatar = cleanMedia(req.body.avatar);
+  D.save();
+  emitToMembers(c, null, 'convevent', { convId: c.id, updated: true });
+  res.json({ ok: true, conversation: convView(c, u) });
+});
+
+api.post('/conversations/:id/leave', auth, (req, res) => {
+  const u = req.user, c = D.db.conversations[req.params.id];
+  if (!c || c.type !== 'group' || !c.members.includes(u.id)) return res.status(404).json({ error: 'NOT_FOUND' });
+  c.members = c.members.filter(id => id !== u.id);
+  if (!c.members.length) delete D.db.conversations[c.id];
+  D.save();
+  res.json({ ok: true });
+});
+
+/* ----- Liderlik, ayarlar, öneri ----- */
+api.get('/leaderboard', auth, (req, res) => {
+  touchWeek();
+  const users = Object.values(D.db.users);
+  const base = (u) => ({ id: u.id, name: u.name, username: u.username, avatar: u.avatar, frame: u.equipped.frame, gender: u.gender, level: u.level });
+  const fame = users.filter(u => u.weeklyFame > 0).sort((a, b) => b.weeklyFame - a.weeklyFame).slice(0, 100).map(u => ({ ...base(u), value: u.weeklyFame }));
+  const likes = users.filter(u => u.weeklyLikes > 0).sort((a, b) => b.weeklyLikes - a.weeklyLikes).slice(0, 100).map(u => ({ ...base(u), value: u.weeklyLikes }));
+
+  const marriages = [], seenM = new Set();
+  for (const u of users) for (const m of u.marriages) {
+    const p = getUser(m.partnerId); if (!p) continue;
+    const key = [u.id, p.id].sort().join('|');
+    if (seenM.has(key)) continue; seenM.add(key);
+    marriages.push({ a: base(u), b: base(p), value: Math.floor((now() - m.since) / DAY), ringId: m.ringId });
+  }
+  marriages.sort((x, y) => y.value - x.value);
+
+  const bf = [];
+  for (const u of users) for (const f of u.friends) {
+    if (f.userId < u.id) continue;
+    const p = getUser(f.userId); if (!p) continue;
+    const a = u.bestFriends.find(x => x.userId === p.id);
+    const b = p.bestFriends.find(x => x.userId === u.id);
+    let days = 0, isBest = false;
+    if (a) { days = Math.max(days, Math.floor((now() - a.since) / DAY)); isBest = true; }
+    if (b) { days = Math.max(days, Math.floor((now() - b.since) / DAY)); isBest = true; }
+    const fd = Math.floor((now() - f.since) / DAY);
+    if (fd >= 300) { days = Math.max(days, fd); isBest = true; }
+    if (isBest) bf.push({ a: base(u), b: base(p), value: days });
+  }
+  bf.sort((x, y) => y.value - x.value);
+
+  res.json({ fame, likes, marriages: marriages.slice(0, 100), bestFriends: bf.slice(0, 100), weekKey: D.db.weekKey });
+});
+
+api.patch('/settings', auth, (req, res) => {
+  const u = req.user, b = req.body;
+  if (b.lang === 'tr' || b.lang === 'en') u.settings.lang = b.lang;
+  if (b.readReceipts !== undefined) u.settings.readReceipts = !!b.readReceipts;
+  if (b.showOnline !== undefined) u.settings.showOnline = !!b.showOnline;
+  D.save(); pushMe(u);
+  res.json({ ok: true, user: pub(u) });
+});
+
+api.post('/suggestion', auth, (req, res) => {
+  const u = req.user;
+  const text = cleanText(req.body.text, 1000);
+  if (!text) return res.status(400).json({ error: 'EMPTY' });
+  D.db.suggestions.push({ id: crypto.randomBytes(5).toString('hex'), by: u.id, byName: u.username, text, ts: now() });
+  D.save();
+  res.json({ ok: true });
+});
+
+api.post('/users/batch', auth, (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids.slice(0, 200) : [];
+  const users = {};
+  for (const id of ids) {
+    const u = getUser(id);
+    if (!u) continue;
+    users[id] = { ...miniUser(u), online: onlineSet.has(u.id), lastSeen: u.lastSeen, showOnline: u.settings.showOnline, equipped: u.equipped };
+  }
+  res.json({ users });
+});
+
+api.get('/catalog', auth, (req, res) => {
+  res.json({ shop: D.SHOP, skins: D.SKINS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL });
+});
+
+app.use('/api', api);
+
+// API hatalarında HTML yerine her zaman JSON dön (istemci anlamlı mesaj gösterebilsin).
+app.use('/api', (err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'TOO_BIG' });
+  if (err && (err.type === 'entity.parse.failed' || err.status === 400)) return res.status(400).json({ error: 'BAD' });
+  console.error('API HATA', req.method, req.originalUrl, err && err.message);
+  res.status(500).json({ error: 'BAD' });
+});
+
+/* ============================ ODALAR ============================ */
+function makeCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code;
+  do {
+    code = '';
+    for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  } while (rooms.has(code));
+  return code;
+}
+function createRoom(hostId) {
+  const room = { code: makeCode(), hostId, players: [], locked: [], chat: [], music: null, game: null, inputs: {}, createdAt: now() };
+  rooms.set(room.code, room);
+  return room;
+}
+function freeSlot(room) {
+  for (let s = 0; s < ROOM_MAX; s++) {
+    if (room.locked.includes(s)) continue;
+    if (!room.players.some(p => p.slot === s)) return s;
+  }
+  return -1;
+}
+function roomOfUser(userId) {
+  for (const r of rooms.values()) if (r.players.some(p => p.userId === userId)) return r;
+  return null;
+}
+function playerInfo(p) {
+  const u = getUser(p.userId);
+  if (!u) return null;
+  return {
+    id: u.id, slot: p.slot, name: u.name, username: u.username, avatar: u.avatar,
+    frame: u.equipped.frame, gender: u.gender, level: u.level, xp: u.xp, equipped: u.equipped,
+    marriages: u.marriages.map(m => ({ partnerId: m.partnerId, ringId: m.ringId, since: m.since }))
+  };
+}
+function roomView(room) {
+  return {
+    code: room.code, hostId: room.hostId, max: ROOM_MAX, locked: room.locked,
+    players: room.players.map(playerInfo).filter(Boolean),
+    chat: room.chat.slice(-50), music: room.music, playing: !!room.game,
+    game: room.game ? { state: room.game.state, timeLeft: Math.max(0, Math.round((room.game.endsAt - now()) / 1000)) } : null
+  };
+}
+function broadcastRoom(room) { if (room) io.to('room:' + room.code).emit('room', roomView(room)); }
+function broadcastRoomOfUser(userId) { const r = roomOfUser(userId); if (r) broadcastRoom(r); }
+
+function joinRoom(room, u, socket) {
+  if (!room.players.some(p => p.userId === u.id)) {
+    const slot = freeSlot(room);
+    if (slot < 0) { if (socket) socket.emit('toast', { error: 'ROOM_FULL' }); return false; }
+    if (room.game && room.game.state === 'playing') { if (socket) socket.emit('toast', { error: 'IN_GAME' }); return false; }
+    room.players.push({ userId: u.id, slot });
+  }
+  const set = sockets.get(u.id);
+  if (set) for (const s of set) s.join('room:' + room.code);
+  if (socket) socket.join('room:' + room.code);
+  broadcastRoom(room);
+  return true;
+}
+
+function removeFromGame(room, userId) {
+  if (!room.game) return;
+  delete room.game.players[userId];
+  delete room.inputs[userId];
+  if (room.game.state === 'playing') checkWin(room);
+}
+
+function leaveRoom(userId, opts = {}) {
+  const room = roomOfUser(userId);
+  if (!room) return;
+  room.players = room.players.filter(p => p.userId !== userId);
+  delete room.inputs[userId];
+  const set = sockets.get(userId);
+  if (set) for (const s of set) {
+    s.leave('room:' + room.code);
+    s.emit(opts.kicked ? 'kicked' : 'leftRoom', { code: room.code });
+  }
+  removeFromGame(room, userId);
+  if (room.players.length === 0) {
+    rooms.delete(room.code);
+    return;
+  }
+  if (room.hostId === userId) {
+    const next = room.players[Math.floor(Math.random() * room.players.length)];
+    room.hostId = next.userId;
+  }
+  broadcastRoom(room);
+}
+
+/* ============================ OYUN ============================ */
+function hitsWall(floor, x, y, r) {
+  if (x < 16 + r || x > MAPS.W - 16 - r || y < 16 + r || y > MAPS.H - 16 - r) return true;
+  const walls = floor.walls;
+  for (let i = 0; i < walls.length; i++) {
+    const w = walls[i];
+    const cx = Math.max(w[0], Math.min(x, w[0] + w[2]));
+    const cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
+    const dx = x - cx, dy = y - cy;
+    if (dx * dx + dy * dy < r * r) return true;
+  }
+  return false;
+}
+
+function startGame(room) {
+  const ids = room.players.map(p => p.userId).filter(id => getUser(id));
+  const n = ids.length;
+  if (n < 3 || room.game) return;
+  const shuffled = [...ids].sort(() => Math.random() - 0.5);
+  const killerCount = n >= 8 && Math.random() < 0.5 ? 2 : 1;
+  let sheriffCount = n >= 6 && Math.random() < 0.4 ? 2 : 1;
+  if (killerCount + sheriffCount > n - 1) sheriffCount = Math.max(1, n - 1 - killerCount);
+  const roles = {};
+  shuffled.forEach((id, i) => {
+    roles[id] = i < killerCount ? 'killer' : (i < killerCount + sheriffCount ? 'sheriff' : 'innocent');
+  });
+  const floor0 = MAPS.floors[0];
+  const players = {};
+  ids.forEach((id, i) => {
+    const sp = floor0.spawns[i % floor0.spawns.length];
+    players[id] = { x: sp.x, y: sp.y, f: 0, alive: true, role: roles[id], cd: 0, stairCd: 0 };
+  });
+  room.game = { state: 'playing', startedAt: now(), endsAt: now() + GAME_TIME, players, guns: [], result: null, reason: '', endAt: 0, results: null };
+  room.inputs = {};
+  room.chat = [];
+  for (const id of ids) emitUser(id, 'role', { role: roles[id] });
+  broadcastRoom(room);
+  broadcastGame(room, true);
+}
+
+function nameOf(id) { const u = getUser(id); return u ? u.name : '?'; }
+
+function broadcastGame(room, full) {
+  const g = room.game;
+  if (!g) return;
+  const payload = {
+    t: now(), state: g.state, result: g.result, reason: g.reason || '',
+    players: Object.entries(g.players).map(([id, p]) => ({ id, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, f: p.f, a: p.alive })),
+    guns: g.guns.map(gu => ({ x: gu.x, y: gu.y, f: gu.f })),
+    timeLeft: Math.max(0, Math.round((g.endsAt - now()) / 1000))
+  };
+  if (full && g.results) payload.results = g.results;
+  io.to('room:' + room.code).emit('game', payload);
+}
+
+function killPlayer(room, targetId, cause, actorId) {
+  const g = room.game;
+  const p = g.players[targetId];
+  if (!p || !p.alive) return;
+  p.alive = false;
+  if (p.role === 'sheriff' || p.role === 'rescuer') g.guns.push({ x: p.x, y: p.y, f: p.f });
+  io.to('room:' + room.code).emit('gameev', { type: 'death', target: targetId, by: actorId, cause, x: p.x, y: p.y, f: p.f, wasSheriff: p.role === 'sheriff' || p.role === 'rescuer' });
+  checkWin(room);
+}
+
+function doAction(room, id, p) {
+  const g = room.game;
+  const others = Object.entries(g.players).filter(([oid, o]) => oid !== id && o.alive && o.f === p.f);
+  if (p.role === 'killer') {
+    let best = null, bd = 66;
+    for (const [oid, o] of others) {
+      if (o.role === 'killer') continue;
+      const d = Math.hypot(o.x - p.x, o.y - p.y);
+      if (d < bd) { bd = d; best = oid; }
+    }
+    if (best) { p.cd = 5; killPlayer(room, best, 'killed', id); }
+  } else if (p.role === 'sheriff' || p.role === 'rescuer') {
+    let best = null, bd = 135;
+    for (const [oid, o] of others) {
+      const d = Math.hypot(o.x - p.x, o.y - p.y);
+      if (d < bd) { bd = d; best = oid; }
+    }
+    if (best) {
+      p.cd = 3;
+      const t = g.players[best];
+      io.to('room:' + room.code).emit('gameev', { type: 'shot', by: id, x: t.x, y: t.y, f: t.f });
+      killPlayer(room, best, 'shot', id);
+    }
+  }
+}
+
+function checkWin(room) {
+  const g = room.game;
+  if (!g || g.state !== 'playing') return;
+  const alive = Object.values(g.players).filter(p => p.alive);
+  const killers = alive.filter(p => p.role === 'killer').length;
+  const good = alive.length - killers;
+  if (killers === 0) finishGame(room, 'innocents', 'allkillers');
+  else if (good === 0) finishGame(room, 'killers', 'allgood');
+}
+
+function finishGame(room, winner, reason) {
+  const g = room.game;
+  if (!g || g.state !== 'playing') return;
+  g.state = 'ended'; g.result = winner; g.reason = reason || ''; g.endAt = now() + 9000;
+  const results = {};
+  for (const [id, p] of Object.entries(g.players)) {
+    const u = getUser(id);
+    const won = winner === 'killers' ? p.role === 'killer' : p.role !== 'killer';
+    results[id] = { role: p.role, won };
+    if (u) {
+      progress(u, 'play_games', 1);
+      if (won) progress(u, 'win_games', 1);
+      addXp(u, won ? 80 : 30);
+      u.diamonds += won ? 40 : 15;
+      pushMe(u);
+    }
+  }
+  g.results = results;
+  D.save();
+  broadcastGame(room, true);
+  io.to('room:' + room.code).emit('gameend', { winner, reason: g.reason, results });
+}
+
+function stepGame(room) {
+  const g = room.game;
+  const dt = 0.05;
+  const fl = MAPS.floors;
+  const R = 13;
+  for (const [id, p] of Object.entries(g.players)) {
+    const inp = room.inputs[id];
+    if (p.cd > 0) p.cd = Math.max(0, p.cd - dt);
+    if (p.stairCd > 0) p.stairCd = Math.max(0, p.stairCd - dt);
+    let dx = 0, dy = 0;
+    if (inp) {
+      if (inp.up) dy -= 1;
+      if (inp.down) dy += 1;
+      if (inp.left) dx -= 1;
+      if (inp.right) dx += 1;
+    }
+    if (dx || dy) {
+      const len = Math.hypot(dx, dy) || 1;
+      const sp = (p.alive ? 205 : 250) * dt;
+      const nx = p.x + (dx / len) * sp;
+      const ny = p.y + (dy / len) * sp;
+      if (!hitsWall(fl[p.f], nx, p.y, R)) p.x = nx;
+      if (!hitsWall(fl[p.f], p.x, ny, R)) p.y = ny;
+    }
+    if (p.stairCd <= 0) {
+      for (const s of fl[p.f].stairs) {
+        if (p.x > s.x + 2 && p.x < s.x + s.w - 2 && p.y > s.y + 2 && p.y < s.y + s.h - 2) {
+          p.f = s.to; p.x = s.tx; p.y = s.ty; p.stairCd = 1.6;
+          io.to('room:' + room.code).emit('gameev', { type: 'stairs', by: id });
+          break;
+        }
+      }
+    }
+    if (inp && inp.action) {
+      inp.action = false;
+      if (p.alive && p.cd <= 0) doAction(room, id, p);
+    }
+    if (p.alive && p.role === 'innocent' && g.state === 'playing') {
+      const gi = g.guns.findIndex(gu => gu.f === p.f && Math.hypot(gu.x - p.x, gu.y - p.y) < 32);
+      if (gi >= 0) {
+        g.guns.splice(gi, 1);
+        p.role = 'rescuer';
+        emitUser(id, 'role', { role: 'rescuer' });
+        io.to('room:' + room.code).emit('gameev', { type: 'pickup', by: id });
+      }
+    }
+  }
+  if (g.state === 'playing' && now() >= g.endsAt) finishGame(room, 'innocents', 'time');
+}
+
+setInterval(() => {
+  for (const room of rooms.values()) {
+    if (!room.game) continue;
+    const g = room.game;
+    if (g.state === 'playing') {
+      stepGame(room);
+      if (room.game && room.game.state === 'playing') broadcastGame(room);
+    } else if (g.state === 'ended' && now() >= g.endAt) {
+      room.game = null; room.inputs = {};
+      broadcastRoom(room);
+    }
+  }
+}, 50);
+
+/* ============================ SOCKET.IO ============================ */
+io.on('connection', (socket) => {
+  socket.on('hello', (data) => {
+    const u = D.userByToken(data && data.token);
+    if (!u) { socket.emit('authfail'); return; }
+    socket.data.userId = u.id;
+    if (!sockets.has(u.id)) sockets.set(u.id, new Set());
+    sockets.get(u.id).add(socket);
+    onlineSet.add(u.id);
+    u.lastSeen = now();
+    socket.emit('me', pub(u));
+    broadcastPresence();
+    const room = roomOfUser(u.id);
+    if (room) {
+      socket.join('room:' + room.code);
+      socket.emit('room', roomView(room));
+      if (room.game && room.game.players[u.id]) socket.emit('role', { role: room.game.players[u.id].role });
+      if (room.game) broadcastGame(room, true);
+    }
+  });
+
+  const withUser = (fn) => (data) => {
+    const u = getUser(socket.data.userId);
+    if (!u) return;
+    fn(u, data || {});
+  };
+  const inRoom = (u) => roomOfUser(u.id);
+
+  socket.on('room:create', withUser((u) => {
+    if (inRoom(u)) { socket.emit('room', roomView(inRoom(u))); return; }
+    const room = createRoom(u.id);
+    joinRoom(room, u, socket);
+  }));
+
+  socket.on('room:quick', withUser((u) => {
+    if (inRoom(u)) { socket.emit('room', roomView(inRoom(u))); return; }
+    // 1) Arkadaşımın odası
+    for (const f of u.friends) {
+      const fr = roomOfUser(f.userId);
+      if (fr && freeSlot(fr) >= 0 && !(fr.game && fr.game.state === 'playing')) { joinRoom(fr, u, socket); return; }
+    }
+    // 2) Uygun açık oda
+    for (const r of rooms.values()) {
+      if (freeSlot(r) >= 0 && !(r.game && r.game.state === 'playing')) { joinRoom(r, u, socket); return; }
+    }
+    // 3) Yeni oda kur
+    const room = createRoom(u.id);
+    joinRoom(room, u, socket);
+  }));
+
+  socket.on('room:code', withUser((u, data) => {
+    const code = String(data.code || '').trim().toUpperCase();
+    const room = rooms.get(code);
+    if (!room) { socket.emit('toast', { error: 'NO_ROOM' }); return; }
+    const cur = inRoom(u);
+    if (cur) {
+      if (cur.code === code) { socket.emit('room', roomView(cur)); return; }
+      leaveRoom(u.id);
+    }
+    joinRoom(room, u, socket);
+  }));
+
+  socket.on('room:leave', withUser((u) => leaveRoom(u.id)));
+
+  socket.on('room:lock', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room || room.hostId !== u.id) return;
+    const slot = Number(data.slot);
+    if (!Number.isInteger(slot) || slot < 0 || slot >= ROOM_MAX) return;
+    const occupied = room.players.some(p => p.slot === slot);
+    if (data.locked) {
+      if (!occupied && !room.locked.includes(slot)) room.locked.push(slot);
+    } else room.locked = room.locked.filter(s => s !== slot);
+    broadcastRoom(room);
+  }));
+
+  socket.on('room:kick', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room || room.hostId !== u.id) return;
+    if (data.userId === u.id) return;
+    if (!room.players.some(p => p.userId === data.userId)) return;
+    leaveRoom(data.userId, { kicked: true });
+  }));
+
+  socket.on('room:host', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room || room.hostId !== u.id) return;
+    if (!room.players.some(p => p.userId === data.userId) || data.userId === u.id) return;
+    room.hostId = data.userId;
+    broadcastRoom(room);
+  }));
+
+  socket.on('room:start', withUser((u) => {
+    const room = inRoom(u);
+    if (!room || room.hostId !== u.id) return;
+    if (room.game) return;
+    if (room.players.length < 3) { socket.emit('toast', { error: 'NEED_3' }); return; }
+    startGame(room);
+  }));
+
+  socket.on('room:chat', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room) return;
+    const text = cleanText(data.text, 200);
+    if (!text) return;
+    room.chat.push({ from: u.id, name: u.name, avatar: u.avatar, frame: u.equipped.frame, text, ts: now() });
+    if (room.chat.length > 80) room.chat.shift();
+    broadcastRoom(room);
+  }));
+
+  socket.on('room:gift', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room) return;
+    if (!room.players.some(p => p.userId === data.toUserId)) return;
+    const r = getUser(data.toUserId);
+    const gift = D.SHOP_BY_ID[data.giftId];
+    const out = applyGift(u, r, gift);
+    if (out.error) { socket.emit('toast', { error: out.error }); return; }
+    broadcastRoom(room);
+    io.to('room:' + room.code).emit('giftanim', { from: miniUser(u), to: miniUser(r), gift: { id: gift.id, icon: gift.icon, name: gift.name, fame: gift.fame }, ts: now() });
+  }));
+
+  socket.on('room:invite', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room) return;
+    const t = getUser(data.userId);
+    if (!t || !areFriends(u, t.id)) return;
+    if (roomOfUser(t.id)) { socket.emit('toast', { error: 'IN_ROOM' }); return; }
+    notify(t.id, { type: 'invite', code: room.code, from: miniUser(u), count: room.players.length });
+    socket.emit('toast', { ok: 'INVITE_SENT' });
+  }));
+
+  socket.on('room:music', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room || room.hostId !== u.id) return;
+    const id = data.trackId;
+    room.music = D.MUSIC_TRACKS.some(t => t.id === id) ? id : null;
+    broadcastRoom(room);
+  }));
+
+  socket.on('game:input', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room || !room.game || room.game.state !== 'playing') return;
+    if (!room.game.players[u.id]) return;
+    const prev = room.inputs[u.id] || {};
+    const next = {
+      up: !!data.up, down: !!data.down, left: !!data.left, right: !!data.right,
+      action: prev.action || !!data.action
+    };
+    room.inputs[u.id] = next;
+  }));
+
+  socket.on('disconnect', () => {
+    const uid = socket.data.userId;
+    if (!uid) return;
+    const set = sockets.get(uid);
+    if (set) {
+      set.delete(socket);
+      if (!set.size) sockets.delete(uid);
+    }
+    if (!sockets.has(uid)) {
+      onlineSet.delete(uid);
+      const u = getUser(uid);
+      if (u) { u.lastSeen = now(); D.save(); }
+      leaveRoom(uid);
+      broadcastPresence();
+    }
+  });
+});
+
+app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+
+const cloud = require('./lib/cloud');
+
+async function start() {
+  try {
+    if (await cloud.init()) {
+      cloud.bind(D.db);
+      let remote = null;
+      try { remote = await cloud.pull(); } catch (e) { console.error('Bulut okunamadı:', e.message); }
+      if (remote && D.applyRemote(remote)) {
+        D.saveNow();
+        console.log('Veriler buluttan yüklendi');
+      } else {
+        await cloud.pushNow();
+        console.log('Veriler buluta kaydedildi');
+      }
+      D.setOnChange(() => cloud.push());
+    }
+  } catch (e) { console.error('Bulut başlatılamadı:', e.message); }
+  server.listen(PORT, '0.0.0.0', () => console.log('Florexia sunucusu ' + PORT + ' portunda çalışıyor'));
+}
+start();
+
+function shutdown() {
+  D.saveNow();
+  Promise.race([cloud.flush(), new Promise((r) => setTimeout(r, 4000))]).finally(() => process.exit(0));
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

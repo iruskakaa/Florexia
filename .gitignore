@@ -1,0 +1,7 @@
+node_modules/
+shots/
+.env
+*.log
+data.json
+serviceAccount*.json
+*.pem

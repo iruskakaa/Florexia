@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: florexa-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/ping
+    envVars:
+      - key: NODE_VERSION
+        value: "20.11.1"
+      - key: CORS_ORIGINS
+        value: "https://florexia-45670.web.app,https://florexia-45670.firebaseapp.com"
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: FIREBASE_DB_URL
+        sync: false
