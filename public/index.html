@@ -7,8 +7,8 @@
 <title>Florexia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600;1,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=20261225b">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600;1,700&family=Rubik:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css?v=20261225c">
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -50,6 +50,7 @@
         <span id="hudAlive" class="hud-chip"></span>
         <span id="hudFloor" class="hud-chip"></span>
       </div>
+      <button id="hudFull" class="hud-full" title="Tam ekran">⛶</button>
     </div>
     <div id="hudFeed" class="hud-feed"></div>
     <div id="hudDead" class="hud-dead hidden"></div>
@@ -66,6 +67,7 @@
     </div>
     <div id="hudResult" class="hud-result hidden"></div>
   </div>
+  <div class="rotate-hint" id="rotateHint"></div>
 </div>
 
 <div id="giftLayer"></div>
@@ -74,13 +76,13 @@
 
 <script src="/js/config.js?v=20261224d"></script>
 <script>document.write('<script src="' + (window.FLOREXIA_API || '') + '/socket.io/socket.io.js"><\/script>');</script>
-<script src="/js/i18n.js?v=20261224d"></script>
+<script src="/js/i18n.js?v=20261225c"></script>
 <script src="/js/game-map.js?v=20261224d"></script>
 <script src="/js/core.js?v=20261224d"></script>
 <script src="/js/views-social.js?v=20261224d"></script>
 <script src="/js/views-shop.js?v=20261224d"></script>
-<script src="/js/room.js?v=20261224d"></script>
-<script src="/js/game.js?v=20261224d"></script>
-<script src="/js/main.js?v=20261225b"></script>
+<script src="/js/room.js?v=20261225c"></script>
+<script src="/js/game.js?v=20261225c"></script>
+<script src="/js/main.js?v=20261225c"></script>
 </body>
 </html>

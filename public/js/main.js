@@ -42,10 +42,19 @@
     const me = F.me;
     if (!me) return;
     const tb = $('#topbar');
-    tb.innerHTML = '<div class="brand" id="brandBtn">🌹 <span>Florexia</span></div>' +
+    const lvl = Math.max(1, me.level || 1);
+    const xp = me.xp || 0;
+    const xpPrev = 25 * (lvl - 1) * lvl;
+    const xpNext = 25 * lvl * (lvl + 1);
+    const xpPct = Math.max(0, Math.min(100, Math.round(((xp - xpPrev) / Math.max(1, xpNext - xpPrev)) * 100)));
+    tb.innerHTML = '<button class="brand" id="brandBtn"><img class="brand-cat" src="/img/splash/cat-sit.svg" alt=""><span>Florexia</span></button>' +
+      '<div class="hud-xp">' +
+      '<span class="lv-badge" title="' + E(t('level')) + '">' + F.fmt(lvl) + '</span>' +
+      '<div class="xp-wrap"><div class="xp-top"><span>' + E(me.name) + '</span><span>' + F.fmt(xp) + ' / ' + F.fmt(xpNext) + ' XP</span></div>' +
+      '<div class="xp-bar"><i style="width:' + xpPct + '%"></i></div></div></div>' +
       '<div class="tb-right">' +
-      '<span class="chip" title="' + E(t('diamonds')) + '">💎 <b>' + F.fmt(me.diamonds) + '</b></span>' +
-      '<span class="chip" title="' + E(t('level')) + '">⭐ <b>' + F.fmt(me.level) + '</b></span>' +
+      '<span class="chip coin" title="' + E(t('diamonds')) + '">💎 <b>' + F.fmt(me.diamonds) + '</b></span>' +
+      '<span class="chip star" title="' + E(t('level')) + '">⭐ <b>' + F.fmt(me.level) + '</b></span>' +
       '<button class="tb-profile" id="tbProfile">' + F.avatar({ name: me.name, avatar: me.avatar, frame: me.equipped.frame, gender: me.gender }, 38) + '<span class="tb-name">' + E(me.name) + '</span></button>' +
       '</div>';
     tb.querySelector('#brandBtn').addEventListener('click', () => F.showView('lobby'));

@@ -26,9 +26,28 @@
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
   }
 
+  function enterLandscape() {
+    const el = gameEl();
+    if (!el) return;
+    try {
+      const req = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
+      if (req && req.then) {
+        req.then(() => {
+          try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* yok */ }
+        }).catch(() => {});
+      }
+    } catch (e) { /* yok */ }
+  }
+  F.exitLandscape = () => {
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* yok */ }
+    try { if (document.fullscreenElement && document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } } catch (e) { /* yok */ }
+  };
+
   F.showGameScreen = () => {
     const el = gameEl();
     if (!el) return;
+    const hint = document.getElementById('rotateHint');
+    if (hint) hint.textContent = '📱 ' + t('rotateHint');
     meId = F.me.id;
     keys = { up: false, down: false, left: false, right: false };
     if (F.resetJoy) F.resetJoy();
@@ -37,6 +56,7 @@
     view.result = null; view.reason = ''; view.results = null;
     el.classList.remove('hidden');
     document.body.classList.add('in-game');
+    enterLandscape();
     canvas = document.getElementById('gameCanvas');
     ctx = canvas.getContext('2d');
     resize();
@@ -50,6 +70,7 @@
     if (!el) return;
     el.classList.add('hidden');
     document.body.classList.remove('in-game');
+    F.exitLandscape();
     running = false;
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
@@ -525,5 +546,9 @@
     }
     const act = el.querySelector('#hudAction');
     if (act) act.addEventListener('pointerdown', (e) => { e.preventDefault(); doAction(); });
+    const full = el.querySelector('#hudFull');
+    if (full) full.addEventListener('click', () => {
+      if (document.fullscreenElement) F.exitLandscape(); else enterLandscape();
+    });
   };
 })();
