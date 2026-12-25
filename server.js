@@ -1327,6 +1327,18 @@ async function start() {
         try { await cloud.pushNow(); } catch (e) {}
         console.log('fixusers migration applied');
       }
+      // Tek seferlik: tüm oyuncuların seviyesini 1'den başlat (hızlı seviye atlama düzeltmesi).
+      if (!D.db._resetAllLevelsDone) {
+        for (const u of Object.values(D.db.users)) {
+          u.xp = 0;
+          u.level = 1;
+          D.normalizeUser(u);
+        }
+        D.db._resetAllLevelsDone = true;
+        D.saveNow();
+        try { await cloud.pushNow(); } catch (e) {}
+        console.log('reset all levels applied');
+      }
     }
   } catch (e) { console.error('Bulut başlatılamadı:', e.message); }
   server.listen(PORT, '0.0.0.0', () => console.log('Florexia sunucusu ' + PORT + ' portunda çalışıyor'));
