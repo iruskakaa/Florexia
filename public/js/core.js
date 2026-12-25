@@ -11,7 +11,7 @@
   F.gameState = null;
   F.unread = 0;
   F.shopFilter = 'all';
-  F.wardrobeCat = 'frames';
+  F.wardrobeCat = 'colors';
   F.lbTab = 'fame';
   F.profileUserId = null;
   F.activeConv = null;
