@@ -617,7 +617,7 @@ api.get('/conversations/:id', auth, (req, res) => {
   for (const m of c.messages) if (!m.readBy.includes(u.id)) { m.readBy.push(u.id); changed = true; }
   if (changed) { D.save(); if (u.settings && u.settings.readReceipts !== false) emitToMembers(c, u.id, 'convread', { convId: c.id, by: u.id }); }
   const members = c.members.map(id => getUser(id)).filter(Boolean).map(miniUser);
-  const full = c.members.map(id => { const x = getUser(id); return { id, readReceipts: x ? x.settings.readReceipts : true }; });
+  const full = c.members.map(id => { const x = getUser(id); return { id, readReceipts: x && x.settings ? !!x.settings.readReceipts : true }; });
   res.json({ conversation: { ...convView(c, u), messages: c.messages.slice(-300), memberInfo: members, memberFlags: full } });
 });
 
@@ -719,7 +719,7 @@ api.post('/users/batch', auth, (req, res) => {
   for (const id of ids) {
     const u = getUser(id);
     if (!u) continue;
-    users[id] = { ...miniUser(u), online: onlineSet.has(u.id), lastSeen: u.lastSeen, showOnline: u.settings.showOnline, equipped: u.equipped };
+    users[id] = { ...miniUser(u), online: onlineSet.has(u.id), lastSeen: u.lastSeen, showOnline: !!(u.settings && u.settings.showOnline), equipped: u.equipped };
   }
   res.json({ users });
 });
