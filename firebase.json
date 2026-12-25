@@ -1,6 +1,7 @@
 {
   "hosting": {
     "public": "public",
+    "site": "florexia-45670",
     "ignore": [
       "firebase.json",
       "**/.*",
