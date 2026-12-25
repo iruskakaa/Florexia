@@ -925,7 +925,7 @@
       const mode = docMode;
       let mh = '';
       let lastOwnId = null;
-      c.messages.forEach(m => {
+      (c.messages || []).forEach(m => {
         const own = m.from === F.me.id;
         if (own) lastOwnId = m.id;
         const sender = info[m.from];
@@ -982,7 +982,7 @@
     if (document.hidden) return;
     if (F.view === 'messages' && F.activeConv && F.activeConvData) {
       const c = F.activeConvData;
-      const unseen = c.messages.some(m => m.from !== F.me.id && !m.readBy.includes(F.me.id));
+      const unseen = (c.messages || []).some(m => m.from !== F.me.id && !(m.readBy || []).includes(F.me.id));
       if (unseen) refreshChat(F.activeConv);
     }
   }, 2500);
