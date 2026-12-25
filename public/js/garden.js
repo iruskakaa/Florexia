@@ -8,6 +8,10 @@
   let keys = { up: false, down: false, left: false, right: false };
   let pos = {}, walk = {}, moving = {};
   let bg = null;
+  let bgPat = null;
+  const TEX = { grass: new Image(), stone: new Image() };
+  TEX.grass.src = '/img/garden/grass.jpg?v=1';
+  TEX.stone.src = '/img/garden/stone.jpg?v=1';
   let bubbles = {};
   let lastChatTs = 0;
   const ICO = {};
@@ -90,15 +94,15 @@
      STATİK SAHNE (bir kez çizilir, dünya boyutunda tuvale)
      ============================================================ */
   function grass(b) {
-    b.fillStyle = '#264430';
+    b.fillStyle = (bgPat && bgPat.grass) || '#264430';
     b.fillRect(0, 0, G.W, G.H);
     const r = rng(77123);
-    // geniş renk yamaları
+    // geniş renk yamaları (dokunun üstünde hafif ışık/gölge çeşitliliği)
     for (let i = 0; i < 46; i++) {
       const x = r() * G.W, y = r() * G.H, rad = 140 + r() * 320;
       const g = b.createRadialGradient(x, y, 0, x, y, rad);
       const warm = r() > 0.45;
-      g.addColorStop(0, warm ? 'rgba(96,122,58,0.30)' : 'rgba(22,60,40,0.30)');
+      g.addColorStop(0, warm ? 'rgba(110,132,60,0.20)' : 'rgba(12,40,26,0.24)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       b.fillStyle = g; b.beginPath(); b.arc(x, y, rad, 0, 7); b.fill();
     }
@@ -108,7 +112,7 @@
       b.fillRect(0, y, G.W, 75);
     }
     // toprak/doku noktaları
-    for (let i = 0; i < 11000; i++) {
+    for (let i = 0; i < 3200; i++) {
       const x = r() * G.W, y = r() * G.H, s = 1.5 + r() * 3.5, k = r();
       if (k < 0.45) b.fillStyle = 'rgba(10,24,15,' + (0.10 + r() * 0.16) + ')';
       else if (k < 0.9) b.fillStyle = 'rgba(86,124,78,' + (0.06 + r() * 0.12) + ')';
@@ -117,7 +121,7 @@
     }
     // çim tutamları
     b.lineCap = 'round';
-    for (let i = 0; i < 520; i++) {
+    for (let i = 0; i < 200; i++) {
       const x = r() * G.W, y = r() * G.H;
       b.strokeStyle = r() > 0.5 ? 'rgba(96,138,88,0.35)' : 'rgba(14,32,20,0.45)';
       b.lineWidth = 1.3;
@@ -186,10 +190,12 @@
     b.beginPath(); b.moveTo(x1, y1); b.lineTo(x2, y2); b.stroke();
     b.strokeStyle = '#565047'; b.lineWidth = w;
     b.beginPath(); b.moveTo(x1, y1); b.lineTo(x2, y2); b.stroke();
-    const g = b.createLinearGradient(x1 - px * w / 2, y1 - py * w / 2, x2 + px * w / 2, y2 + py * w / 2);
-    g.addColorStop(0, '#a8a190'); g.addColorStop(0.5, '#928b7c'); g.addColorStop(1, '#746d60');
-    b.strokeStyle = g; b.lineWidth = w - 8;
+    b.strokeStyle = (bgPat && bgPat.stone) || '#928b7c'; b.lineWidth = w - 8;
     b.beginPath(); b.moveTo(x1, y1); b.lineTo(x2, y2); b.stroke();
+    // yol kenarlarında ince gölge
+    b.strokeStyle = 'rgba(8,10,8,0.35)'; b.lineWidth = 4;
+    b.beginPath(); b.moveTo(x1 + px * (w / 2 - 6), y1 + py * (w / 2 - 6)); b.lineTo(x2 + px * (w / 2 - 6), y2 + py * (w / 2 - 6)); b.stroke();
+    b.beginPath(); b.moveTo(x1 - px * (w / 2 - 6), y1 - py * (w / 2 - 6)); b.lineTo(x2 - px * (w / 2 - 6), y2 - py * (w / 2 - 6)); b.stroke();
     // kenar ışığı (sol üst)
     b.strokeStyle = 'rgba(255,240,214,0.16)'; b.lineWidth = 3;
     b.beginPath(); b.moveTo(x1 - px * (w / 2 - 6), y1 - py * (w / 2 - 6)); b.lineTo(x2 - px * (w / 2 - 6), y2 - py * (w / 2 - 6)); b.stroke();
@@ -197,7 +203,7 @@
     const r = rng(Math.round(x1 * 3 + y1 * 7 + x2 * 5 + y2 * 11));
     b.strokeStyle = 'rgba(26,22,18,0.55)'; b.lineWidth = 2;
     let d = 14;
-    while (d < len - 6) {
+    while (!bgPat && d < len - 6) {
       const bx = x1 + ux * d, by = y1 + uy * d, skew = (r() - 0.5) * 22;
       b.beginPath();
       b.moveTo(bx - px * w / 2 + ux * skew, by - py * w / 2 + uy * skew);
@@ -222,7 +228,7 @@
     stonePath(b, G.fountain.x, G.fountain.y, G.fountain.x, G.H - 30, 100);
   }
 
-  function plaza(b) {
+  function plazaOld(b) {
     const f = G.fountain, R = 310;
     // dış gölge ve bordür
     b.fillStyle = 'rgba(4,8,6,0.45)'; b.beginPath(); b.arc(f.x + 6, f.y + 10, R + 14, 0, 7); b.fill();
@@ -538,10 +544,39 @@
     });
   }
 
+  function plaza(b) {
+    const f = G.fountain, R = 310;
+    b.fillStyle = 'rgba(4,8,6,0.45)'; b.beginPath(); b.arc(f.x + 6, f.y + 10, R + 14, 0, 7); b.fill();
+    // dış bordür
+    const base = b.createRadialGradient(f.x - 90, f.y - 110, 30, f.x, f.y, R + 12);
+    base.addColorStop(0, '#a39b89'); base.addColorStop(0.6, '#7e7769'); base.addColorStop(1, '#555046');
+    b.fillStyle = base; b.beginPath(); b.arc(f.x, f.y, R + 12, 0, 7); b.fill();
+    // taş döşeme dokusu
+    b.save();
+    b.beginPath(); b.arc(f.x, f.y, R, 0, 7); b.clip();
+    b.fillStyle = (bgPat && bgPat.stone) || '#928b7c';
+    b.fillRect(f.x - R, f.y - R, R * 2, R * 2);
+    // akşam tonu + ışık
+    b.fillStyle = 'rgba(16,18,28,0.24)'; b.fillRect(f.x - R, f.y - R, R * 2, R * 2);
+    const hl = b.createRadialGradient(f.x - 120, f.y - 140, 20, f.x, f.y, R);
+    hl.addColorStop(0, 'rgba(255,228,190,0.18)'); hl.addColorStop(0.55, 'rgba(0,0,0,0)'); hl.addColorStop(1, 'rgba(0,0,0,0.40)');
+    b.fillStyle = hl; b.fillRect(f.x - R, f.y - R, R * 2, R * 2);
+    b.restore();
+    // fıskiye çanağının çevresi
+    b.fillStyle = 'rgba(20,16,12,0.35)'; b.beginPath(); b.arc(f.x, f.y, 118, 0, 7); b.fill();
+    b.fillStyle = (bgPat && bgPat.stone) || '#8a8377'; b.beginPath(); b.arc(f.x, f.y, 112, 0, 7); b.fill();
+    b.fillStyle = 'rgba(16,16,26,0.30)'; b.beginPath(); b.arc(f.x, f.y, 112, 0, 7); b.fill();
+    // dış halka bitişi
+    b.strokeStyle = '#3a352d'; b.lineWidth = 7; b.beginPath(); b.arc(f.x, f.y, R + 9, 0, 7); b.stroke();
+    b.strokeStyle = 'rgba(255,240,215,0.16)'; b.lineWidth = 2; b.beginPath(); b.arc(f.x, f.y, R + 4, Math.PI * 0.95, Math.PI * 1.75); b.stroke();
+  }
+
   function buildBackground() {
     bg = document.createElement('canvas');
     bg.width = G.W; bg.height = G.H;
     const b = bg.getContext('2d');
+    const mk = (img, size) => { const cv = document.createElement('canvas'); cv.width = size; cv.height = size; cv.getContext('2d').drawImage(img, 0, 0, size, size); return cv; };
+    bgPat = { grass: b.createPattern(mk(TEX.grass, 900), 'repeat'), stone: b.createPattern(mk(TEX.stone, 720), 'repeat') };
     grass(b);
     fence(b);
     paths(b);
@@ -562,7 +597,12 @@
     sun.addColorStop(0, 'rgba(255,210,155,0.24)'); sun.addColorStop(1, 'rgba(255,200,140,0)');
     b.fillStyle = sun; b.fillRect(0, 0, G.W, G.H);
   }
-  function ensureBg() { if (!bg) buildBackground(); }
+  function ensureBg() {
+    if (bg) return true;
+    if (!TEX.grass.complete || !TEX.grass.naturalWidth || !TEX.stone.complete || !TEX.stone.naturalWidth) return false;
+    buildBackground();
+    return true;
+  }
 
   /* ============================================================
      DİNAMİK PARÇALAR
@@ -694,7 +734,7 @@
   }
 
   function drawWorld(ts) {
-    ensureBg();
+    if (!ensureBg()) { ctx.fillStyle = '#1c2f22'; ctx.fillRect(0, 0, G.W, G.H); return; }
     ctx.drawImage(bg, 0, 0);
     pondDynamic(ts);
     fountain(ts);

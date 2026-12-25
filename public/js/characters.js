@@ -1,6 +1,24 @@
-/* Florexia - ortak karakter çizimi (parlak, yuvarlak gövdeli 3B görünüm, şapkasız) */
+/* Florexia - ortak karakter çizimi (parlak 3B görünümlü görseller, şapkasız) */
 (function () {
   const F = window.F;
+  // 3B görünümlü karakter görselleri (yeşil fondan kesilmiş PNG)
+  const SPRITES = {};
+  const SPRITE_H = 92;
+  function loadSprite(name) {
+    if (!SPRITES[name]) {
+      const im = new Image();
+      im.src = '/img/chars/' + name + '.png?v=1';
+      SPRITES[name] = im;
+    }
+    return SPRITES[name];
+  }
+  ['pink_short', 'pink_long', 'blue_spiky', 'blue_curly'].forEach(loadSprite);
+  F.charSprite = function (o) {
+    const hair = o.hair || 'hair_short';
+    const boyColor = String(o.body || '').toLowerCase() === '#58a6ff';
+    if (boyColor) return (hair === 'hair_spiky' || hair === 'hair_mohawk' || hair === 'hair_bun') ? 'blue_spiky' : 'blue_curly';
+    return (hair === 'hair_long' || hair === 'hair_twin' || hair === 'hair_bun') ? 'pink_long' : 'pink_short';
+  };
 
   function hex(c) {
     c = String(c || '#000000').replace('#', '');
@@ -118,7 +136,7 @@
     c.restore();
   }
 
-  F.drawChar = function (c, o) {
+  function drawVector(c, o) {
     const dead = !!o.dead;
     const body = dead ? '#cfd4ea' : (o.body || '#ff7fb0');
     const head = dead ? '#e4e8f6' : (o.head || '#ffe0bd');
@@ -268,5 +286,50 @@
       }
     }
     c.restore();
+  }
+
+  /* Ana çizim: önce 3B görünümlü görsel, yüklenmediyse vektör çizim */
+  F.drawChar = function (c, o) {
+    const dead = !!o.dead;
+    const im = loadSprite(F.charSprite(o));
+    if (im && im.complete && im.naturalWidth) {
+      const H = o.height || SPRITE_H, sc = H / im.height, w = im.width * sc;
+      const t = o.t || 0, moving = !!o.moving, walk = o.walk || 0;
+      const bob = moving ? -Math.abs(Math.sin(walk * 2)) * 3 : Math.sin(t / 800) * 0.9;
+      const lean = moving ? Math.sin(walk * 2) * 0.05 : 0;
+      c.save();
+      c.translate(o.x, o.y);
+      if (o.scale) c.scale(o.scale, o.scale);
+      // ayak altı yumuşak gölge
+      c.save(); c.translate(2, 3); c.scale(1, 0.3);
+      const sg = c.createRadialGradient(0, 0, 1, 0, 0, w * 0.52);
+      sg.addColorStop(0, 'rgba(0,0,0,0.46)'); sg.addColorStop(0.6, 'rgba(0,0,0,0.22)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = sg; c.beginPath(); c.arc(0, 0, w * 0.52, 0, Math.PI * 2); c.fill();
+      c.restore();
+      c.translate(0, bob);
+      c.rotate(lean);
+      if (dead) {
+        c.globalAlpha *= 0.55;
+        if ('filter' in c) c.filter = 'grayscale(1) brightness(1.6)';
+      }
+      c.drawImage(im, -w / 2, -H + 1, w, H);
+      if ('filter' in c) c.filter = 'none';
+      // elde silah
+      if (o.weapon && !dead) {
+        const hx = w * 0.33, hy = -H * 0.4;
+        c.fillStyle = o.weapon.color || '#2b2b33';
+        if (o.weapon.type === 'knife') {
+          c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + 22, hy - 9); c.lineTo(hx + 23, hy - 4); c.lineTo(hx + 2, hy + 5); c.closePath(); c.fill();
+          c.fillStyle = 'rgba(20,10,25,0.75)'; rr(c, hx - 4, hy - 1, 9, 6, 2.5); c.fill();
+        } else {
+          rr(c, hx - 2, hy - 7, 20, 8, 3.5); c.fill();
+          rr(c, hx, hy - 1, 6.5, 11, 2.5); c.fill();
+          c.fillStyle = 'rgba(255,255,255,0.25)'; rr(c, hx, hy - 6, 16, 2.2, 1.1); c.fill();
+        }
+      }
+      c.restore();
+      return;
+    }
+    drawVector(c, o);
   };
 })();
