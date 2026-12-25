@@ -42,8 +42,6 @@
 
     let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('shop', 'h-ic') + '<span>' + E(t('shopTitle')) + '</span></h2><span class="badge lv">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</span></div>' +
       '<div class="tabs">' + cats.map(([k, key]) => '<button class="tab ' + (filter === k ? 'active' : '') + '" data-shopcat="' + k + '">' + E(t(key)) + '</button>').join('') + '</div>';
-    if (filter === 'ring') h += '<p class="muted small">' + F.icon('ring') + ' ' + E(t('ringsNote')) + '</p>';
-    if (filter === 'gift') h += '<p class="muted small">' + F.icon('gift') + ' ' + E(t('giftsNote')) + '</p>';
     if (filter === 'upgrade') h += '<p class="muted small">' + F.icon('heart') + ' ' + E(t('slotLocked')) + ' — 100 ' + F.icon('diamond') + '</p>';
 
     h += '<div class="shop-grid">';
@@ -96,15 +94,13 @@
     if (slot === 'skin') {
       items = (F.catalog.skins || []).map(s => ({ id: s.id, name: s.name, free: true, color: s.color }));
     } else {
-      items = F.catalog.shop.filter(it => F.catOf(it.id) === slot);
+      items = F.catalog.shop.filter(it => F.catOf(it.id) === slot && isOwned(it));
     }
 
     let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('wardrobe', 'h-ic') + '<span>' + E(t('wardrobeTitle')) + '</span></h2><span class="badge lv">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</span></div>' +
       '<div class="tabs">' + cats.map(([k, key]) => '<button class="tab ' + (cat === k ? 'active' : '') + '" data-wcat="' + k + '">' + E(t(key)) + '</button>').join('') + '</div>';
-    if (slot === 'skin') h += '<p class="muted small">' + E(t('skinsFree')) + '</p>';
     h += '<div class="shop-grid">';
     items.forEach(it => {
-      const owned = it.free || isOwned(it);
       const equipped = eq[slot] === it.id;
       let visual;
       if (slot === 'skin') visual = '<div class="skin-dot" style="background:' + E(it.color) + '"></div>';
@@ -112,13 +108,13 @@
       else visual = itemVisual(it);
       let foot;
       if (equipped) foot = '<span class="badge on">' + F.icon('check') + ' ' + E(t('equipped')) + '</span>';
-      else if (owned) foot = '<button class="btn small primary" data-equip="' + E(it.id) + '" data-slot="' + E(slot) + '">' + E(t('equip')) + '</button>';
-      else foot = '<span class="muted small">' + F.icon('lock') + ' ' + E(t('notOwned')) + '</span><span class="muted small">' + F.icon('diamond') + ' ' + F.fmt(it.price) + '</span>';
-      h += '<div class="shop-item ' + (equipped ? 'owned equipped' : '') + '">' +
+      else foot = '<button class="btn small primary" data-equip="' + E(it.id) + '" data-slot="' + E(slot) + '">' + E(t('equip')) + '</button>';
+      h += '<div class="shop-item ' + (equipped ? 'owned equipped' : 'owned') + '">' +
         '<div class="si-visual">' + visual + '</div>' +
         '<div class="si-name">' + E(lname(it.name)) + '</div>' +
         '<div class="si-foot">' + foot + '</div></div>';
     });
+    if (!items.length) h += '<p class="muted center">' + E(t('wardrobeEmpty')) + '</p>';
     h += '</div></div>';
     root.innerHTML = h;
 
@@ -139,7 +135,7 @@
     const root = $('#view');
     const defs = {};
     (F.catalog.quests || []).forEach(q => { defs[q.id] = q; });
-    let h = '<div class="page"><h2>' + F.icon('quests', 'h-ic') + '<span>' + E(t('questsTitle')) + '</span></h2><p class="muted small">' + E(t('questsHint')) + '</p><div class="cards-list">';
+    let h = '<div class="page"><h2>' + F.icon('quests', 'h-ic') + '<span>' + E(t('questsTitle')) + '</span></h2><div class="cards-list">';
     (F.me.quests || []).forEach(q => {
       const def = defs[q.id];
       if (!def) return;

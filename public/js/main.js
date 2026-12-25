@@ -219,8 +219,7 @@
       (tab === 'register'
         ? '<label class="field"><span>' + E(t('displayName')) + '</span><input id="auName" maxlength="24"></label>' +
           '<div class="field"><span>' + E(t('gender')) + '</span><div class="seg">' +
-          '<button type="button" class="active" data-gender="k">' + E(t('girl')) + '</button><button type="button" data-gender="e">' + E(t('boy')) + '</button></div>' +
-          '<p class="muted small">' + E(t('genderNote')) + '</p></div>'
+          '<button type="button" class="active" data-gender="k">' + E(t('girl')) + '</button><button type="button" data-gender="e">' + E(t('boy')) + '</button></div>'
         : '') +
       '<button class="btn primary big full" type="submit">' + E(t(tab)) + '</button>' +
       '</form>' +

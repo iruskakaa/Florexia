@@ -734,7 +734,7 @@ function makeCode() {
   let code;
   do {
     code = '';
-    for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
   } while (rooms.has(code));
   return code;
 }

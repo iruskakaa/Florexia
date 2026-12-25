@@ -122,7 +122,7 @@
 
     /* Evlilik */
     h += '<section class="card"><h3>' + F.icon('ring') + ' ' + E(t('marriages')) + ' <span class="muted small">' + (u.marriages || []).length + '/' + ms + '</span></h3>';
-    if (!(u.marriages || []).length) h += '<p class="muted">' + E(t('noMarriage')) + '</p>';
+    if (!(u.marriages || []).length) h += '<p class="muted">' + E(isMe ? t('noMarriage') : t('noMarriageOther')) + '</p>';
     h += '<div class="cards-list">';
     (u.marriages || []).forEach(m => {
       const p = map[m.partnerId];
@@ -151,7 +151,7 @@
     });
     const bestList = [...bestMap.entries()].sort((a, b) => a[1].since - b[1].since);
     h += '<section class="card"><h3>' + F.icon('heart') + ' ' + E(t('bestFriends')) + ' <span class="muted small">' + bestList.length + '</span></h3>' +
-      '<p class="muted small">' + E(t('bestFriendsHint')) + '</p><div class="cards-list">';
+      '<div class="cards-list">';
     bestList.forEach(([id, info]) => {
       const days = Math.floor((now - info.since) / DAY);
       const sub = E(F.days(days)) + (info.manual ? ' • ' + F.icon('fame') : ' • 300+');
@@ -176,7 +176,7 @@
     /* Arkadaşlar */
     const friends = [...(u.friends || [])].sort((a, b) => b.since - a.since);
     h += '<section class="card"><h3>' + F.icon('friends') + ' ' + E(t('friendsCount', { n: friends.length })) + '</h3><div class="cards-list">';
-    if (!friends.length) h += '<p class="muted">' + E(t('noFriends')) + '</p>';
+    if (!friends.length) h += '<p class="muted">' + E(isMe ? t('noFriends') : t('noFriendsOther')) + '</p>';
     friends.forEach(f => {
       const p = map[f.userId];
       const days = Math.floor((now - f.since) / DAY);
@@ -194,11 +194,10 @@
       const tr = ((F.catalog && F.catalog.tracks) || []).find(x => x.id === u.music);
       const playing = F.music.isPlaying(u.music);
       h += '<div class="hint-row"><b>' + E(tr ? lname(tr.name) : u.music) + '</b>' +
-        '<button class="btn small ' + (playing ? 'primary' : 'ghost') + '" data-act="music-toggle">' + (playing ? F.icon('stop') + ' ' + E(t('stopMusic')) : F.icon('play') + ' ' + E(t('playMusic'))) + '</button></div>' +
-        '<p class="muted small">' + E(t('musicHint')) + '</p>';
+        '<button class="btn small ' + (playing ? 'primary' : 'ghost') + '" data-act="music-toggle">' + (playing ? F.icon('stop') + ' ' + E(t('stopMusic')) : F.icon('play') + ' ' + E(t('playMusic'))) + '</button></div>';
     } else {
       h += '<p class="muted">' + E(t('noMusic')) + '</p>';
-      if (isMe) { h += '<p class="muted small">' + E(t('musicHint')) + '</p><div class="row end"><button class="btn small ghost" data-act="edit">' + F.icon('music') + ' ' + E(t('editProfile')) + '</button></div>'; }
+      if (isMe) { h += '<div class="row end"><button class="btn small ghost" data-act="edit">' + F.icon('music') + ' ' + E(t('editProfile')) + '</button></div>'; }
     }
     h += '</section>';
 
@@ -211,7 +210,7 @@
         '<button class="btn ghost small" data-act="post-url">' + F.icon('link') + ' ' + E(t('orUrl')) + '</button>' +
         '<button class="btn primary small" data-act="post-share">' + E(t('sharePost')) + '</button></div></div>';
     }
-    if (!(u.posts || []).length) h += '<p class="muted">' + E(t('noPosts')) + '</p>';
+    if (!(u.posts || []).length) h += '<p class="muted">' + E(isMe ? t('noPosts') : t('noPostsOther')) + '</p>';
     const meMini = { id: u.id, name: u.name, username: u.username, avatar: u.avatar, frame: u.equipped ? u.equipped.frame : 'frame_default', gender: u.gender };
     (u.posts || []).forEach(p => {
       const liked = p.likes.includes(F.me.id);
@@ -422,7 +421,6 @@
     const m = F.modal(
       '<h3>' + F.icon('edit') + ' ' + E(t('editProfile')) + '</h3>' +
       '<label class="field"><span>' + E(t('displayNameLabel')) + '</span><input id="epName" maxlength="24" value="' + E(u.name) + '"></label>' +
-      '<p class="muted small">' + E(t('normalNameHint')) + '</p>' +
       '<label class="field"><span>' + E(t('bio')) + '</span><textarea id="epBio" rows="3" maxlength="300">' + E(u.bio) + '</textarea></label>' +
       '<div class="field"><span>' + E(t('avatarUrl')) + ' (' + E(t('gifSupported')) + ')</span>' +
       '<div class="upload-row"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + '<input type="file" accept="image/*" id="epAvatarFile"></label>' +
@@ -434,7 +432,6 @@
       '<div class="upload-preview banner-pv" id="epBannerPv">' + (u.banner ? '<img src="' + E(u.banner) + '">' : '') + '</div></div>' +
       '<label class="field"><span>' + F.icon('music') + ' ' + E(t('music')) + '</span><select id="epMusic"><option value="">' + E(t('noMusic')) + '</option>' +
       tracks.map(tr => '<option value="' + E(tr.id) + '" ' + (u.music === tr.id ? 'selected' : '') + '>' + E(lname(tr.name)) + '</option>').join('') + '</select></label>' +
-      '<p class="muted small">' + E(t('musicHint')) + '</p>' +
       '<div class="row end gap"><button class="btn ghost" data-ep="cancel">' + E(t('cancel')) + '</button><button class="btn primary" data-ep="save">' + E(t('save')) + '</button></div>'
     );
     const pvA = m.querySelector('#epAvatarPv'), pvB = m.querySelector('#epBannerPv');
@@ -477,7 +474,6 @@
     const info = freeLeft > 0 ? t('usernameFreeLeft', { n: freeLeft }) : t('usernameCost');
     const m = F.modal(
       '<h3>@ ' + E(t('changeUsername')) + '</h3>' +
-      '<p class="muted small">' + E(t('usernameInfo')) + '</p>' +
       '<div class="badge ' + (freeLeft > 0 ? 'on' : '') + '">' + E(info) + '</div>' +
       '<label class="field"><span>' + E(t('usernameLabel')) + '</span><input id="cuInput" maxlength="16" value="' + E(u.username) + '"></label>' +
       '<p class="muted small">' + E(t('usernameHint')) + '</p>' +
@@ -543,7 +539,7 @@
     const gifts = ((F.catalog && F.catalog.shop) || []).filter(x => x.id.startsWith('gift_'));
     const m = F.modal(
       '<h3>' + F.icon('gift') + ' ' + E(t('gift')) + ' — ' + E(toUser.name) + '</h3>' +
-      '<p class="muted small">' + E(t('giftsNote')) + ' ' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</p>' +
+      '<p class="muted small">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</p>' +
       '<div class="gift-grid">' + gifts.map(g =>
         '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-gift="' + E(g.id) + '">' +
         '<span class="gi">' + F.icon(g.icon) + '</span><span>' + E(lname(g.name)) + '</span>' +
@@ -579,7 +575,7 @@
     rings.forEach(r => { counts[r] = (counts[r] || 0) + 1; });
     const items = Object.keys(counts).map(id => F.item(id)).filter(Boolean);
     const m = F.modal(
-      '<h3>' + F.icon('ring') + ' ' + E(t('propose')) + ' — ' + E(toUser.name) + '</h3><p class="muted small">' + E(t('ringsNote')) + '</p>' +
+      '<h3>' + F.icon('ring') + ' ' + E(t('propose')) + ' — ' + E(toUser.name) + '</h3>' +
       '<div class="ring-list">' + items.map(r =>
         '<button class="ring-item" data-ring="' + E(r.id) + '"><span class="ri">' + F.ringStars(r.id) + '</span>' +
         '<span><b>' + E(lname(r.name)) + '</b><br><span class="muted small">' + E(lname(r.desc)) + (counts[r.id] > 1 ? ' ×' + counts[r.id] : '') + '</span></span></button>').join('') + '</div>' +
@@ -987,8 +983,6 @@
     const tabs = [['fame', 'fame', t('lbFame')], ['likes', 'heart', t('lbLikes')], ['marriages', 'ring', t('lbMarriages')], ['bestFriends', 'heart', t('lbBestFriends')]];
     let h = '<div class="page"><h2>' + F.icon('leaderboard', 'h-ic') + '<span>' + E(t('nav_leaderboard')) + '</span></h2><div class="tabs">' +
       tabs.map(([k, ic, label]) => '<button class="tab ' + (tab === k ? 'active' : '') + '" data-lb="' + k + '">' + F.icon(ic) + ' ' + E(label) + '</button>').join('') + '</div>';
-    const weekly = tab === 'fame' || tab === 'likes';
-    h += '<p class="muted small">' + E(weekly ? t('lbNoteWeekly') + ' (' + t('weeklyResets', { week: d.weekKey }) + ')' : t('lbNoteAllTime')) + '</p>';
     h += '<div class="card lb-card">';
     if (tab === 'fame' || tab === 'likes') {
       const list = d[tab] || [];
@@ -1030,12 +1024,12 @@
       '<button class="' + (lang === 'tr' ? 'active' : '') + '" data-setlang="tr">' + E(t('turkish')) + '</button>' +
       '<button class="' + (lang === 'en' ? 'active' : '') + '" data-setlang="en">' + E(t('english')) + '</button></div></section>' +
       '<section class="card"><h3>' + E(t('account')) + ' / ' + E(t('settingsTitle')) + '</h3>' +
-      '<label class="switch-row"><div><b>' + E(t('readReceipts')) + '</b><span class="muted small">' + E(t('readReceiptsHint')) + '</span></div>' +
+      '<label class="switch-row"><div><b>' + E(t('readReceipts')) + '</b></div>' +
       '<input type="checkbox" id="setReceipts" ' + (u.settings.readReceipts ? 'checked' : '') + '></label>' +
-      '<label class="switch-row"><div><b>' + E(t('showOnline')) + '</b><span class="muted small">' + E(t('showOnlineHint')) + '</span></div>' +
+      '<label class="switch-row"><div><b>' + E(t('showOnline')) + '</b></div>' +
       '<input type="checkbox" id="setOnline" ' + (u.settings.showOnline ? 'checked' : '') + '></label>' +
       '<p class="muted small">' + E(t('lastSeen', { time: F.timeAgo(u.lastSeen) })) + '</p></section>' +
-      '<section class="card"><h3>' + E(t('suggestions')) + '</h3><p class="muted small">' + E(t('suggestionsHint')) + '</p>' +
+      '<section class="card"><h3>' + E(t('suggestions')) + '</h3>' +
       '<textarea id="sugText" rows="3" maxlength="1000" placeholder="' + E(t('suggestionPlaceholder')) + '"></textarea>' +
       '<div class="row end"><button class="btn primary" id="sugSend">' + E(t('sendSuggestion')) + '</button></div></section>' +
       '<section class="card"><h3>' + F.icon('profile') + ' ' + E(t('account')) + '</h3>' +

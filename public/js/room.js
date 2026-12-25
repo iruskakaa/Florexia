@@ -10,13 +10,11 @@
     const friendIds = (F.me.friends || []).map(f => f.userId);
     const map = await F.fetchUsers(friendIds);
     const online = friendIds.filter(id => F.presence.has(id));
-    const roles = [['knife', 'roleKiller', 'roleKillerDesc'], ['gun', 'roleSheriff', 'roleSheriffDesc'], ['innocent', 'roleInnocent', 'roleInnocentDesc'], ['shield', 'roleRescuer', 'roleRescuerDesc']];
     let h = '<div class="page lobby-page">' +
       '<div class="card hero"><div><h2>' + F.icon('sparkle') + ' ' + E(t('welcomeUser', { name: F.me.name })) + '</h2><p class="muted">' + E(t('tagline')) + '</p></div>' +
       '<div class="hero-btns"><button class="btn primary big" id="lbCreate">' + F.icon('house') + ' ' + E(t('createRoom')) + '</button>' +
       '<button class="btn big" id="lbQuick">' + F.icon('door') + ' ' + E(t('joinRoom')) + '</button></div>' +
-      '<div class="code-row"><input id="lbCode" maxlength="5" placeholder="' + E(t('codePlaceholder')) + '"><button class="btn ghost" id="lbCodeBtn">' + E(t('joinByCode')) + '</button></div>' +
-      '<p class="muted small">' + E(t('quickDesc')) + '</p></div>';
+      '<div class="code-row"><input id="lbCode" maxlength="4" placeholder="' + E(t('codePlaceholder')) + '"><button class="btn ghost" id="lbCodeBtn">' + E(t('joinByCode')) + '</button></div></div>';
 
     h += '<section class="card"><h3><span class="dot on"></span>' + E(t('onlineFriends')) + ' <span class="muted small">' + online.length + '</span></h3>';
     if (!online.length) h += '<p class="muted">' + E(t('noFriendsOnline')) + '</p>';
@@ -30,18 +28,14 @@
       });
       h += '</div>';
     }
-    h += '</section>';
-
-    h += '<section class="card"><h3>' + F.icon('quests') + ' ' + E(t('howToTitle')) + '</h3><div class="role-list">' +
-      roles.map(([ic, nameKey, descKey]) => '<div class="role-row"><span class="role-ic">' + F.icon(ic) + '</span><div><b>' + E(t(nameKey)) + '</b><span class="muted small">' + E(t(descKey)) + '</span></div></div>').join('') +
-      '</div><p class="muted small">' + E(t('roleNote')) + '</p></section></div>';
+    h += '</section></div>';
     root.innerHTML = h;
 
     root.querySelector('#lbCreate').addEventListener('click', () => { if (F.socket) F.socket.emit('room:create'); else F.toastErr('NET'); });
     root.querySelector('#lbQuick').addEventListener('click', () => { if (F.socket) F.socket.emit('room:quick'); else F.toastErr('NET'); });
     const codeGo = () => {
       const code = root.querySelector('#lbCode').value.trim().toUpperCase();
-      if (code.length < 3) return F.toastErr('NO_ROOM');
+      if (code.length < 4) return F.toastErr('NO_ROOM');
       if (F.socket) F.socket.emit('room:code', { code });
     };
     root.querySelector('#lbCodeBtn').addEventListener('click', codeGo);
@@ -217,7 +211,7 @@
     if (!target) return;
     const gifts = ((F.catalog && F.catalog.shop) || []).filter(x => x.id.startsWith('gift_'));
     const m = F.modal('<h3>' + F.icon('gift') + ' ' + E(t('giftTo', { name: target.name })) + '</h3>' +
-      '<p class="muted small">' + E(t('giftsNote')) + ' ' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</p>' +
+      '<p class="muted small">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</p>' +
       '<div class="gift-grid">' + gifts.map(g => '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-rgift="' + E(g.id) + '"><span class="gi">' + F.icon(g.icon) + '</span><span>' + E(lname(g.name)) + '</span><span class="price">' + F.icon('diamond') + ' ' + g.price + '</span><span class="muted small">+' + g.fame + ' ' + F.icon('fame') + '</span></button>').join('') + '</div>' +
       '<div class="row end"><button class="btn ghost" data-close>' + E(t('close')) + '</button></div>');
     m.addEventListener('click', (e) => {
@@ -243,7 +237,7 @@
       return '<div class="kv"><span>' + F.ringStars(m.ringId) + ' ' + E(t('marriedTo')) + '</span><b>' + E(partner ? partner.name : '?') + ' • ' + E(F.days(days)) + '</b></div>';
     }).join('');
     const m = F.modal('<div class="row center gap">' + F.avatar(p, 84) + '<div><h3>' + E(p.name) + (isHost ? ' ' + F.icon('crown') : '') + '</h3><span class="muted small">@' + E(p.username) + ' • ' + E(t('level')) + ' ' + p.level + '</span></div></div>' +
-      (marr || '<p class="muted small">' + E(t('noMarriage')) + '</p>') +
+      (marr || '<p class="muted small">' + E(t('noMarriageOther')) + '</p>') +
       '<div class="row center gap wrap">' +
       (p.id !== F.me.id ? '<button class="btn primary small" data-pact="gift">' + F.icon('gift') + ' ' + E(t('gift')) + '</button>' : '') +
       (p.id !== F.me.id ? '<button class="btn ghost small" data-pact="profile">' + F.icon('profile') + ' ' + E(t('viewProfile')) + '</button>' : '') +
