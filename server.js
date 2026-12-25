@@ -716,38 +716,6 @@ api.get('/leaderboard', auth, (req, res) => {
   res.json({ fame, likes, marriages: marriages.slice(0, 100), bestFriends: bf.slice(0, 100), sheriff, killer, hero, innocent, level, weekKey: D.db.weekKey });
 });
 
-api.post('/_admin/fixusers', auth, async (req, res) => {
-  if (!req.user || req.user.username.toLowerCase() !== 'laviniaa') return res.status(403).json({ error: 'FORBIDDEN' });
-  const cloud = require('./lib/cloud');
-  let bachiraaReset = false, tunDeleted = false;
-  const bach = Object.values(D.db.users).find(u => u.username.toLowerCase() === 'bachiraa');
-  if (bach) { bach.xp = 0; bach.level = 1; D.normalizeUser(bach); bachiraaReset = true; }
-  const tun = Object.values(D.db.users).find(u => u.username.toLowerCase() === 'tun_big3');
-  if (tun) {
-    const tid = tun.id;
-    delete D.db.users[tid];
-    for (const [tok, uid] of Object.entries(D.db.sessions)) if (uid === tid) delete D.db.sessions[tok];
-    for (const u of Object.values(D.db.users)) {
-      u.friends = (u.friends || []).filter(f => f.userId !== tid);
-      u.bestFriends = (u.bestFriends || []).filter(b => b.userId !== tid);
-      u.blocked = (u.blocked || []).filter(id => id !== tid);
-      u.marriages = (u.marriages || []).filter(m => m.partnerId !== tid);
-      u.exMarriages = (u.exMarriages || []).filter(m => m.partnerId !== tid);
-      u.friendReqs = (u.friendReqs || []).filter(r => r.fromId !== tid);
-    }
-    for (const [cid, c] of Object.entries(D.db.conversations || {})) {
-      if (c && Array.isArray(c.members) && c.members.includes(tid)) {
-        if (c.type === 'dm') delete D.db.conversations[cid];
-        else c.members = c.members.filter(id => id !== tid);
-      }
-    }
-    tunDeleted = true;
-  }
-  D.saveNow();
-  try { if (cloud && cloud.pushNow) await cloud.pushNow(); } catch (e) {}
-  res.json({ ok: true, bachiraaReset, tunDeleted });
-});
-
 api.patch('/settings', auth, (req, res) => {
   const u = req.user, b = req.body;
   if (b.lang === 'tr' || b.lang === 'en') u.settings.lang = b.lang;
@@ -1330,6 +1298,35 @@ async function start() {
         console.log('Veriler buluta kaydedildi');
       }
       D.setOnChange(() => cloud.push());
+      // Tek seferlik veri düzeltmesi: bachiraa seviyesini sıfırla, tun_big3 hesabını sil.
+      if (!D.db._fixusersDone) {
+        const bach = Object.values(D.db.users).find(u => u.username.toLowerCase() === 'bachiraa');
+        if (bach) { bach.xp = 0; bach.level = 1; D.normalizeUser(bach); }
+        const tun = Object.values(D.db.users).find(u => u.username.toLowerCase() === 'tun_big3');
+        if (tun) {
+          const tid = tun.id;
+          delete D.db.users[tid];
+          for (const [tok, uid] of Object.entries(D.db.sessions)) if (uid === tid) delete D.db.sessions[tok];
+          for (const u of Object.values(D.db.users)) {
+            u.friends = (u.friends || []).filter(f => f.userId !== tid);
+            u.bestFriends = (u.bestFriends || []).filter(b => b.userId !== tid);
+            u.blocked = (u.blocked || []).filter(id => id !== tid);
+            u.marriages = (u.marriages || []).filter(m => m.partnerId !== tid);
+            u.exMarriages = (u.exMarriages || []).filter(m => m.partnerId !== tid);
+            u.friendReqs = (u.friendReqs || []).filter(r => r.fromId !== tid);
+          }
+          for (const [cid, c] of Object.entries(D.db.conversations || {})) {
+            if (c && Array.isArray(c.members) && c.members.includes(tid)) {
+              if (c.type === 'dm') delete D.db.conversations[cid];
+              else c.members = c.members.filter(id => id !== tid);
+            }
+          }
+        }
+        D.db._fixusersDone = true;
+        D.saveNow();
+        try { await cloud.pushNow(); } catch (e) {}
+        console.log('fixusers migration applied');
+      }
     }
   } catch (e) { console.error('Bulut başlatılamadı:', e.message); }
   server.listen(PORT, '0.0.0.0', () => console.log('Florexia sunucusu ' + PORT + ' portunda çalışıyor'));
