@@ -739,7 +739,7 @@ function makeCode() {
   return code;
 }
 function createRoom(hostId) {
-  const room = { code: makeCode(), hostId, players: [], locked: [], chat: [], music: null, game: null, inputs: {}, createdAt: now() };
+  const room = { code: makeCode(), hostId, players: [], locked: [], chat: [], music: null, lobby: {}, game: null, inputs: {}, createdAt: now() };
   rooms.set(room.code, room);
   return room;
 }
@@ -781,10 +781,17 @@ function joinRoom(room, u, socket) {
     if (room.game && room.game.state === 'playing') { if (socket) socket.emit('toast', { error: 'IN_GAME' }); return false; }
     room.players.push({ userId: u.id, slot });
   }
+  room.lobby = room.lobby || {};
+  if (!room.lobby[u.id]) {
+    const me = room.players.find(p => p.userId === u.id);
+    const sp = GARDEN.spawns[((me ? me.slot : 0) + GARDEN.spawns.length) % GARDEN.spawns.length];
+    room.lobby[u.id] = { x: sp.x, y: sp.y };
+  }
   const set = sockets.get(u.id);
   if (set) for (const s of set) s.join('room:' + room.code);
   if (socket) socket.join('room:' + room.code);
   broadcastRoom(room);
+  broadcastLobby(room);
   return true;
 }
 
@@ -800,6 +807,7 @@ function leaveRoom(userId, opts = {}) {
   if (!room) return;
   room.players = room.players.filter(p => p.userId !== userId);
   delete room.inputs[userId];
+  if (room.lobby) delete room.lobby[userId];
   const set = sockets.get(userId);
   if (set) for (const s of set) {
     s.leave('room:' + room.code);
@@ -817,9 +825,42 @@ function leaveRoom(userId, opts = {}) {
   broadcastRoom(room);
 }
 
+/* ============================ BAHÇE (LOBİ) ============================ */
+const GARDEN = MAPS.garden;
+const GFL = { W: GARDEN.W, H: GARDEN.H, edge: GARDEN.edge, walls: GARDEN.walls, circles: GARDEN.circles };
+
+function lobbyView(room) {
+  const players = [];
+  for (const p of room.players) {
+    const lp = room.lobby && room.lobby[p.userId];
+    if (lp) players.push({ id: p.userId, x: Math.round(lp.x * 10) / 10, y: Math.round(lp.y * 10) / 10 });
+  }
+  return { players };
+}
+function broadcastLobby(room) {
+  if (room) io.to('room:' + room.code).emit('lobby', lobbyView(room));
+}
+function stepLobby(room) {
+  const dt = 0.05, R = 13, sp = 210 * dt;
+  if (!room.lobby) return;
+  for (const [id, p] of Object.entries(room.lobby)) {
+    const inp = room.inputs[id];
+    if (!inp) continue;
+    const dx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+    const dy = (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
+    if (!dx && !dy) continue;
+    const len = Math.hypot(dx, dy);
+    const nx = p.x + (dx / len) * sp, ny = p.y + (dy / len) * sp;
+    if (!hitsWall(GFL, nx, p.y, R)) p.x = nx;
+    if (!hitsWall(GFL, p.x, ny, R)) p.y = ny;
+  }
+}
+
 /* ============================ OYUN ============================ */
 function hitsWall(floor, x, y, r) {
-  if (x < 16 + r || x > MAPS.W - 16 - r || y < 16 + r || y > MAPS.H - 16 - r) return true;
+  const mw = floor.W || MAPS.W, mh = floor.H || MAPS.H;
+  const edge = (floor.edge || 16) + r;
+  if (x < edge || x > mw - edge || y < edge || y > mh - edge) return true;
   const walls = floor.walls;
   for (let i = 0; i < walls.length; i++) {
     const w = walls[i];
@@ -827,6 +868,13 @@ function hitsWall(floor, x, y, r) {
     const cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
     const dx = x - cx, dy = y - cy;
     if (dx * dx + dy * dy < r * r) return true;
+  }
+  if (floor.circles) {
+    for (let i = 0; i < floor.circles.length; i++) {
+      const c = floor.circles[i];
+      const dx = x - c.x, dy = y - c.y, rr2 = c.r + r;
+      if (dx * dx + dy * dy < rr2 * rr2) return true;
+    }
   }
   return false;
 }
@@ -993,7 +1041,10 @@ function stepGame(room) {
 
 setInterval(() => {
   for (const room of rooms.values()) {
-    if (!room.game) continue;
+    if (!room.game) {
+      if (room.players.length) { stepLobby(room); broadcastLobby(room); }
+      continue;
+    }
     const g = room.game;
     if (g.state === 'playing') {
       stepGame(room);
@@ -1001,6 +1052,7 @@ setInterval(() => {
     } else if (g.state === 'ended' && now() >= g.endAt) {
       room.game = null; room.inputs = {};
       broadcastRoom(room);
+      broadcastLobby(room);
     }
   }
 }, 50);
@@ -1021,6 +1073,7 @@ io.on('connection', (socket) => {
     if (room) {
       socket.join('room:' + room.code);
       socket.emit('room', roomView(room));
+      socket.emit('lobby', lobbyView(room));
       if (room.game && room.game.players[u.id]) socket.emit('role', { role: room.game.players[u.id].role });
       if (room.game) broadcastGame(room, true);
     }
@@ -1143,6 +1196,12 @@ io.on('connection', (socket) => {
     const id = data.trackId;
     room.music = D.MUSIC_TRACKS.some(t => t.id === id) ? id : null;
     broadcastRoom(room);
+  }));
+
+  socket.on('lobby:input', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room || (room.game && room.game.state === 'playing')) return;
+    room.inputs[u.id] = { up: !!data.up, down: !!data.down, left: !!data.left, right: !!data.right };
   }));
 
   socket.on('game:input', withUser((u, data) => {

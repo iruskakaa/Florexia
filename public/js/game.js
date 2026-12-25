@@ -14,7 +14,7 @@
   let feed = [];
   let endedAt = 0;
   let resultShown = false;
-  const view = { players: [], pos: {}, guns: [], state: null, timeLeft: 0, result: null, reason: '', results: null };
+  const view = { players: [], pos: {}, guns: [], state: null, timeLeft: 0, result: null, reason: '', results: null, walk: {}, moving: {} };
   const SHOE = { shoes_basic: '#3b3b44', shoes_sneakers: '#f4f4f4', shoes_boots: '#6b3e1d', shoes_heels: '#d81b60', shoes_neon: '#00e5ff' };
   const WEAPON = { weapon_black: '#2b2b33', weapon_gold: '#f5c542', weapon_ruby: '#e0355c', weapon_neon: '#00e5ff', weapon_ice: '#a8e6ff' };
   const KNIFE = { knife_black: '#2b2b33', knife_gold: '#f5c542', knife_ruby: '#e0355c', knife_neon: '#00e5ff', knife_ice: '#a8e6ff' };
@@ -56,7 +56,7 @@
     if (F.resetJoy) F.resetJoy();
     localCd = 0; feed = []; endedAt = 0; resultShown = false;
     view.players = []; view.pos = {}; view.guns = []; view.state = 'playing'; view.timeLeft = 0;
-    view.result = null; view.reason = ''; view.results = null;
+    view.result = null; view.reason = ''; view.results = null; view.walk = {}; view.moving = {};
     el.classList.remove('hidden');
     document.body.classList.add('in-game');
     enterLandscape();
@@ -79,7 +79,7 @@
     rafId = 0;
     keys = { up: false, down: false, left: false, right: false };
     if (F.resetJoy) F.resetJoy();
-    view.players = []; view.pos = {}; view.guns = []; view.results = null; view.result = null;
+    view.players = []; view.pos = {}; view.guns = []; view.results = null; view.result = null; view.walk = {}; view.moving = {};
     resultShown = false;
   };
 
@@ -174,101 +174,51 @@
     });
   }
 
-  function drawHair(hair, dead) {
-    ctx.fillStyle = dead ? '#d8d8f0' : '#3a2418';
-    if (hair === 'hair_long') {
-      ctx.beginPath(); ctx.arc(0, -20, 13.5, Math.PI, 0); ctx.fill();
-      rr(ctx, -15, -21, 6, 22, 3); ctx.fill();
-      rr(ctx, 9, -21, 6, 22, 3); ctx.fill();
-    } else if (hair === 'hair_bun') {
-      ctx.beginPath(); ctx.arc(0, -20, 13, Math.PI, 0); ctx.fill();
-      ctx.beginPath(); ctx.arc(0, -34, 7, 0, 7); ctx.fill();
-    } else if (hair === 'hair_spiky') {
-      ctx.beginPath(); ctx.arc(0, -20, 13, Math.PI, 0); ctx.fill();
-      for (let i = -2; i <= 2; i++) {
-        ctx.beginPath();
-        ctx.moveTo(i * 6 - 4, -28); ctx.lineTo(i * 6, -40); ctx.lineTo(i * 6 + 4, -28);
-        ctx.closePath(); ctx.fill();
-      }
-    } else if (hair === 'hair_mohawk') {
-      rr(ctx, -4, -42, 8, 24, 4); ctx.fill();
-    } else if (hair === 'hair_twin') {
-      ctx.beginPath(); ctx.arc(0, -20, 13, Math.PI, 0); ctx.fill();
-      ctx.beginPath(); ctx.arc(-15, -16, 6, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.arc(15, -16, 6, 0, 7); ctx.fill();
-    } else {
-      ctx.beginPath(); ctx.arc(0, -20, 13, Math.PI * 1.03, Math.PI * 1.97); ctx.fill();
-    }
-  }
-
   function drawPlayer(p, pos, nowTs) {
     const info = pInfo(p.id);
     const isMe = p.id === meId;
     const dead = !p.a;
     const eq = (info && info.equipped) || {};
-    ctx.save();
-    ctx.translate(pos.x, pos.y);
-    if (dead) ctx.globalAlpha = 0.6;
-    // gölge
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.beginPath(); ctx.ellipse(0, 24, 16, 6, 0, 0, 7); ctx.fill();
-    // ayakkabılar
-    ctx.fillStyle = dead ? '#babae0' : (SHOE[eq.shoes] || '#3b3b44');
-    rr(ctx, -10, 16, 8, 8, 3); ctx.fill();
-    rr(ctx, 2, 16, 8, 8, 3); ctx.fill();
-    // gövde
     const girl = info ? info.gender !== 'e' : true;
-    ctx.fillStyle = dead ? '#e3e3ff' : (girl ? '#ff8fb8' : '#6bb8ff');
-    rr(ctx, -12, -6, 24, 25, 9); ctx.fill();
-    if (info && info.gender !== 'e' && !dead) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; rr(ctx, -12, 6, 24, 5, 2); ctx.fill(); }
-    // kendi silahım / bıçağım (mağazadan alınan renk)
-    if (isMe && !dead && F.role && view.state === 'playing') {
-      if (F.role === 'sheriff' || F.role === 'rescuer') {
-        ctx.fillStyle = WEAPON[eq.weapon] || '#2b2b33';
-        rr(ctx, 8, -3, 17, 7, 2); ctx.fill();
-        rr(ctx, 9, 3, 5, 9, 2); ctx.fill();
-      } else if (F.role === 'killer') {
-        ctx.fillStyle = KNIFE[eq.knife] || '#2b2b33';
-        ctx.beginPath(); ctx.moveTo(10, 1); ctx.lineTo(31, -9); ctx.lineTo(32, -4); ctx.lineTo(12, 6); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(15,10,25,0.6)'; rr(ctx, 6, 2, 8, 5, 2); ctx.fill();
-      }
-    }
-    // kafa
-    ctx.fillStyle = dead ? '#f6f6ff' : skinColor(eq.skin);
-    ctx.beginPath(); ctx.arc(0, -19, 12, 0, 7); ctx.fill();
-    // saç
-    if (!dead) drawHair(eq.hair || 'hair_short', false);
-    // yüz
-    if (dead) {
-      ctx.strokeStyle = '#7777aa'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-7, -22); ctx.lineTo(-2, -17); ctx.moveTo(-2, -22); ctx.lineTo(-7, -17);
-      ctx.moveTo(2, -22); ctx.lineTo(7, -17); ctx.moveTo(7, -22); ctx.lineTo(2, -17); ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, -12, 2.5, 0, 7); ctx.fillStyle = '#7777aa'; ctx.fill();
-    } else {
-      ctx.fillStyle = '#2b1b12';
-      ctx.beginPath(); ctx.arc(-4.5, -19, 1.9, 0, 7); ctx.arc(4.5, -19, 1.9, 0, 7); ctx.fill();
-      ctx.strokeStyle = '#b04a5a'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(0, -14, 3.4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-    }
-    // rol işareti
     const role = (isMe && F.role && view.state === 'playing') ? F.role : (view.results && view.results[p.id] ? view.results[p.id].role : null);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (dead) drawIco('ghost', 0, -45, 22);
-    else if (role) drawIco(F.roleEmoji(role), 0, -44, 20);
+    let weapon = null;
+    if (isMe && !dead && F.role && view.state === 'playing') {
+      if (F.role === 'sheriff' || F.role === 'rescuer') weapon = { type: 'gun', color: WEAPON[eq.weapon] || '#2b2b33' };
+      else if (F.role === 'killer') weapon = { type: 'knife', color: KNIFE[eq.knife] || '#2b2b33' };
+    }
     if (isMe && role && role !== 'innocent' && !dead) {
       const pulse = 0.5 + 0.5 * Math.sin(nowTs / 250);
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
       ctx.strokeStyle = role === 'killer' ? 'rgba(255,60,90,' + (0.4 + pulse * 0.5) + ')' : 'rgba(80,220,255,' + (0.4 + pulse * 0.5) + ')';
       ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 22, 22, 9, 0, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 8, 23, 9, 0, 0, 7); ctx.stroke();
+      ctx.restore();
     }
-    // isim
+    F.drawChar(ctx, {
+      x: pos.x, y: pos.y,
+      body: girl ? '#ff7fb0' : '#58a6ff',
+      head: skinColor(eq.skin),
+      hair: eq.hair || 'hair_short',
+      shoes: SHOE[eq.shoes] || '#3b3b44',
+      dead,
+      walk: view.walk[p.id] || 0,
+      moving: !!view.moving[p.id],
+      t: nowTs,
+      weapon
+    });
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const roleIc = dead ? 'ghost' : (role ? F.roleEmoji(role) : null);
+    if (roleIc) drawIco(roleIc, 0, -76, 20);
     const label = ((info ? info.name : '?') + (isMe ? ' (' + t('you') + ')' : '')).slice(0, 22);
     ctx.font = 'bold 13px system-ui, sans-serif';
     const w = ctx.measureText(label).width + 16;
     ctx.fillStyle = isMe ? 'rgba(255,214,90,0.95)' : 'rgba(18,12,30,0.82)';
-    rr(ctx, -w / 2, -82, w, 21, 10); ctx.fill();
+    rr(ctx, -w / 2, -104, w, 21, 10); ctx.fill();
     ctx.fillStyle = isMe ? '#2a1a00' : '#ffffff';
-    ctx.fillText(label, 0, -71);
+    ctx.fillText(label, 0, -93);
     ctx.restore();
   }
 
@@ -402,6 +352,9 @@
       const cur = view.pos[p.id];
       if (!cur) return;
       if (cur.f !== p.f) { cur.f = p.f; cur.x = p.x; cur.y = p.y; return; }
+      const d = Math.hypot(p.x - cur.x, p.y - cur.y);
+      view.moving[p.id] = d > 1.2;
+      if (d > 1.2) view.walk[p.id] = (view.walk[p.id] || 0) + dt * 13;
       cur.x += (p.x - cur.x) * k;
       cur.y += (p.y - cur.y) * k;
     });
@@ -423,7 +376,7 @@
     }
     if (s.state === 'playing' && resultShown) {
       resultShown = false; endedAt = 0; feed = [];
-      view.pos = {}; view.results = null; view.result = null;
+      view.pos = {}; view.results = null; view.result = null; view.walk = {}; view.moving = {};
       const r = document.getElementById('hudResult');
       if (r) { r.classList.add('hidden'); r.innerHTML = ''; }
     }
@@ -439,7 +392,7 @@
       const cur = view.pos[p.id];
       if (!cur || cur.f !== p.f || Math.hypot(p.x - cur.x, p.y - cur.y) > 280) view.pos[p.id] = { x: p.x, y: p.y, f: p.f };
     });
-    Object.keys(view.pos).forEach(id => { if (!seen.has(id)) delete view.pos[id]; });
+    Object.keys(view.pos).forEach(id => { if (!seen.has(id)) { delete view.pos[id]; delete view.walk[id]; delete view.moving[id]; } });
     if (s.results) {
       view.results = s.results;
       if (!resultShown) { resultShown = true; endedAt = Date.now(); renderResult(); }

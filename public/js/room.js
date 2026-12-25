@@ -60,8 +60,10 @@
     F.currentRoom = null;
     F.role = null;
     const el = scr();
+    if (F.hideGarden) F.hideGarden();
     el.classList.add('hidden');
     el.innerHTML = '';
+    delete el.dataset.code;
     document.body.classList.remove('in-room');
     if (F.music.current && String(F.music.current).startsWith('track_')) F.music.stop();
     if (F.hideGameScreen) F.hideGameScreen();
@@ -100,68 +102,21 @@
       '</div></div></div>';
   }
 
-  function renderRoom() {
-    const room = F.currentRoom;
-    const el = scr();
-    if (!room || el.classList.contains('hidden')) return;
-    const oldChat = el.querySelector('#roomChatInput');
-    const hadFocus = oldChat && document.activeElement === oldChat;
-    const draft = oldChat ? oldChat.value : '';
-    const oldScroll = el.querySelector('#roomChat');
-    const atBottom = !oldScroll || (oldScroll.scrollHeight - oldScroll.scrollTop - oldScroll.clientHeight < 40);
-
-    const iAmHost = room.hostId === F.me.id;
-    const tracks = (F.catalog && F.catalog.tracks) || [];
-    const curTrack = tracks.find(tr => tr.id === room.music);
-    const slots = [];
-    for (let s = 0; s < room.max; s++) slots.push(room.players.find(p => p.slot === s) || null);
-    const meInRoom = room.players.some(p => p.id === F.me.id);
-
-    let h = '<div class="room-wrap">' +
-      '<header class="room-top">' +
-      '<div class="room-code">' + F.icon('house') + ' <span class="muted small">' + E(t('roomCode')) + '</span> <b>' + E(room.code) + '</b><button class="icon-btn" id="rcCopy" title="' + E(t('copy')) + '">' + F.icon('copy') + '</button></div>' +
-      '<div class="room-top-actions">' +
-      '<button class="btn small ghost" id="rcInvite">' + F.icon('plus') + ' ' + E(t('inviteFriends')) + '</button>' +
-      (iAmHost
-        ? '<span class="music-ctl">' + F.icon('music') + ' <select id="rcMusic"><option value="">' + E(t('noMusic')) + '</option>' + tracks.map(tr => '<option value="' + E(tr.id) + '" ' + (room.music === tr.id ? 'selected' : '') + '>' + E(lname(tr.name)) + '</option>').join('') + '</select></span>'
-        : '<span class="music-ctl muted small">' + F.icon('music') + ' ' + E(curTrack ? lname(curTrack.name) : t('noMusic')) + '</span>') +
-      '<button class="btn small danger" id="rcLeave">' + F.icon('door') + ' ' + E(t('leaveRoom')) + '</button>' +
-      '</div></header>';
-
-    h += '<div class="garden"><div class="garden-sky"></div><div class="garden-deco"><img src="/img/splash/cat-sit.svg?v=2" alt=""></div>' +
-      '<div class="garden-grid">' + slots.map((p, s) => slotCard(room, s, p)).join('') + '</div></div>';
-
-    h += '<footer class="room-bottom">' +
-      '<div class="room-status">' +
-      (room.playing
-        ? '<span class="badge on">' + F.icon('heart') + ' ' + E(t('alive', { n: room.players.length })) + '</span>'
-        : (iAmHost
-          ? '<button class="btn primary big" id="rcStart" ' + (room.players.length < 3 ? 'disabled' : '') + '>' + F.icon('play') + ' ' + E(t('startGame')) + '</button>' +
-            (room.players.length < 3 ? '<span class="muted small">' + E(t('need3')) + '</span>' : '<span class="muted small">' + E(t('players')) + ': ' + room.players.length + '/' + room.max + '</span>')
-          : '<span class="muted small">' + F.icon('hourglass') + ' ' + E(t('waitingHost')) + '</span>')) +
-      '</div>' +
-      '<div class="room-chat"><div class="rchat-msgs" id="roomChat">' +
-      room.chat.map(m => '<div class="rmsg ' + (m.from === F.me.id ? 'own' : '') + '"><b>' + E(m.name) + '</b> ' + E(m.text) + '</div>').join('') +
-      '</div><div class="chat-input"><input id="roomChatInput" maxlength="200" placeholder="' + E(t('chatPlaceholder')) + '"><button class="btn small primary" id="roomChatSend">' + E(t('send')) + '</button></div></div>' +
-      '</footer></div>';
-
-    el.innerHTML = h;
-    if (!meInRoom) return;
-
+  function buildGardenRoom(el, room) {
+    el.innerHTML = '<div class="garden-wrap">' +
+      '<canvas id="gardenCanvas"></canvas>' +
+      '<div class="rg-hud">' +
+      '<header class="room-top" id="rgTop"></header>' +
+      '<div class="rg-players" id="rgPlayers"></div>' +
+      '<div class="rg-bottom">' +
+      '<div class="rg-left"><div class="joystick" id="gardenJoy" aria-label="Joystick"><span class="joy-arrow up">▲</span><span class="joy-arrow down">▼</span><span class="joy-arrow left">◀</span><span class="joy-arrow right">▶</span><div class="joy-knob" id="gardenKnob"></div></div></div>' +
+      '<div class="rg-right">' +
+      '<div class="room-status" id="roomStatus"></div>' +
+      '<div class="room-chat"><div class="rchat-msgs" id="roomChat"></div>' +
+      '<div class="chat-input"><input id="roomChatInput" maxlength="200" placeholder="' + E(t('chatPlaceholder')) + '"><button class="btn small primary" id="roomChatSend">' + E(t('send')) + '</button></div></div>' +
+      '</div></div>' +
+      '</div></div>';
     const inp = el.querySelector('#roomChatInput');
-    inp.value = draft;
-    if (hadFocus) inp.focus();
-    const box = el.querySelector('#roomChat');
-    if (atBottom) box.scrollTop = box.scrollHeight;
-
-    el.querySelector('#rcCopy').addEventListener('click', () => F.copy(room.code));
-    el.querySelector('#rcLeave').addEventListener('click', () => { if (F.socket) F.socket.emit('room:leave'); });
-    const inv = el.querySelector('#rcInvite');
-    if (inv) inv.addEventListener('click', openInviteModal);
-    const mus = el.querySelector('#rcMusic');
-    if (mus) mus.addEventListener('change', () => { if (F.socket) F.socket.emit('room:music', { trackId: mus.value || null }); });
-    const st = el.querySelector('#rcStart');
-    if (st) st.addEventListener('click', () => { if (F.socket) F.socket.emit('room:start'); });
     const send = () => {
       const text = inp.value.trim();
       if (!text) return;
@@ -170,18 +125,90 @@
     };
     el.querySelector('#roomChatSend').addEventListener('click', send);
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
-    el.querySelectorAll('[data-lock]').forEach(b => b.addEventListener('click', () => {
-      if (F.socket) F.socket.emit('room:lock', { slot: Number(b.dataset.lock), locked: b.dataset.locked !== '1' });
-    }));
-    el.querySelectorAll('[data-kick]').forEach(b => b.addEventListener('click', () => {
-      if (F.socket) F.socket.emit('room:kick', { userId: b.dataset.kick });
-    }));
-    el.querySelectorAll('[data-makehost]').forEach(b => b.addEventListener('click', async () => {
-      if (!(await F.confirm(t('makeHost'), t('makeHost') + '?', t('makeHost')))) return;
-      if (F.socket) F.socket.emit('room:host', { userId: b.dataset.makehost });
-    }));
-    el.querySelectorAll('[data-gift]').forEach(b => b.addEventListener('click', () => openRoomGift(b.dataset.gift)));
-    el.querySelectorAll('[data-pinfo]').forEach(b => b.addEventListener('click', () => openPlayerModal(b.dataset.pinfo)));
+  }
+
+  function updateRoom(room) {
+    const el = scr();
+    if (!el || !room) return;
+    const iAmHost = room.hostId === F.me.id;
+    const tracks = (F.catalog && F.catalog.tracks) || [];
+    const curTrack = tracks.find(tr => tr.id === room.music);
+
+    const top = el.querySelector('#rgTop');
+    if (top) {
+      top.innerHTML = '<div class="room-code">' + F.icon('house') + ' <span class="muted small">' + E(t('roomCode')) + '</span> <b>' + E(room.code) + '</b><button class="icon-btn" id="rcCopy" title="' + E(t('copy')) + '">' + F.icon('copy') + '</button></div>' +
+        '<div class="room-top-actions">' +
+        '<button class="btn small ghost" id="rcInvite">' + F.icon('plus') + ' ' + E(t('inviteFriends')) + '</button>' +
+        (iAmHost
+          ? '<span class="music-ctl">' + F.icon('music') + ' <select id="rcMusic"><option value="">' + E(t('noMusic')) + '</option>' + tracks.map(tr => '<option value="' + E(tr.id) + '" ' + (room.music === tr.id ? 'selected' : '') + '>' + E(lname(tr.name)) + '</option>').join('') + '</select></span>'
+          : '<span class="music-ctl muted small">' + F.icon('music') + ' ' + E(curTrack ? lname(curTrack.name) : t('noMusic')) + '</span>') +
+        '<button class="btn small danger" id="rcLeave">' + F.icon('door') + ' ' + E(t('leaveRoom')) + '</button>' +
+        '</div>';
+      top.querySelector('#rcCopy').addEventListener('click', () => F.copy(room.code));
+      top.querySelector('#rcLeave').addEventListener('click', () => { if (F.socket) F.socket.emit('room:leave'); });
+      const inv = top.querySelector('#rcInvite');
+      if (inv) inv.addEventListener('click', openInviteModal);
+      const mus = top.querySelector('#rcMusic');
+      if (mus) mus.addEventListener('change', () => { if (F.socket) F.socket.emit('room:music', { trackId: mus.value || null }); });
+    }
+
+    const strip = el.querySelector('#rgPlayers');
+    if (strip) {
+      let ph = '';
+      for (let s = 0; s < room.max; s++) {
+        const p = room.players.find(x => x.slot === s) || null;
+        const locked = room.locked.includes(s);
+        if (!p) {
+          ph += '<button class="rp empty ' + (locked ? 'locked' : '') + '" ' + (iAmHost ? 'data-lock="' + s + '" data-locked="' + (locked ? '1' : '0') + '"' : 'disabled') + ' title="' + E(locked ? t('lockedSlot') : t('emptySlot')) + '">' + F.icon(locked ? 'lock' : 'sprout') + '</button>';
+        } else {
+          const isHost = room.hostId === p.id;
+          ph += '<button class="rp ' + (p.id === F.me.id ? 'me' : '') + '" data-pinfo="' + E(p.id) + '">' + F.avatar(p, 26) +
+            (isHost ? '<img class="ic rp-crown" src="/img/icons/crown.svg?v=1" alt="">' : '') +
+            '<span class="rp-name">' + E(p.name) + '</span></button>';
+        }
+      }
+      strip.innerHTML = ph;
+      strip.querySelectorAll('[data-pinfo]').forEach(b => b.addEventListener('click', () => openPlayerModal(b.dataset.pinfo)));
+      strip.querySelectorAll('[data-lock]').forEach(b => b.addEventListener('click', () => {
+        if (F.socket) F.socket.emit('room:lock', { slot: Number(b.dataset.lock), locked: b.dataset.locked !== '1' });
+      }));
+    }
+
+    const st = el.querySelector('#roomStatus');
+    if (st) {
+      st.innerHTML = room.playing
+        ? '<span class="badge on">' + F.icon('heart') + ' ' + E(t('alive', { n: room.players.length })) + '</span>'
+        : (iAmHost
+          ? '<button class="btn primary big" id="rcStart" ' + (room.players.length < 3 ? 'disabled' : '') + '>' + F.icon('play') + ' ' + E(t('startGame')) + '</button>' +
+            (room.players.length < 3 ? '<span class="muted small">' + E(t('need3')) + '</span>' : '<span class="muted small">' + E(t('players')) + ': ' + room.players.length + '/' + room.max + '</span>')
+          : '<span class="muted small">' + F.icon('hourglass') + ' ' + E(t('waitingHost')) + '</span>');
+      const start = st.querySelector('#rcStart');
+      if (start) start.addEventListener('click', () => { if (F.socket) F.socket.emit('room:start'); });
+    }
+
+    const box = el.querySelector('#roomChat');
+    if (box) {
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+      box.innerHTML = room.chat.map(m => '<div class="rmsg ' + (m.from === F.me.id ? 'own' : '') + '"><b>' + E(m.name) + '</b> ' + E(m.text) + '</div>').join('');
+      if (atBottom) box.scrollTop = box.scrollHeight;
+    }
+    const inp = el.querySelector('#roomChatInput');
+    if (inp && inp.placeholder !== t('chatPlaceholder')) inp.placeholder = t('chatPlaceholder');
+    const sendBtn = el.querySelector('#roomChatSend');
+    if (sendBtn) sendBtn.textContent = t('send');
+
+    if (F.updateGardenRoom) F.updateGardenRoom(room);
+  }
+
+  function renderRoom() {
+    const room = F.currentRoom;
+    const el = scr();
+    if (!room || el.classList.contains('hidden')) return;
+    if (!el.querySelector('#gardenCanvas') || el.dataset.code !== room.code) {
+      el.dataset.code = room.code;
+      buildGardenRoom(el, room);
+    }
+    updateRoom(room);
   }
 
   async function openInviteModal() {
@@ -266,6 +293,7 @@
     if (!s || s._roomBound) return;
     s._roomBound = true;
     s.on('room', onRoom);
+    if (F.initGardenSockets) F.initGardenSockets();
     s.on('leftRoom', () => { leaveRoomUI(); F.toast(t('leftRoomToast')); });
     s.on('kicked', () => { leaveRoomUI(); F.toast(t('kickedFromRoom'), 'error'); });
     s.on('giftanim', (d) => F.giftAnim(d.from, d.gift, d.to));

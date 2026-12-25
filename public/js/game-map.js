@@ -84,9 +84,68 @@
     }
   ];
 
+  /* ---------- oda bahçesi (lobi): büyük, gezilebilir ---------- */
+  const GARDEN = (function () {
+    const W = 2600, H = 1800, EDGE = 46;
+    const pond = { x: 560, y: 1320, r: 200 };
+    const fountain = { x: 1300, y: 900, r: 96 };
+    const gazebo = { x: 2030, y: 250, w: 340, h: 260 };
+    const hedges = [
+      { x: 160, y: 170, w: 420, h: 64, r: 30 },
+      { x: 160, y: 170, w: 64, h: 300, r: 30 },
+      { x: 2020, y: 1480, w: 420, h: 64, r: 30 },
+      { x: 2376, y: 1220, w: 64, h: 330, r: 30 },
+      { x: 1050, y: 1560, w: 500, h: 56, r: 26 },
+      { x: 1180, y: 150, w: 64, h: 330, r: 30 }
+    ];
+    const trees = [
+      { x: 330, y: 420, s: 1 }, { x: 300, y: 760, s: 1.15 }, { x: 980, y: 250, s: 1 }, { x: 1560, y: 330, s: 1.2 },
+      { x: 420, y: 1660, s: 1.05 }, { x: 820, y: 560, s: 1 }, { x: 1080, y: 1320, s: 1.1 },
+      { x: 1700, y: 1380, s: 1.2 }, { x: 2280, y: 900, s: 1.1 }, { x: 1900, y: 760, s: 1 },
+      { x: 1400, y: 1700, s: 0.95 }, { x: 2360, y: 1700, s: 1.05 }, { x: 760, y: 250, s: 0.95 }, { x: 2100, y: 1200, s: 1 }
+    ];
+    const lanterns = [
+      { x: 1000, y: 900 }, { x: 1600, y: 900 }, { x: 1300, y: 600 }, { x: 1300, y: 1200 },
+      { x: 840, y: 1140 }, { x: 1760, y: 650 }, { x: 1300, y: 1500 }, { x: 400, y: 1180 },
+      { x: 2240, y: 620 }, { x: 760, y: 1480 }
+    ];
+    const benches = [
+      { x: 940, y: 1010, a: 0.6 }, { x: 1660, y: 800, a: -0.6 }, { x: 1260, y: 1320, a: 0 },
+      { x: 760, y: 1200, a: 0.9 }, { x: 1900, y: 560, a: 0.4 }, { x: 520, y: 1000, a: -0.3 }
+    ];
+    const flowers = [];
+    (function () {
+      let seed = 20261225;
+      const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      const cols = ['#ff8fb8', '#ffd166', '#ffffff', '#ff9d6c', '#c79bff', '#ff6f91'];
+      let tries = 0;
+      while (flowers.length < 70 && tries++ < 900) {
+        const x = 90 + rnd() * (W - 180), y = 90 + rnd() * (H - 180);
+        if (Math.hypot(x - fountain.x, y - fountain.y) < 390) continue;
+        if (Math.hypot(x - pond.x, y - pond.y) < pond.r + 70) continue;
+        let bad = false;
+        for (const t of trees) if (Math.hypot(x - t.x, y - t.y) < 70 * t.s) { bad = true; break; }
+        if (!bad) for (const h of hedges) if (x > h.x - 24 && x < h.x + h.w + 24 && y > h.y - 24 && y < h.y + h.h + 24) { bad = true; break; }
+        if (!bad && x > gazebo.x - 60 && x < gazebo.x + gazebo.w + 60 && y > gazebo.y - 60 && y < gazebo.y + gazebo.h + 60) bad = true;
+        if (bad) continue;
+        flowers.push({ x: Math.round(x), y: Math.round(y), c: cols[Math.floor(rnd() * cols.length)], s: 0.7 + rnd() * 0.8 });
+      }
+    })();
+    const walls = [[gazebo.x, gazebo.y, gazebo.w, gazebo.h]].concat(hedges.map(h => [h.x, h.y, h.w, h.h]));
+    const circles = [{ x: pond.x, y: pond.y, r: pond.r + 12 }, { x: fountain.x, y: fountain.y, r: fountain.r + 6 }]
+      .concat(trees.map(t => ({ x: t.x, y: t.y, r: 34 * t.s })));
+    const spawns = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / 10;
+      spawns.push({ x: Math.round(fountain.x + Math.cos(a) * 185), y: Math.round(fountain.y + Math.sin(a) * 185) });
+    }
+    return { W, H, edge: EDGE, walls, circles, spawns, pond, fountain, gazebo, hedges, trees, lanterns, benches, flowers };
+  })();
+
   const MAPS = {
     W: MAP_W, H: MAP_H, WALL, DOOR,
-    floors: floors.map(buildFloor)
+    floors: floors.map(buildFloor),
+    garden: GARDEN
   };
 
   global.FLOREX_MAPS = MAPS;
