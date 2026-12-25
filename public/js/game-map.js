@@ -38,11 +38,11 @@
     { // 0 - Zemin kat
       name: { tr: 'Zemin Kat', en: 'Ground Floor' },
       rooms: [
-        { key: 'living', name: { tr: 'Oturma Odası', en: 'Living Room' }, x: 50, y: 70, w: 490, h: 360, color: '#f2d7b0', icon: '🛋️', doors: { e: 0.5 } },
-        { key: 'kitchen', name: { tr: 'Mutfak', en: 'Kitchen' }, x: 860, y: 70, w: 490, h: 360, color: '#d8ecd0', icon: '🍳', doors: { w: 0.5 } },
-        { key: 'bath', name: { tr: 'Banyo', en: 'Bathroom' }, x: 50, y: 500, w: 490, h: 330, color: '#cfe6f5', icon: '🛁', doors: { e: 0.5 } },
-        { key: 'wc', name: { tr: 'Lavabo', en: 'Toilet' }, x: 860, y: 500, w: 490, h: 330, color: '#d9e9ee', icon: '🚽', doors: { w: 0.5 } },
-        { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', icon: '🕯️', doors: { w: [0.29, 0.78], e: [0.29, 0.78] } }
+        { key: 'living', name: { tr: 'Oturma Odası', en: 'Living Room' }, x: 50, y: 70, w: 490, h: 360, color: '#f2d7b0', doors: { e: 0.5 } },
+        { key: 'kitchen', name: { tr: 'Mutfak', en: 'Kitchen' }, x: 860, y: 70, w: 490, h: 360, color: '#d8ecd0', doors: { w: 0.5 } },
+        { key: 'bath', name: { tr: 'Banyo', en: 'Bathroom' }, x: 50, y: 500, w: 490, h: 330, color: '#cfe6f5', doors: { e: 0.5 } },
+        { key: 'wc', name: { tr: 'Lavabo', en: 'Toilet' }, x: 860, y: 500, w: 490, h: 330, color: '#d9e9ee', doors: { w: 0.5 } },
+        { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', doors: { w: [0.29, 0.78], e: [0.29, 0.78] } }
       ],
       stairs: [{ x: 670, y: 730, w: 80, h: 70, to: 1, tx: 700, ty: 175, dir: 'up' }],
       spawns: [
@@ -56,13 +56,13 @@
     { // 1 - Üst kat
       name: { tr: 'Üst Kat', en: 'Upper Floor' },
       rooms: [
-        { key: 'bed1', name: { tr: 'Yatak Odası 1', en: 'Bedroom 1' }, x: 50, y: 70, w: 490, h: 300, color: '#f0d6de', icon: '🛏️', doors: { e: 0.52 } },
-        { key: 'bed2', name: { tr: 'Yatak Odası 2', en: 'Bedroom 2' }, x: 860, y: 70, w: 490, h: 300, color: '#d9d6f0', icon: '🛏️', doors: { w: 0.52 } },
-        { key: 'bath', name: { tr: 'Banyo', en: 'Bathroom' }, x: 50, y: 350, w: 490, h: 300, color: '#cfe6f5', icon: '🛁', doors: { e: 0.5 } },
-        { key: 'bed3', name: { tr: 'Yatak Odası 3', en: 'Bedroom 3' }, x: 860, y: 350, w: 490, h: 300, color: '#d6e8f0', icon: '🛏️', doors: { w: 0.5 } },
-        { key: 'wc', name: { tr: 'Lavabo', en: 'Toilet' }, x: 50, y: 690, w: 490, h: 160, color: '#d9e9ee', icon: '🚽', doors: { e: 0.35 } },
-        { key: 'bed4', name: { tr: 'Yatak Odası 4', en: 'Bedroom 4' }, x: 860, y: 690, w: 490, h: 160, color: '#e8e0d0', icon: '🛏️', doors: { w: 0.35 } },
-        { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', icon: '🕯️', doors: { w: [0.22, 0.56, 0.86], e: [0.22, 0.56, 0.86] } }
+        { key: 'bed1', name: { tr: 'Yatak Odası 1', en: 'Bedroom 1' }, x: 50, y: 70, w: 490, h: 300, color: '#f0d6de', doors: { e: 0.52 } },
+        { key: 'bed2', name: { tr: 'Yatak Odası 2', en: 'Bedroom 2' }, x: 860, y: 70, w: 490, h: 300, color: '#d9d6f0', doors: { w: 0.52 } },
+        { key: 'bath', name: { tr: 'Banyo', en: 'Bathroom' }, x: 50, y: 350, w: 490, h: 300, color: '#cfe6f5', doors: { e: 0.5 } },
+        { key: 'bed3', name: { tr: 'Yatak Odası 3', en: 'Bedroom 3' }, x: 860, y: 350, w: 490, h: 300, color: '#d6e8f0', doors: { w: 0.5 } },
+        { key: 'wc', name: { tr: 'Lavabo', en: 'Toilet' }, x: 50, y: 690, w: 490, h: 160, color: '#d9e9ee', doors: { e: 0.35 } },
+        { key: 'bed4', name: { tr: 'Yatak Odası 4', en: 'Bedroom 4' }, x: 860, y: 690, w: 490, h: 160, color: '#e8e0d0', doors: { w: 0.35 } },
+        { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', doors: { w: [0.22, 0.56, 0.86], e: [0.22, 0.56, 0.86] } }
       ],
       stairs: [
         { x: 660, y: 80, w: 80, h: 70, to: 0, tx: 640, ty: 765, dir: 'down' },
@@ -73,11 +73,11 @@
     { // 2 - Çatı katı
       name: { tr: 'Çatı Katı', en: 'Top Floor' },
       rooms: [
-        { key: 'master', name: { tr: 'Ebeveyn Yatak Odası', en: 'Master Bedroom' }, x: 50, y: 70, w: 490, h: 380, color: '#e9d2c0', icon: '👑', doors: { e: 0.54 } },
-        { key: 'bed5', name: { tr: 'Yatak Odası 5', en: 'Bedroom 5' }, x: 860, y: 70, w: 490, h: 380, color: '#d6e6d8', icon: '🛏️', doors: { w: 0.54 } },
-        { key: 'bath', name: { tr: 'Banyo', en: 'Bathroom' }, x: 50, y: 470, w: 490, h: 290, color: '#cfe6f5', icon: '🛁', doors: { e: 0.48 } },
-        { key: 'lounge', name: { tr: 'Çatı Salonu', en: 'Lounge' }, x: 860, y: 470, w: 490, h: 290, color: '#efe0c8', icon: '🎩', doors: { w: 0.48 } },
-        { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', icon: '🕯️', doors: { w: [0.28, 0.7], e: [0.28, 0.7] } }
+        { key: 'master', name: { tr: 'Ebeveyn Yatak Odası', en: 'Master Bedroom' }, x: 50, y: 70, w: 490, h: 380, color: '#e9d2c0', doors: { e: 0.54 } },
+        { key: 'bed5', name: { tr: 'Yatak Odası 5', en: 'Bedroom 5' }, x: 860, y: 70, w: 490, h: 380, color: '#d6e6d8', doors: { w: 0.54 } },
+        { key: 'bath', name: { tr: 'Banyo', en: 'Bathroom' }, x: 50, y: 470, w: 490, h: 290, color: '#cfe6f5', doors: { e: 0.48 } },
+        { key: 'lounge', name: { tr: 'Çatı Salonu', en: 'Lounge' }, x: 860, y: 470, w: 490, h: 290, color: '#efe0c8', doors: { w: 0.48 } },
+        { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', doors: { w: [0.28, 0.7], e: [0.28, 0.7] } }
       ],
       stairs: [{ x: 630, y: 740, w: 80, h: 70, to: 1, tx: 730, ty: 700, dir: 'down' }],
       spawns: []

@@ -5,7 +5,7 @@
   const $ = F.$;
 
   F.catOf = (id) => id.startsWith('frame_') ? 'frame' : id.startsWith('hair_') ? 'hair' : id.startsWith('shoes_') ? 'shoes' : id.startsWith('weapon_') ? 'weapon' : id.startsWith('knife_') ? 'knife' : id.startsWith('ring_') ? 'ring' : id.startsWith('gift_') ? 'gift' : id.startsWith('upgrade_') ? 'upgrade' : 'other';
-  const catIcon = { hair: '💇', shoes: '👟', weapon: '🔫', knife: '🔪', ring: '💍', upgrade: '💞', frame: '🖼️' };
+  const catIcon = { hair: 'sparkle', shoes: 'sparkle', weapon: 'gun', knife: 'knife', ring: 'ring', upgrade: 'heart', frame: 'image' };
 
   function avPreview(frameId) {
     const m = F.me;
@@ -14,9 +14,9 @@
   function itemVisual(it) {
     const cat = F.catOf(it.id);
     if (cat === 'frame') return avPreview(it.id);
-    if (cat === 'gift') return '<div class="gi-big">' + E(it.icon || '🎁') + '</div>';
+    if (cat === 'gift') return '<div class="gi-big">' + F.icon(it.icon || 'gift') + '</div>';
     if (cat === 'ring') return '<div class="gi-big ring-big">' + F.ringStars(it.id) + '</div>';
-    return '<div class="gi-big">' + (catIcon[cat] || '✨') + '</div>';
+    return '<div class="gi-big">' + F.icon(catIcon[cat] || 'sparkle') + '</div>';
   }
   function isOwned(it) {
     const cat = F.catOf(it.id);
@@ -40,26 +40,26 @@
     if (filter === 'all') items = items.filter(it => F.catOf(it.id) !== 'gift');
     else items = items.filter(it => F.catOf(it.id) === filter);
 
-    let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('shop', 'h-ic') + '<span>' + E(t('shopTitle')) + '</span></h2><span class="badge lv">💎 ' + F.fmt(F.me.diamonds) + '</span></div>' +
+    let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('shop', 'h-ic') + '<span>' + E(t('shopTitle')) + '</span></h2><span class="badge lv">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</span></div>' +
       '<div class="tabs">' + cats.map(([k, key]) => '<button class="tab ' + (filter === k ? 'active' : '') + '" data-shopcat="' + k + '">' + E(t(key)) + '</button>').join('') + '</div>';
-    if (filter === 'ring') h += '<p class="muted small">💍 ' + E(t('ringsNote')) + '</p>';
-    if (filter === 'gift') h += '<p class="muted small">🎁 ' + E(t('giftsNote')) + '</p>';
-    if (filter === 'upgrade') h += '<p class="muted small">💞 ' + E(t('slotLocked')) + ' — 100 💎</p>';
+    if (filter === 'ring') h += '<p class="muted small">' + F.icon('ring') + ' ' + E(t('ringsNote')) + '</p>';
+    if (filter === 'gift') h += '<p class="muted small">' + F.icon('gift') + ' ' + E(t('giftsNote')) + '</p>';
+    if (filter === 'upgrade') h += '<p class="muted small">' + F.icon('heart') + ' ' + E(t('slotLocked')) + ' — 100 ' + F.icon('diamond') + '</p>';
 
     h += '<div class="shop-grid">';
     items.forEach(it => {
       const cat = F.catOf(it.id);
       let foot = '';
-      if (it.questOnly) foot = '<span class="muted small">🏆 ' + E(t('questOnly')) + '</span>';
-      else if (cat === 'gift') foot = '<span class="price">💎 ' + it.price + '</span><span class="muted small">+' + it.fame + ' ⭐</span>';
+      if (it.questOnly) foot = '<span class="muted small">' + F.icon('leaderboard') + ' ' + E(t('questOnly')) + '</span>';
+      else if (cat === 'gift') foot = '<span class="price">' + F.icon('diamond') + ' ' + it.price + '</span><span class="muted small">+' + it.fame + ' ' + F.icon('fame') + '</span>';
       else if (cat === 'ring') {
         const count = ((F.me.inventory.rings || []).filter(x => x === it.id)).length;
-        foot = '<div class="row gap center"><span class="price">💎 ' + F.fmt(it.price) + '</span>' + (count ? '<span class="badge on">×' + count + '</span>' : '') + '</div>' +
+        foot = '<div class="row gap center"><span class="price">' + F.icon('diamond') + ' ' + F.fmt(it.price) + '</span>' + (count ? '<span class="badge on">×' + count + '</span>' : '') + '</div>' +
           '<button class="btn small primary" data-buy="' + E(it.id) + '">' + E(t('buy')) + '</button>';
       } else if (isOwned(it)) {
-        foot = '<span class="badge on">✅ ' + E(t('owned')) + '</span>';
+        foot = '<span class="badge on">' + F.icon('check') + ' ' + E(t('owned')) + '</span>';
       } else {
-        foot = '<span class="price">💎 ' + F.fmt(it.price) + '</span><button class="btn small primary" data-buy="' + E(it.id) + '">' + E(t('buy')) + '</button>';
+        foot = '<span class="price">' + F.icon('diamond') + ' ' + F.fmt(it.price) + '</span><button class="btn small primary" data-buy="' + E(it.id) + '">' + E(t('buy')) + '</button>';
       }
       h += '<div class="shop-item ' + (isOwned(it) ? 'owned' : '') + '">' +
         '<div class="si-visual">' + itemVisual(it) + '</div>' +
@@ -99,7 +99,7 @@
       items = F.catalog.shop.filter(it => F.catOf(it.id) === slot);
     }
 
-    let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('wardrobe', 'h-ic') + '<span>' + E(t('wardrobeTitle')) + '</span></h2><span class="badge lv">💎 ' + F.fmt(F.me.diamonds) + '</span></div>' +
+    let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('wardrobe', 'h-ic') + '<span>' + E(t('wardrobeTitle')) + '</span></h2><span class="badge lv">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</span></div>' +
       '<div class="tabs">' + cats.map(([k, key]) => '<button class="tab ' + (cat === k ? 'active' : '') + '" data-wcat="' + k + '">' + E(t(key)) + '</button>').join('') + '</div>';
     if (slot === 'skin') h += '<p class="muted small">' + E(t('skinsFree')) + '</p>';
     h += '<div class="shop-grid">';
@@ -111,9 +111,9 @@
       else if (slot === 'frame') visual = avPreview(it.id);
       else visual = itemVisual(it);
       let foot;
-      if (equipped) foot = '<span class="badge on">✅ ' + E(t('equipped')) + '</span>';
+      if (equipped) foot = '<span class="badge on">' + F.icon('check') + ' ' + E(t('equipped')) + '</span>';
       else if (owned) foot = '<button class="btn small primary" data-equip="' + E(it.id) + '" data-slot="' + E(slot) + '">' + E(t('equip')) + '</button>';
-      else foot = '<span class="muted small">🔒 ' + E(t('notOwned')) + '</span><span class="muted small">💎 ' + F.fmt(it.price) + '</span>';
+      else foot = '<span class="muted small">' + F.icon('lock') + ' ' + E(t('notOwned')) + '</span><span class="muted small">' + F.icon('diamond') + ' ' + F.fmt(it.price) + '</span>';
       h += '<div class="shop-item ' + (equipped ? 'owned equipped' : '') + '">' +
         '<div class="si-visual">' + visual + '</div>' +
         '<div class="si-name">' + E(lname(it.name)) + '</div>' +
@@ -145,18 +145,18 @@
       if (!def) return;
       const pct = Math.min(100, Math.round((q.progress / def.target) * 100));
       let reward = '';
-      if (def.reward.diamonds) reward += '<span class="badge lv">💎 ' + E(t('rewardDiamonds', { n: def.reward.diamonds })) + '</span> ';
+      if (def.reward.diamonds) reward += '<span class="badge lv">' + F.icon('diamond') + ' ' + E(t('rewardDiamonds', { n: def.reward.diamonds })) + '</span> ';
       if (def.reward.frame) {
         const fr = F.item(def.reward.frame);
-        reward += '<span class="badge lv">🖼️ ' + E(t('rewardFrame', { name: fr ? lname(fr.name) : def.reward.frame })) + '</span> ';
+        reward += '<span class="badge lv">' + F.icon('image') + ' ' + E(t('rewardFrame', { name: fr ? lname(fr.name) : def.reward.frame })) + '</span> ';
       }
       h += '<div class="card quest ' + (q.done ? 'done' : '') + '">' +
         '<div class="row between wrap"><b>' + E(lname(def.text)) + '</b>' + reward + '</div>' +
         '<div class="progress"><div class="progress-bar" style="width:' + pct + '%"></div></div>' +
         '<div class="row between"><span class="muted small">' + q.progress + ' / ' + def.target + '</span>' +
         (q.done
-          ? '<button class="btn small primary" data-claim="' + E(q.id) + '">🎁 ' + E(t('claim')) + '</button>'
-          : '<span class="muted small">⏳ ' + E(t('inProgress')) + '</span>') +
+          ? '<button class="btn small primary" data-claim="' + E(q.id) + '">' + F.icon('gift') + ' ' + E(t('claim')) + '</button>'
+          : '<span class="muted small">' + F.icon('hourglass') + ' ' + E(t('inProgress')) + '</span>') +
         '</div></div>';
     });
     h += '</div></div>';

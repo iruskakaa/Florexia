@@ -10,30 +10,30 @@
     const friendIds = (F.me.friends || []).map(f => f.userId);
     const map = await F.fetchUsers(friendIds);
     const online = friendIds.filter(id => F.presence.has(id));
-    const roles = [['🔪', 'roleKiller', 'roleKillerDesc'], ['🔫', 'roleSheriff', 'roleSheriffDesc'], ['😇', 'roleInnocent', 'roleInnocentDesc'], ['🛡️', 'roleRescuer', 'roleRescuerDesc']];
+    const roles = [['knife', 'roleKiller', 'roleKillerDesc'], ['gun', 'roleSheriff', 'roleSheriffDesc'], ['innocent', 'roleInnocent', 'roleInnocentDesc'], ['shield', 'roleRescuer', 'roleRescuerDesc']];
     let h = '<div class="page lobby-page">' +
-      '<div class="card hero"><div><h2>✨ ' + E(t('welcomeUser', { name: F.me.name })) + '</h2><p class="muted">' + E(t('tagline')) + '</p></div>' +
-      '<div class="hero-btns"><button class="btn primary big" id="lbCreate">🏠 ' + E(t('createRoom')) + '</button>' +
-      '<button class="btn big" id="lbQuick">🚪 ' + E(t('joinRoom')) + '</button></div>' +
+      '<div class="card hero"><div><h2>' + F.icon('sparkle') + ' ' + E(t('welcomeUser', { name: F.me.name })) + '</h2><p class="muted">' + E(t('tagline')) + '</p></div>' +
+      '<div class="hero-btns"><button class="btn primary big" id="lbCreate">' + F.icon('house') + ' ' + E(t('createRoom')) + '</button>' +
+      '<button class="btn big" id="lbQuick">' + F.icon('door') + ' ' + E(t('joinRoom')) + '</button></div>' +
       '<div class="code-row"><input id="lbCode" maxlength="5" placeholder="' + E(t('codePlaceholder')) + '"><button class="btn ghost" id="lbCodeBtn">' + E(t('joinByCode')) + '</button></div>' +
       '<p class="muted small">' + E(t('quickDesc')) + '</p></div>';
 
-    h += '<section class="card"><h3>🟢 ' + E(t('onlineFriends')) + ' <span class="muted small">' + online.length + '</span></h3>';
+    h += '<section class="card"><h3><span class="dot on"></span>' + E(t('onlineFriends')) + ' <span class="muted small">' + online.length + '</span></h3>';
     if (!online.length) h += '<p class="muted">' + E(t('noFriendsOnline')) + '</p>';
     else {
       h += '<div class="cards-list">';
       online.forEach(id => {
         const p = map[id] || { id, name: '?', frame: 'frame_default' };
         const rc = (F.presenceRooms || {})[id];
-        h += '<div class="pcard">' + F.avatar(p, 44) + '<div class="pcard-main"><b>' + E(p.name) + '</b><span class="muted small">@' + E(p.username || '') + (rc ? ' • 🏠 ' + E(t('activeFriends')) : '') + '</span></div>' +
+        h += '<div class="pcard">' + F.avatar(p, 44) + '<div class="pcard-main"><b>' + E(p.name) + '</b><span class="muted small">@' + E(p.username || '') + (rc ? ' • ' + F.icon('house') + ' ' + E(t('activeFriends')) : '') + '</span></div>' +
           (rc ? '<button class="btn small primary" data-joinroom="' + E(rc) + '">' + E(t('joinTheirRoom')) + '</button>' : '') + '</div>';
       });
       h += '</div>';
     }
     h += '</section>';
 
-    h += '<section class="card"><h3>📖 ' + E(t('howToTitle')) + '</h3><div class="role-list">' +
-      roles.map(([ic, nameKey, descKey]) => '<div class="role-row"><span class="role-ic">' + ic + '</span><div><b>' + E(t(nameKey)) + '</b><span class="muted small">' + E(t(descKey)) + '</span></div></div>').join('') +
+    h += '<section class="card"><h3>' + F.icon('quests') + ' ' + E(t('howToTitle')) + '</h3><div class="role-list">' +
+      roles.map(([ic, nameKey, descKey]) => '<div class="role-row"><span class="role-ic">' + F.icon(ic) + '</span><div><b>' + E(t(nameKey)) + '</b><span class="muted small">' + E(t(descKey)) + '</span></div></div>').join('') +
       '</div><p class="muted small">' + E(t('roleNote')) + '</p></section></div>';
     root.innerHTML = h;
 
@@ -88,21 +88,21 @@
     const locked = room.locked.includes(slot);
     if (!player) {
       return '<div class="slot empty ' + (locked ? 'locked' : '') + '" data-slot="' + slot + '">' +
-        '<div class="slot-inner"><div class="slot-empty-ic">' + (locked ? '🔒' : '🌱') + '</div>' +
+        '<div class="slot-inner"><div class="slot-empty-ic">' + F.icon(locked ? 'lock' : 'sprout') + '</div>' +
         '<span class="muted small">' + E(locked ? t('lockedSlot') : t('emptySlot')) + '</span>' +
-        (iAmHost ? '<button class="btn tiny ghost" data-lock="' + slot + '" data-locked="' + (locked ? '1' : '0') + '">' + (locked ? '🔓 ' + E(t('unlockSlot')) : '🔒 ' + E(t('lockSlot'))) + '</button>' : '') +
+        (iAmHost ? '<button class="btn tiny ghost" data-lock="' + slot + '" data-locked="' + (locked ? '1' : '0') + '">' + (locked ? F.icon('unlock') + ' ' + E(t('unlockSlot')) : F.icon('lock') + ' ' + E(t('lockSlot'))) + '</button>' : '') +
         '</div></div>';
     }
     const partner = (player.marriages || []).find(m => room.players.some(p => p.id === m.partnerId));
     return '<div class="slot filled ' + (player.id === F.me.id ? 'me' : '') + '">' +
       '<div class="slot-inner">' +
-      '<div class="slot-av" data-pinfo="' + E(player.id) + '">' + F.avatar(player, 58) + (isHost ? '<span class="crown" title="Host">👑</span>' : '') + '</div>' +
+      '<div class="slot-av" data-pinfo="' + E(player.id) + '">' + F.avatar(player, 58) + (isHost ? '<span class="crown" title="Host">' + F.icon('crown') + '</span>' : '') + '</div>' +
       '<div class="slot-name" data-pinfo="' + E(player.id) + '">' + E(player.name) + (player.id === F.me.id ? ' <span class="muted small">(' + E(t('you')) + ')</span>' : '') + '</div>' +
       '<div class="slot-sub"><span class="badge lv tiny">Lv ' + player.level + '</span>' + (partner ? ' <span class="badge tiny ring">' + F.ringStars(partner.ringId) + '</span>' : '') + '</div>' +
       '<div class="slot-acts">' +
-      '<button class="btn tiny ghost" data-gift="' + E(player.id) + '" title="' + E(t('gift')) + '">🎁</button>' +
-      (iAmHost && !isHost ? '<button class="btn tiny ghost" data-makehost="' + E(player.id) + '" title="' + E(t('makeHost')) + '">👑</button>' : '') +
-      (iAmHost && !isHost ? '<button class="btn tiny ghost danger" data-kick="' + E(player.id) + '" title="' + E(t('kick')) + '">✖</button>' : '') +
+      '<button class="btn tiny ghost" data-gift="' + E(player.id) + '" title="' + E(t('gift')) + '">' + F.icon('gift') + '</button>' +
+      (iAmHost && !isHost ? '<button class="btn tiny ghost" data-makehost="' + E(player.id) + '" title="' + E(t('makeHost')) + '">' + F.icon('crown') + '</button>' : '') +
+      (iAmHost && !isHost ? '<button class="btn tiny ghost danger" data-kick="' + E(player.id) + '" title="' + E(t('kick')) + '">' + F.icon('cross') + '</button>' : '') +
       '</div></div></div>';
   }
 
@@ -125,26 +125,26 @@
 
     let h = '<div class="room-wrap">' +
       '<header class="room-top">' +
-      '<div class="room-code">🏠 <span class="muted small">' + E(t('roomCode')) + '</span> <b>' + E(room.code) + '</b><button class="icon-btn" id="rcCopy" title="' + E(t('copy')) + '">📋</button></div>' +
+      '<div class="room-code">' + F.icon('house') + ' <span class="muted small">' + E(t('roomCode')) + '</span> <b>' + E(room.code) + '</b><button class="icon-btn" id="rcCopy" title="' + E(t('copy')) + '">' + F.icon('copy') + '</button></div>' +
       '<div class="room-top-actions">' +
-      '<button class="btn small ghost" id="rcInvite">➕ ' + E(t('inviteFriends')) + '</button>' +
+      '<button class="btn small ghost" id="rcInvite">' + F.icon('plus') + ' ' + E(t('inviteFriends')) + '</button>' +
       (iAmHost
-        ? '<span class="music-ctl">🎵 <select id="rcMusic"><option value="">' + E(t('noMusic')) + '</option>' + tracks.map(tr => '<option value="' + E(tr.id) + '" ' + (room.music === tr.id ? 'selected' : '') + '>' + E(lname(tr.name)) + '</option>').join('') + '</select></span>'
-        : '<span class="music-ctl muted small">🎵 ' + E(curTrack ? lname(curTrack.name) : t('noMusic')) + '</span>') +
-      '<button class="btn small danger" id="rcLeave">🚪 ' + E(t('leaveRoom')) + '</button>' +
+        ? '<span class="music-ctl">' + F.icon('music') + ' <select id="rcMusic"><option value="">' + E(t('noMusic')) + '</option>' + tracks.map(tr => '<option value="' + E(tr.id) + '" ' + (room.music === tr.id ? 'selected' : '') + '>' + E(lname(tr.name)) + '</option>').join('') + '</select></span>'
+        : '<span class="music-ctl muted small">' + F.icon('music') + ' ' + E(curTrack ? lname(curTrack.name) : t('noMusic')) + '</span>') +
+      '<button class="btn small danger" id="rcLeave">' + F.icon('door') + ' ' + E(t('leaveRoom')) + '</button>' +
       '</div></header>';
 
-    h += '<div class="garden"><div class="garden-sky"></div><div class="garden-deco">🌳 🌷 ⛲ 🌸 🦋 🌳</div>' +
+    h += '<div class="garden"><div class="garden-sky"></div><div class="garden-deco"><img src="/img/splash/cat-sit.svg?v=2" alt=""></div>' +
       '<div class="garden-grid">' + slots.map((p, s) => slotCard(room, s, p)).join('') + '</div></div>';
 
     h += '<footer class="room-bottom">' +
       '<div class="room-status">' +
       (room.playing
-        ? '<span class="badge on">🔪 ' + E(t('alive', { n: room.players.length })) + '</span>'
+        ? '<span class="badge on">' + F.icon('heart') + ' ' + E(t('alive', { n: room.players.length })) + '</span>'
         : (iAmHost
-          ? '<button class="btn primary big" id="rcStart" ' + (room.players.length < 3 ? 'disabled' : '') + '>▶️ ' + E(t('startGame')) + '</button>' +
+          ? '<button class="btn primary big" id="rcStart" ' + (room.players.length < 3 ? 'disabled' : '') + '>' + F.icon('play') + ' ' + E(t('startGame')) + '</button>' +
             (room.players.length < 3 ? '<span class="muted small">' + E(t('need3')) + '</span>' : '<span class="muted small">' + E(t('players')) + ': ' + room.players.length + '/' + room.max + '</span>')
-          : '<span class="muted small">⏳ ' + E(t('waitingHost')) + '</span>')) +
+          : '<span class="muted small">' + F.icon('hourglass') + ' ' + E(t('waitingHost')) + '</span>')) +
       '</div>' +
       '<div class="room-chat"><div class="rchat-msgs" id="roomChat">' +
       room.chat.map(m => '<div class="rmsg ' + (m.from === F.me.id ? 'own' : '') + '"><b>' + E(m.name) + '</b> ' + E(m.text) + '</div>').join('') +
@@ -196,7 +196,7 @@
     const map = await F.fetchUsers((F.me.friends || []).map(f => f.userId));
     const inRoom = new Set(room.players.map(p => p.id));
     const list = (F.me.friends || []).filter(f => F.presence.has(f.userId) && !inRoom.has(f.userId));
-    const m = F.modal('<h3>➕ ' + E(t('inviteFriendsTitle')) + '</h3>' +
+    const m = F.modal('<h3>' + F.icon('plus') + ' ' + E(t('inviteFriendsTitle')) + '</h3>' +
       (list.length ? '<div class="cards-list">' + list.map(f => {
         const p = map[f.userId] || { id: f.userId, name: '?', frame: 'frame_default' };
         return '<div class="pcard">' + F.avatar(p, 40) + '<div class="pcard-main"><b>' + E(p.name) + '</b></div><button class="btn small primary" data-inv="' + E(f.userId) + '">' + E(t('inviteFriends')) + '</button></div>';
@@ -216,9 +216,9 @@
     const target = room && room.players.find(p => p.id === toId);
     if (!target) return;
     const gifts = ((F.catalog && F.catalog.shop) || []).filter(x => x.id.startsWith('gift_'));
-    const m = F.modal('<h3>🎁 ' + E(t('giftTo', { name: target.name })) + '</h3>' +
-      '<p class="muted small">' + E(t('giftsNote')) + ' 💎 ' + F.fmt(F.me.diamonds) + '</p>' +
-      '<div class="gift-grid">' + gifts.map(g => '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-rgift="' + E(g.id) + '"><span class="gi">' + E(g.icon) + '</span><span>' + E(lname(g.name)) + '</span><span class="price">💎 ' + g.price + '</span><span class="muted small">+' + g.fame + ' ⭐</span></button>').join('') + '</div>' +
+    const m = F.modal('<h3>' + F.icon('gift') + ' ' + E(t('giftTo', { name: target.name })) + '</h3>' +
+      '<p class="muted small">' + E(t('giftsNote')) + ' ' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</p>' +
+      '<div class="gift-grid">' + gifts.map(g => '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-rgift="' + E(g.id) + '"><span class="gi">' + F.icon(g.icon) + '</span><span>' + E(lname(g.name)) + '</span><span class="price">' + F.icon('diamond') + ' ' + g.price + '</span><span class="muted small">+' + g.fame + ' ' + F.icon('fame') + '</span></button>').join('') + '</div>' +
       '<div class="row end"><button class="btn ghost" data-close>' + E(t('close')) + '</button></div>');
     m.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]')) return F.closeModal();
@@ -242,13 +242,13 @@
       const days = Math.floor((Date.now() - m.since) / 86400000);
       return '<div class="kv"><span>' + F.ringStars(m.ringId) + ' ' + E(t('marriedTo')) + '</span><b>' + E(partner ? partner.name : '?') + ' • ' + E(F.days(days)) + '</b></div>';
     }).join('');
-    const m = F.modal('<div class="row center gap">' + F.avatar(p, 84) + '<div><h3>' + E(p.name) + (isHost ? ' 👑' : '') + '</h3><span class="muted small">@' + E(p.username) + ' • ' + E(t('level')) + ' ' + p.level + '</span></div></div>' +
+    const m = F.modal('<div class="row center gap">' + F.avatar(p, 84) + '<div><h3>' + E(p.name) + (isHost ? ' ' + F.icon('crown') : '') + '</h3><span class="muted small">@' + E(p.username) + ' • ' + E(t('level')) + ' ' + p.level + '</span></div></div>' +
       (marr || '<p class="muted small">' + E(t('noMarriage')) + '</p>') +
       '<div class="row center gap wrap">' +
-      (p.id !== F.me.id ? '<button class="btn primary small" data-pact="gift">🎁 ' + E(t('gift')) + '</button>' : '') +
-      (p.id !== F.me.id ? '<button class="btn ghost small" data-pact="profile">👤 ' + E(t('viewProfile')) + '</button>' : '') +
-      (iAmHost && !isHost ? '<button class="btn ghost small" data-pact="host">👑 ' + E(t('makeHost')) + '</button>' : '') +
-      (iAmHost && !isHost ? '<button class="btn danger small" data-pact="kick">✖ ' + E(t('kick')) + '</button>' : '') +
+      (p.id !== F.me.id ? '<button class="btn primary small" data-pact="gift">' + F.icon('gift') + ' ' + E(t('gift')) + '</button>' : '') +
+      (p.id !== F.me.id ? '<button class="btn ghost small" data-pact="profile">' + F.icon('profile') + ' ' + E(t('viewProfile')) + '</button>' : '') +
+      (iAmHost && !isHost ? '<button class="btn ghost small" data-pact="host">' + F.icon('crown') + ' ' + E(t('makeHost')) + '</button>' : '') +
+      (iAmHost && !isHost ? '<button class="btn danger small" data-pact="kick">' + F.icon('cross') + ' ' + E(t('kick')) + '</button>' : '') +
       '</div><div class="row end"><button class="btn ghost" data-close>' + E(t('close')) + '</button></div>');
     m.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]')) return F.closeModal();

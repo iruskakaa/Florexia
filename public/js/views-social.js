@@ -25,7 +25,7 @@
   };
   F.item = (id) => ((F.catalog && F.catalog.shop) || []).find(x => x.id === id);
   F.ringName = (id) => { const it = F.item(id); return it ? lname(it.name) : ''; };
-  F.ringStars = (id) => { const it = F.item(id); return it && it.tier ? '💍' + '⭐'.repeat(it.tier) : '💍'; };
+  F.ringStars = (id) => { const it = F.item(id); return it && it.tier ? F.icon('ring') + F.icon('fame', 'sm').repeat(it.tier) : F.icon('ring'); };
   F.openUserProfile = (id) => {
     F.profileUserId = (F.me && id === F.me.id) ? null : id;
     F.showView('profile');
@@ -68,29 +68,29 @@
 
   function actionButtons(u, rel) {
     if (rel.isMe) {
-      return '<button class="btn primary small" data-act="edit">✏️ ' + E(t('editProfile')) + '</button>' +
+      return '<button class="btn primary small" data-act="edit">' + F.icon('edit') + ' ' + E(t('editProfile')) + '</button>' +
         '<button class="btn ghost small" data-act="change-username">@ ' + E(t('changeUsername')) + '</button>' +
-        '<button class="btn ghost small" data-act="new-post">📷 ' + E(t('newPost')) + '</button>';
+        '<button class="btn ghost small" data-act="new-post">' + F.icon('camera') + ' ' + E(t('newPost')) + '</button>';
     }
     let h = '';
     if (rel.blockedByMe) {
       return '<button class="btn ghost small" data-act="unblock">' + E(t('unblock')) + '</button>' +
-        '<button class="btn ghost small danger" data-act="report">🚩 ' + E(t('report')) + '</button>';
+        '<button class="btn ghost small danger" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button>';
     }
-    h += '<button class="btn small ' + (rel.likedByMe ? 'liked' : 'ghost') + '" data-act="like">' + (rel.likedByMe ? '❤️' : '🤍') + ' ' + E(t('likeProfile')) + '</button>';
+    h += '<button class="btn small ' + (rel.likedByMe ? 'liked' : 'ghost') + '" data-act="like">' + (rel.likedByMe ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + E(t('likeProfile')) + '</button>';
     if (rel.isFriend) h += '<button class="btn ghost small" data-act="remove-friend">' + E(t('removeFriend')) + '</button>';
     else if (rel.incoming) {
       h += '<button class="btn primary small" data-act="accept-friend">' + E(t('accept')) + '</button>';
       h += '<button class="btn ghost small" data-act="reject-friend">' + E(t('reject')) + '</button>';
     } else if (rel.outgoing) h += '<button class="btn ghost small" disabled>' + E(t('requested')) + '</button>';
-    else h += '<button class="btn primary small" data-act="add-friend">➕ ' + E(t('addFriend')) + '</button>';
+    else h += '<button class="btn primary small" data-act="add-friend">' + F.icon('plus') + ' ' + E(t('addFriend')) + '</button>';
     if (!rel.blockedMe) {
-      h += '<button class="btn ghost small" data-act="message">💬 ' + E(t('message')) + '</button>';
-      h += '<button class="btn ghost small" data-act="gift">🎁 ' + E(t('gift')) + '</button>';
-      h += '<button class="btn ghost small" data-act="marry">💍 ' + E(t('marry')) + '</button>';
+      h += '<button class="btn ghost small" data-act="message">' + F.icon('messages') + ' ' + E(t('message')) + '</button>';
+      h += '<button class="btn ghost small" data-act="gift">' + F.icon('gift') + ' ' + E(t('gift')) + '</button>';
+      h += '<button class="btn ghost small" data-act="marry">' + F.icon('ring') + ' ' + E(t('marry')) + '</button>';
     }
-    h += '<button class="btn ghost small" data-act="report">🚩 ' + E(t('report')) + '</button>';
-    h += '<button class="btn ghost small danger" data-act="block">🚫 ' + E(t('block')) + '</button>';
+    h += '<button class="btn ghost small" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button>';
+    h += '<button class="btn ghost small danger" data-act="block">' + F.icon('ban') + ' ' + E(t('block')) + '</button>';
     return h;
   }
 
@@ -103,25 +103,25 @@
     /* Banner + başlık */
     h += '<div class="p-banner ' + (u.banner ? 'has-img' : '') + '">' + (u.banner ? '<img src="' + E(u.banner) + '" alt="">' : '<div class="p-banner-art"></div>') + '</div>';
     h += '<div class="card p-head"><div class="p-head-top">' + F.avatar(u, 112, 'p-av') +
-      '<div class="p-id"><div class="p-name">' + E(u.name) + ' <span class="gender">' + (u.gender === 'e' ? '♂' : '♀') + '</span></div>' +
+      '<div class="p-id"><div class="p-name">' + E(u.name) + '</div>' +
       '<div class="p-user">@' + E(u.username) + '</div>' +
       '<div class="p-meta"><span class="badge lv">' + E(t('level')) + ' ' + u.level + '</span>' +
-      '<span class="badge ' + (u.online ? 'on' : '') + '">' + (u.online ? '🟢 ' : '⚪ ') + E(F.statusText(u)) + '</span></div></div></div>' +
+      '<span class="badge ' + (u.online ? 'on' : '') + '">' + (u.online ? '<span class="dot on"></span>' : '') + E(F.statusText(u)) + '</span></div></div></div>' +
       '<div class="p-bio">' + (u.bio ? E(u.bio) : '<span class="muted">' + E(t('noBio')) + '</span>') + '</div>' +
       '<div class="p-actions">' + actionButtons(u, rel) + '</div></div>';
 
     /* İstatistikler */
     h += '<div class="stats-grid">' +
       statBox(t('level'), u.level + ' <span class="muted small">/ 985</span>') +
-      statBox(t('fame'), '⭐ ' + F.fmt(u.fame), '+' + F.fmt(u.weeklyFame) + ' ' + t('week').toLowerCase()) +
-      statBox(t('likeLevel'), '❤️ ' + F.fmt(u.likeCount)) +
+      statBox(t('fame'), F.icon('fame') + ' ' + F.fmt(u.fame), '+' + F.fmt(u.weeklyFame) + ' ' + t('week').toLowerCase()) +
+      statBox(t('likeLevel'), F.icon('heart') + ' ' + F.fmt(u.likeCount)) +
       statBox(t('profLikes'), F.fmt((u.profileLikes || []).length)) +
       statBox(t('postsLikesLabel'), F.fmt(u.postLikes)) +
-      (isMe ? statBox(t('diamonds'), '💎 ' + F.fmt(u.diamonds)) : '') +
+      (isMe ? statBox(t('diamonds'), F.icon('diamond') + ' ' + F.fmt(u.diamonds)) : '') +
       '</div>';
 
     /* Evlilik */
-    h += '<section class="card"><h3>💍 ' + E(t('marriages')) + ' <span class="muted small">' + (u.marriages || []).length + '/' + ms + '</span></h3>';
+    h += '<section class="card"><h3>' + F.icon('ring') + ' ' + E(t('marriages')) + ' <span class="muted small">' + (u.marriages || []).length + '/' + ms + '</span></h3>';
     if (!(u.marriages || []).length) h += '<p class="muted">' + E(t('noMarriage')) + '</p>';
     h += '<div class="cards-list">';
     (u.marriages || []).forEach(m => {
@@ -133,7 +133,7 @@
     h += '</div>';
     if (isMe) {
       if (!u.extraMarriageSlot) {
-        h += '<div class="hint-row"><span class="muted small">🔒 ' + E(t('slotLocked')) + '</span><button class="btn small primary" data-act="unlock-slot">' + E(t('unlockMarriageSlot')) + '</button></div>';
+        h += '<div class="hint-row"><span class="muted small">' + F.icon('lock') + ' ' + E(t('slotLocked')) + '</span><button class="btn small primary" data-act="unlock-slot">' + E(t('unlockMarriageSlot')) + '</button></div>';
       }
     }
     h += '</section>';
@@ -150,21 +150,21 @@
       }
     });
     const bestList = [...bestMap.entries()].sort((a, b) => a[1].since - b[1].since);
-    h += '<section class="card"><h3>💞 ' + E(t('bestFriends')) + ' <span class="muted small">' + bestList.length + '</span></h3>' +
+    h += '<section class="card"><h3>' + F.icon('heart') + ' ' + E(t('bestFriends')) + ' <span class="muted small">' + bestList.length + '</span></h3>' +
       '<p class="muted small">' + E(t('bestFriendsHint')) + '</p><div class="cards-list">';
     bestList.forEach(([id, info]) => {
       const days = Math.floor((now - info.since) / DAY);
-      const sub = E(F.days(days)) + (info.manual ? ' • ⭐' : ' • 300+');
+      const sub = E(F.days(days)) + (info.manual ? ' • ' + F.icon('fame') : ' • 300+');
       const act = (isMe && info.manual) ? '<button class="btn small ghost" data-act="remove-best" data-id="' + E(id) + '">' + E(t('bestRemove')) + '</button>' : '';
       h += personCard(map[id], sub, act, 'view', id);
     });
     if (!bestList.length) h += '<p class="muted">' + E(t('none')) + '</p>';
     h += '</div>';
-    if (isMe) h += '<div class="row end"><button class="btn small ghost" data-act="add-best">➕ ' + E(t('bestAdd')) + '</button></div>';
+    if (isMe) h += '<div class="row end"><button class="btn small ghost" data-act="add-best">' + F.icon('plus') + ' ' + E(t('bestAdd')) + '</button></div>';
     h += '</section>';
 
     /* Eski evlilikler */
-    h += '<section class="card"><h3>💔 ' + E(t('exMarriages')) + '</h3><div class="cards-list">';
+    h += '<section class="card"><h3>' + F.icon('heart-broken') + ' ' + E(t('exMarriages')) + '</h3><div class="cards-list">';
     if (!(u.exMarriages || []).length) h += '<p class="muted">' + E(t('noExMarriages')) + '</p>';
     (u.exMarriages || []).forEach(m => {
       const p = map[m.partnerId];
@@ -175,7 +175,7 @@
 
     /* Arkadaşlar */
     const friends = [...(u.friends || [])].sort((a, b) => b.since - a.since);
-    h += '<section class="card"><h3>👥 ' + E(t('friendsCount', { n: friends.length })) + '</h3><div class="cards-list">';
+    h += '<section class="card"><h3>' + F.icon('friends') + ' ' + E(t('friendsCount', { n: friends.length })) + '</h3><div class="cards-list">';
     if (!friends.length) h += '<p class="muted">' + E(t('noFriends')) + '</p>';
     friends.forEach(f => {
       const p = map[f.userId];
@@ -183,32 +183,32 @@
       const isBest = bestMap.has(f.userId);
       const act = isMe ? (isBest && bestMap.get(f.userId).manual
         ? '<button class="btn small ghost" data-act="remove-best" data-id="' + E(f.userId) + '">' + E(t('bestRemove')) + '</button>'
-        : '<button class="btn small ghost" data-act="add-best-one" data-id="' + E(f.userId) + '">⭐ ' + E(t('bestAdd')) + '</button>') : '';
+        : '<button class="btn small ghost" data-act="add-best-one" data-id="' + E(f.userId) + '">' + F.icon('fame') + ' ' + E(t('bestAdd')) + '</button>') : '';
       h += personCard(p, E(t('friendSince', { n: days })), act, 'view', f.userId);
     });
     h += '</div></section>';
 
     /* Müzik */
-    h += '<section class="card"><h3>🎵 ' + E(t('music')) + '</h3>';
+    h += '<section class="card"><h3>' + F.icon('music') + ' ' + E(t('music')) + '</h3>';
     if (u.music) {
       const tr = ((F.catalog && F.catalog.tracks) || []).find(x => x.id === u.music);
       const playing = F.music.isPlaying(u.music);
       h += '<div class="hint-row"><b>' + E(tr ? lname(tr.name) : u.music) + '</b>' +
-        '<button class="btn small ' + (playing ? 'primary' : 'ghost') + '" data-act="music-toggle">' + (playing ? '⏹ ' + E(t('stopMusic')) : '▶️ ' + E(t('playMusic'))) + '</button></div>' +
+        '<button class="btn small ' + (playing ? 'primary' : 'ghost') + '" data-act="music-toggle">' + (playing ? F.icon('stop') + ' ' + E(t('stopMusic')) : F.icon('play') + ' ' + E(t('playMusic'))) + '</button></div>' +
         '<p class="muted small">' + E(t('musicHint')) + '</p>';
     } else {
       h += '<p class="muted">' + E(t('noMusic')) + '</p>';
-      if (isMe) { h += '<p class="muted small">' + E(t('musicHint')) + '</p><div class="row end"><button class="btn small ghost" data-act="edit">🎵 ' + E(t('editProfile')) + '</button></div>'; }
+      if (isMe) { h += '<p class="muted small">' + E(t('musicHint')) + '</p><div class="row end"><button class="btn small ghost" data-act="edit">' + F.icon('music') + ' ' + E(t('editProfile')) + '</button></div>'; }
     }
     h += '</section>';
 
     /* Gönderiler */
-    h += '<section class="card"><h3>🖼️ ' + E(t('posts')) + ' <span class="muted small">' + (u.posts || []).length + '</span></h3>';
+    h += '<section class="card"><h3>' + F.icon('image') + ' ' + E(t('posts')) + ' <span class="muted small">' + (u.posts || []).length + '</span></h3>';
     if (isMe) {
       h += '<div class="composer"><textarea id="postCaption" rows="2" placeholder="' + E(t('postPlaceholder')) + '"></textarea>' +
         '<div id="postPreview" class="post-preview">' + (F.postMedia ? '<img src="' + E(F.postMedia) + '">' : '') + '</div>' +
-        '<div class="row gap wrap"><label class="btn ghost small file-btn">📷 ' + E(t('upload')) + ' (GIF ' + E(t('gifSupported')) + ')<input type="file" accept="image/*" id="postFile"></label>' +
-        '<button class="btn ghost small" data-act="post-url">🔗 ' + E(t('orUrl')) + '</button>' +
+        '<div class="row gap wrap"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + ' (GIF ' + E(t('gifSupported')) + ')<input type="file" accept="image/*" id="postFile"></label>' +
+        '<button class="btn ghost small" data-act="post-url">' + F.icon('link') + ' ' + E(t('orUrl')) + '</button>' +
         '<button class="btn primary small" data-act="post-share">' + E(t('sharePost')) + '</button></div></div>';
     }
     if (!(u.posts || []).length) h += '<p class="muted">' + E(t('noPosts')) + '</p>';
@@ -220,11 +220,11 @@
       const media = isVideo ? '<video src="' + E(p.media) + '" controls playsinline></video>' : '<img src="' + E(p.media) + '" alt="">';
       h += '<article class="post" data-post="' + E(p.id) + '">' +
         '<header>' + F.avatar(meMini, 36) + '<div class="post-meta"><b>' + E(u.name) + '</b><span class="muted small">' + E(F.timeAgo(p.ts)) + '</span></div>' +
-        (isMe ? '<button class="icon-btn" data-act="del-post" data-post="' + E(p.id) + '" title="' + E(t('delete')) + '">🗑️</button>' : '') + '</header>' +
+        (isMe ? '<button class="icon-btn" data-act="del-post" data-post="' + E(p.id) + '" title="' + E(t('delete')) + '">' + F.icon('trash') + '</button>' : '') + '</header>' +
         '<div class="post-media">' + media + '</div>' +
         (p.caption ? '<p class="post-cap">' + E(p.caption) + '</p>' : '') +
-        '<div class="post-bar"><button class="pill-btn ' + (liked ? 'liked' : '') + '" data-act="like-post" data-post="' + E(p.id) + '">' + (liked ? '❤️' : '🤍') + ' ' + p.likes.length + '</button>' +
-        '<button class="pill-btn" data-act="comment-toggle" data-post="' + E(p.id) + '">💬 ' + p.comments.length + '</button></div>' +
+        '<div class="post-bar"><button class="pill-btn ' + (liked ? 'liked' : '') + '" data-act="like-post" data-post="' + E(p.id) + '">' + (liked ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + p.likes.length + '</button>' +
+        '<button class="pill-btn" data-act="comment-toggle" data-post="' + E(p.id) + '">' + F.icon('messages') + ' ' + p.comments.length + '</button></div>' +
         '<div class="comments ' + (open ? '' : 'hidden') + '">' +
         p.comments.map(c => '<div class="comment">' + F.avatar({ name: c.name, avatar: c.avatar }, 24) + '<div><b>' + E(c.name) + '</b> <span class="muted small">' + E(F.timeAgo(c.ts)) + '</span><div>' + E(c.text) + '</div></div></div>').join('') +
         '<div class="comment-input"><input class="cm-input" data-post="' + E(p.id) + '" maxlength="200" placeholder="' + E(t('commentPlaceholder')) + '"><button class="btn small primary" data-act="comment-send" data-post="' + E(p.id) + '">' + E(t('send')) + '</button></div>' +
@@ -420,19 +420,19 @@
     const tracks = (F.catalog && F.catalog.tracks) || [];
     let avatar = u.avatar || '', banner = u.banner || '';
     const m = F.modal(
-      '<h3>✏️ ' + E(t('editProfile')) + '</h3>' +
+      '<h3>' + F.icon('edit') + ' ' + E(t('editProfile')) + '</h3>' +
       '<label class="field"><span>' + E(t('displayNameLabel')) + '</span><input id="epName" maxlength="24" value="' + E(u.name) + '"></label>' +
       '<p class="muted small">' + E(t('normalNameHint')) + '</p>' +
       '<label class="field"><span>' + E(t('bio')) + '</span><textarea id="epBio" rows="3" maxlength="300">' + E(u.bio) + '</textarea></label>' +
       '<div class="field"><span>' + E(t('avatarUrl')) + ' (' + E(t('gifSupported')) + ')</span>' +
-      '<div class="upload-row"><label class="btn ghost small file-btn">📷 ' + E(t('upload')) + '<input type="file" accept="image/*" id="epAvatarFile"></label>' +
+      '<div class="upload-row"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + '<input type="file" accept="image/*" id="epAvatarFile"></label>' +
       '<input id="epAvatarUrl" placeholder="' + E(t('orUrl')) + '" value="' + E(u.avatar && !u.avatar.startsWith('data:') ? u.avatar : '') + '"></div>' +
       '<div class="upload-preview" id="epAvatarPv">' + F.avatar({ name: u.name, avatar: u.avatar, frame: u.equipped.frame, gender: u.gender }, 64) + '</div></div>' +
       '<div class="field"><span>' + E(t('banner')) + ' (' + E(t('gifSupported')) + ')</span>' +
-      '<div class="upload-row"><label class="btn ghost small file-btn">🖼️ ' + E(t('upload')) + '<input type="file" accept="image/*" id="epBannerFile"></label>' +
+      '<div class="upload-row"><label class="btn ghost small file-btn">' + F.icon('image') + ' ' + E(t('upload')) + '<input type="file" accept="image/*" id="epBannerFile"></label>' +
       '<input id="epBannerUrl" placeholder="' + E(t('orUrl')) + '" value="' + E(u.banner && !u.banner.startsWith('data:') ? u.banner : '') + '"></div>' +
       '<div class="upload-preview banner-pv" id="epBannerPv">' + (u.banner ? '<img src="' + E(u.banner) + '">' : '') + '</div></div>' +
-      '<label class="field"><span>🎵 ' + E(t('music')) + '</span><select id="epMusic"><option value="">' + E(t('noMusic')) + '</option>' +
+      '<label class="field"><span>' + F.icon('music') + ' ' + E(t('music')) + '</span><select id="epMusic"><option value="">' + E(t('noMusic')) + '</option>' +
       tracks.map(tr => '<option value="' + E(tr.id) + '" ' + (u.music === tr.id ? 'selected' : '') + '>' + E(lname(tr.name)) + '</option>').join('') + '</select></label>' +
       '<p class="muted small">' + E(t('musicHint')) + '</p>' +
       '<div class="row end gap"><button class="btn ghost" data-ep="cancel">' + E(t('cancel')) + '</button><button class="btn primary" data-ep="save">' + E(t('save')) + '</button></div>'
@@ -498,7 +498,7 @@
 
   function openReport(u) {
     const m = F.modal(
-      '<h3>🚩 ' + E(t('report')) + ' — ' + E(u.name) + '</h3>' +
+      '<h3>' + F.icon('flag') + ' ' + E(t('report')) + ' — ' + E(u.name) + '</h3>' +
       '<label class="field"><span>' + E(t('reportReason')) + '</span><textarea id="rpText" rows="3" maxlength="300"></textarea></label>' +
       '<div class="row end gap"><button class="btn ghost" data-rp="cancel">' + E(t('cancel')) + '</button><button class="btn danger" data-rp="send">' + E(t('report')) + '</button></div>'
     );
@@ -519,7 +519,7 @@
     const bestIds = new Set(F.me.bestFriends.map(b => b.userId));
     const list = F.me.friends.filter(f => !bestIds.has(f.userId));
     const m = F.modal(
-      '<h3>⭐ ' + E(t('bestAdd')) + '</h3>' +
+      '<h3>' + F.icon('fame') + ' ' + E(t('bestAdd')) + '</h3>' +
       (list.length ? '<div class="cards-list">' + list.map(f => {
         const p = map[f.userId];
         return personCard(p, E(t('friendSince', { n: Math.floor((Date.now() - f.since) / DAY) })), '<button class="btn small primary" data-bf="' + E(f.userId) + '">' + E(t('add')) + '</button>');
@@ -542,12 +542,12 @@
     opts = opts || {};
     const gifts = ((F.catalog && F.catalog.shop) || []).filter(x => x.id.startsWith('gift_'));
     const m = F.modal(
-      '<h3>🎁 ' + E(t('gift')) + ' — ' + E(toUser.name) + '</h3>' +
-      '<p class="muted small">' + E(t('giftsNote')) + ' 💎 ' + F.fmt(F.me.diamonds) + '</p>' +
+      '<h3>' + F.icon('gift') + ' ' + E(t('gift')) + ' — ' + E(toUser.name) + '</h3>' +
+      '<p class="muted small">' + E(t('giftsNote')) + ' ' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</p>' +
       '<div class="gift-grid">' + gifts.map(g =>
         '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-gift="' + E(g.id) + '">' +
-        '<span class="gi">' + E(g.icon) + '</span><span>' + E(lname(g.name)) + '</span>' +
-        '<span class="price">💎 ' + g.price + '</span><span class="muted small">+' + g.fame + ' ⭐</span></button>').join('') + '</div>' +
+        '<span class="gi">' + F.icon(g.icon) + '</span><span>' + E(lname(g.name)) + '</span>' +
+        '<span class="price">' + F.icon('diamond') + ' ' + g.price + '</span><span class="muted small">+' + g.fame + ' ' + F.icon('fame') + '</span></button>').join('') + '</div>' +
       '<div class="row end"><button class="btn ghost" data-close>' + E(t('close')) + '</button></div>'
     );
     m.addEventListener('click', async (e) => {
@@ -567,7 +567,7 @@
   F.openRingModal = (toUser, onDone) => {
     const rings = (F.me.inventory && F.me.inventory.rings) || [];
     if (!rings.length) {
-      const m = F.modal('<h3>💍 ' + E(t('marry')) + '</h3><p class="muted">' + E(t('noRings')) + '</p>' +
+      const m = F.modal('<h3>' + F.icon('ring') + ' ' + E(t('marry')) + '</h3><p class="muted">' + E(t('noRings')) + '</p>' +
         '<div class="row end gap"><button class="btn ghost" data-close>' + E(t('close')) + '</button><button class="btn primary" data-shop>' + E(t('goShop')) + '</button></div>');
       m.addEventListener('click', (e) => {
         if (e.target.closest('[data-close]')) F.closeModal();
@@ -579,7 +579,7 @@
     rings.forEach(r => { counts[r] = (counts[r] || 0) + 1; });
     const items = Object.keys(counts).map(id => F.item(id)).filter(Boolean);
     const m = F.modal(
-      '<h3>💍 ' + E(t('propose')) + ' — ' + E(toUser.name) + '</h3><p class="muted small">' + E(t('ringsNote')) + '</p>' +
+      '<h3>' + F.icon('ring') + ' ' + E(t('propose')) + ' — ' + E(toUser.name) + '</h3><p class="muted small">' + E(t('ringsNote')) + '</p>' +
       '<div class="ring-list">' + items.map(r =>
         '<button class="ring-item" data-ring="' + E(r.id) + '"><span class="ri">' + F.ringStars(r.id) + '</span>' +
         '<span><b>' + E(lname(r.name)) + '</b><br><span class="muted small">' + E(lname(r.desc)) + (counts[r.id] > 1 ? ' ×' + counts[r.id] : '') + '</span></span></button>').join('') + '</div>' +
@@ -601,7 +601,7 @@
   /* Evlenme teklifi (socket bildirimi) */
   F.showProposal = (p) => {
     const m = F.modal(
-      '<h3>💍 ' + E(t('proposalTitle')) + '</h3>' +
+      '<h3>' + F.icon('ring') + ' ' + E(t('proposalTitle')) + '</h3>' +
       '<div class="row center gap">' + F.avatar(p.from, 72) + '<span class="big-ring">' + F.ringStars(p.ringId) + '</span></div>' +
       '<p class="center">' + E(t('proposalText', { name: p.from.name, ring: F.ringName(p.ringId) })) + '</p>' +
       '<div class="row center gap"><button class="btn ghost" data-pr="no">' + E(t('rejectMarriage')) + '</button><button class="btn primary" data-pr="yes">' + E(t('acceptMarriage')) + '</button></div>',
@@ -630,12 +630,12 @@
     const now = Date.now();
     let h = '<div class="page"><h2>' + F.icon('friends', 'h-ic') + '<span>' + E(t('nav_friends')) + '</span></h2>';
 
-    h += '<section class="card"><h3>🔎 ' + E(t('addFriends')) + '</h3>' +
+    h += '<section class="card"><h3>' + F.icon('search') + ' ' + E(t('addFriends')) + '</h3>' +
       '<div class="row gap"><input id="frSearch" placeholder="' + E(t('searchUsers')) + '" maxlength="24"><button class="btn primary" id="frSearchBtn">' + E(t('search')) + '</button></div>' +
       '<div id="frResults" class="cards-list"></div></section>';
 
     if (F.me.friendReqs.length) {
-      h += '<section class="card"><h3>📨 ' + E(t('requests')) + ' <span class="muted small">' + F.me.friendReqs.length + '</span></h3><div class="cards-list">';
+      h += '<section class="card"><h3>' + F.icon('mail') + ' ' + E(t('requests')) + ' <span class="muted small">' + F.me.friendReqs.length + '</span></h3><div class="cards-list">';
       F.me.friendReqs.forEach(r => {
         h += personCard(map[r.fromId], E(F.timeAgo(r.ts)), '<button class="btn small primary" data-fr="accept" data-id="' + E(r.fromId) + '">' + E(t('accept')) + '</button><button class="btn small ghost" data-fr="reject" data-id="' + E(r.fromId) + '">' + E(t('reject')) + '</button>', 'view', r.fromId);
       });
@@ -644,23 +644,23 @@
 
     const bestIds = new Set(F.me.bestFriends.map(b => b.userId));
     const friends = [...F.me.friends].sort((a, b) => a.since - b.since);
-    h += '<section class="card"><h3>💛 ' + E(t('friendsList')) + ' <span class="muted small">' + friends.length + '</span></h3><div class="cards-list">';
+    h += '<section class="card"><h3>' + F.icon('heart') + ' ' + E(t('friendsList')) + ' <span class="muted small">' + friends.length + '</span></h3><div class="cards-list">';
     if (!friends.length) h += '<p class="muted">' + E(t('noFriends')) + '</p>';
     friends.forEach(f => {
       const p = map[f.userId];
       const days = Math.floor((now - f.since) / DAY);
       const act = '<div class="card-actions">' +
-        '<button class="btn small ghost" data-fr="message" data-id="' + E(f.userId) + '">💬</button>' +
-        '<button class="btn small ghost" data-fr="best" data-id="' + E(f.userId) + '">' + (bestIds.has(f.userId) ? '⭐' : '☆') + '</button>' +
-        '<button class="btn small ghost" data-fr="remove" data-id="' + E(f.userId) + '">➖</button>' +
-        '<button class="btn small ghost" data-fr="block" data-id="' + E(f.userId) + '">🚫</button>' +
-        '<button class="btn small ghost" data-fr="report" data-id="' + E(f.userId) + '">🚩</button></div>';
-      h += personCard(p, E(t('friendSince', { n: days })) + (bestIds.has(f.userId) ? ' • ⭐' + E(t('bestFriends')) : ''), act, 'view', f.userId);
+        '<button class="btn small ghost" data-fr="message" data-id="' + E(f.userId) + '">' + F.icon('messages') + '</button>' +
+        '<button class="btn small ghost" data-fr="best" data-id="' + E(f.userId) + '">' + (bestIds.has(f.userId) ? F.icon('fame') : F.icon('fame', 'off')) + '</button>' +
+        '<button class="btn small ghost" data-fr="remove" data-id="' + E(f.userId) + '">' + F.icon('minus') + '</button>' +
+        '<button class="btn small ghost" data-fr="block" data-id="' + E(f.userId) + '">' + F.icon('ban') + '</button>' +
+        '<button class="btn small ghost" data-fr="report" data-id="' + E(f.userId) + '">' + F.icon('flag') + '</button></div>';
+      h += personCard(p, E(t('friendSince', { n: days })) + (bestIds.has(f.userId) ? ' • ' + F.icon('fame') + E(t('bestFriends')) : ''), act, 'view', f.userId);
     });
     h += '</div></section>';
 
     if ((F.me.blocked || []).length) {
-      h += '<section class="card"><h3>🚫 ' + E(t('blockedList')) + '</h3><div class="cards-list">';
+      h += '<section class="card"><h3>' + F.icon('ban') + ' ' + E(t('blockedList')) + '</h3><div class="cards-list">';
       F.me.blocked.forEach(id => {
         h += personCard(map[id], '', '<button class="btn small ghost" data-fr="unblock" data-id="' + E(id) + '">' + E(t('unblock')) + '</button>');
       });
@@ -679,11 +679,11 @@
       if (!r.data.users.length) { box.innerHTML = '<p class="muted">' + E(t('userNotFound')) + '</p>'; return; }
       box.innerHTML = r.data.users.map(p => {
         let btn;
-        if (p.isFriend) btn = '<button class="btn small ghost" data-fr="message" data-id="' + E(p.id) + '">💬 ' + E(t('message')) + '</button>';
+        if (p.isFriend) btn = '<button class="btn small ghost" data-fr="message" data-id="' + E(p.id) + '">' + F.icon('messages') + ' ' + E(t('message')) + '</button>';
         else if (p.incoming) btn = '<button class="btn small primary" data-fr="accept" data-id="' + E(p.id) + '">' + E(t('accept')) + '</button>';
         else if (p.outgoing) btn = '<button class="btn small ghost" disabled>' + E(t('requested')) + '</button>';
-        else btn = '<button class="btn small primary" data-fr="add" data-id="' + E(p.id) + '">➕ ' + E(t('addFriend')) + '</button>';
-        return personCard(p, '@' + E(p.username) + (p.online ? ' • 🟢' : ''), btn, 'view', p.id);
+        else btn = '<button class="btn small primary" data-fr="add" data-id="' + E(p.id) + '">' + F.icon('plus') + ' ' + E(t('addFriend')) + '</button>';
+        return personCard(p, '@' + E(p.username) + (p.online ? ' • <span class="dot on"></span>' : ''), btn, 'view', p.id);
       }).join('');
     };
     root.querySelector('#frSearchBtn').addEventListener('click', search);
@@ -760,15 +760,15 @@
     F.updateBadges();
 
     let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('messages', 'h-ic') + '<span>' + E(t('conversations')) + '</span></h2>' +
-      '<div class="row gap"><button class="btn ghost small" id="newChatBtn">➕ ' + E(t('newChat')) + '</button>' +
-      '<button class="btn ghost small" id="newGroupBtn">👥 ' + E(t('newGroup')) + '</button></div></div>';
+      '<div class="row gap"><button class="btn ghost small" id="newChatBtn">' + F.icon('plus') + ' ' + E(t('newChat')) + '</button>' +
+      '<button class="btn ghost small" id="newGroupBtn">' + F.icon('friends') + ' ' + E(t('newGroup')) + '</button></div></div>';
     if (!convs.length) h += '<div class="card empty">' + E(t('noConversations')) + '</div>';
     h += '<div class="conv-list">';
     convs.forEach(c => {
       const other = c.type === 'dm' ? c.members.find(id => id !== F.me.id) : null;
       h += '<div class="card conv-item" data-conv="' + E(c.id) + '">' +
         (c.type === 'group'
-          ? '<div class="group-av">' + (c.avatar ? '<img src="' + E(c.avatar) + '">' : '👥') + '</div>'
+          ? '<div class="group-av">' + (c.avatar ? '<img src="' + E(c.avatar) + '">' : F.icon('friends')) + '</div>'
           : F.avatar({ name: '?', avatar: '' }, 48)) +
         '<div class="conv-main"><div class="row between"><b>' + E(c.type === 'group' ? c.name : (c.last ? '' : '…')) + '</b>' +
         (c.last ? '<span class="muted small">' + E(F.timeAgo(c.last.ts)) + '</span>' : '') + '</div>' +
@@ -807,7 +807,7 @@
 
   async function openNewChat() {
     const map = await F.fetchUsers(F.me.friends.map(f => f.userId));
-    const m = F.modal('<h3>💬 ' + E(t('newChat')) + '</h3>' +
+    const m = F.modal('<h3>' + F.icon('messages') + ' ' + E(t('newChat')) + '</h3>' +
       ((F.me.friends || []).length ? '<div class="cards-list">' + F.me.friends.map(f =>
         personCard(map[f.userId], '@' + E((map[f.userId] || {}).username || ''), '<button class="btn small primary" data-nc="' + E(f.userId) + '">' + E(t('message')) + '</button>')).join('') + '</div>'
         : '<p class="muted">' + E(t('pickFriendFirst')) + '</p>') +
@@ -827,7 +827,7 @@
   async function openNewGroup() {
     const map = await F.fetchUsers(F.me.friends.map(f => f.userId));
     const friends = F.me.friends || [];
-    const m = F.modal('<h3>👥 ' + E(t('newGroup')) + '</h3>' +
+    const m = F.modal('<h3>' + F.icon('friends') + ' ' + E(t('newGroup')) + '</h3>' +
       '<label class="field"><span>' + E(t('groupName')) + '</span><input id="ngName" maxlength="40"></label>' +
       '<div class="muted small">' + E(t('chooseMembers')) + '</div>' +
       (friends.length ? '<div class="check-list">' + friends.map(f => {
@@ -864,13 +864,13 @@
     const peer = isGroup ? null : info[c.members.find(id => id !== F.me.id)];
     const title = isGroup ? c.name : (peer ? peer.name : '?');
     const avatar = isGroup
-      ? (c.avatar ? '<div class="group-av big"><img src="' + E(c.avatar) + '"></div>' : '<div class="group-av big">👥</div>')
+      ? (c.avatar ? '<div class="group-av big"><img src="' + E(c.avatar) + '"></div>' : '<div class="group-av big">' + F.icon('friends') + '</div>')
       : F.avatar(peer || { name: '?' }, 46);
 
     let h = '<div class="chat-page"><div class="card chat-head">' +
       '<button class="btn ghost small" id="chatBack">←</button>' + avatar +
-      '<div class="chat-title"><b>' + E(title) + '</b>' + (isGroup ? '<span class="muted small">' + E(t('groupMembers', { n: c.members.length })) + '</span>' : '<span class="muted small">' + E(peer ? (peer.online ? '🟢 ' + t('online') : '') : '') + '</span>') + '</div>' +
-      (isGroup ? '<button class="icon-btn" id="editGroupBtn" title="' + E(t('editGroup')) + '">✏️</button>' : '') +
+      '<div class="chat-title"><b>' + E(title) + '</b>' + (isGroup ? '<span class="muted small">' + E(t('groupMembers', { n: c.members.length })) + '</span>' : '<span class="muted small">' + E(peer ? (peer.online ? '<span class="dot on"></span>' + t('online') : '') : '') + '</span>') + '</div>' +
+      (isGroup ? '<button class="icon-btn" id="editGroupBtn" title="' + E(t('editGroup')) + '">' + F.icon('edit') + '</button>' : '') +
       '</div><div class="card chat-body"><div id="chatMsgs" class="chat-msgs"></div>' +
       '<div class="chat-input"><input id="chatInput" maxlength="2000" placeholder="' + E(t('typeMessage')) + '"><button class="btn primary" id="chatSend">' + E(t('send')) + '</button></div></div></div>';
     root.innerHTML = h;
@@ -943,10 +943,10 @@
   async function openEditGroup(c) {
     let avatar = c.avatar || '';
     const m = F.modal(
-      '<h3>✏️ ' + E(t('editGroup')) + '</h3>' +
+      '<h3>' + F.icon('edit') + ' ' + E(t('editGroup')) + '</h3>' +
       '<label class="field"><span>' + E(t('groupName')) + '</span><input id="egName" maxlength="40" value="' + E(c.name) + '"></label>' +
       '<div class="field"><span>' + E(t('changePhoto')) + '</span>' +
-      '<div class="upload-row"><label class="btn ghost small file-btn">📷 ' + E(t('upload')) + '<input type="file" accept="image/*" id="egFile"></label>' +
+      '<div class="upload-row"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + '<input type="file" accept="image/*" id="egFile"></label>' +
       '<input id="egUrl" placeholder="' + E(t('orUrl')) + '" value="' + E(c.avatar && !c.avatar.startsWith('data:') ? c.avatar : '') + '"></div>' +
       '<div class="upload-preview" id="egPv">' + (c.avatar ? '<img src="' + E(c.avatar) + '">' : '') + '</div></div>' +
       '<div class="row between gap"><button class="btn danger small" data-eg="leave">' + E(t('leaveGroup')) + '</button>' +
@@ -984,9 +984,9 @@
     if (!r.ok) { root.innerHTML = '<div class="empty">' + E(F.err(r.error)) + '</div>'; return; }
     const d = r.data;
     const tab = F.lbTab || 'fame';
-    const tabs = [['fame', '⭐ ' + t('lbFame')], ['likes', '❤️ ' + t('lbLikes')], ['marriages', '💍 ' + t('lbMarriages')], ['bestFriends', '💞 ' + t('lbBestFriends')]];
+    const tabs = [['fame', 'fame', t('lbFame')], ['likes', 'heart', t('lbLikes')], ['marriages', 'ring', t('lbMarriages')], ['bestFriends', 'heart', t('lbBestFriends')]];
     let h = '<div class="page"><h2>' + F.icon('leaderboard', 'h-ic') + '<span>' + E(t('nav_leaderboard')) + '</span></h2><div class="tabs">' +
-      tabs.map(([k, label]) => '<button class="tab ' + (tab === k ? 'active' : '') + '" data-lb="' + k + '">' + E(label) + '</button>').join('') + '</div>';
+      tabs.map(([k, ic, label]) => '<button class="tab ' + (tab === k ? 'active' : '') + '" data-lb="' + k + '">' + F.icon(ic) + ' ' + E(label) + '</button>').join('') + '</div>';
     const weekly = tab === 'fame' || tab === 'likes';
     h += '<p class="muted small">' + E(weekly ? t('lbNoteWeekly') + ' (' + t('weeklyResets', { week: d.weekKey }) + ')' : t('lbNoteAllTime')) + '</p>';
     h += '<div class="card lb-card">';
@@ -994,18 +994,18 @@
       const list = d[tab] || [];
       if (!list.length) h += '<p class="muted center">' + E(t('noData')) + '</p>';
       list.forEach((u, i) => {
-        h += '<div class="lb-row" data-act="view" data-id="' + E(u.id) + '"><div class="lb-rank ' + (i < 3 ? 'r' + (i + 1) : '') + '">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</div>' +
+        h += '<div class="lb-row" data-act="view" data-id="' + E(u.id) + '"><div class="lb-rank ' + (i < 3 ? 'r' + (i + 1) : '') + '">' + (i + 1) + '</div>' +
           F.avatar(u, 40) + '<div class="lb-name"><b>' + E(u.name) + '</b><span class="muted small">@' + E(u.username) + ' • ' + E(t('level')) + ' ' + u.level + '</span></div>' +
-          '<div class="lb-val">' + (tab === 'fame' ? '⭐ ' : '❤️ ') + F.fmt(u.value) + '</div></div>';
+          '<div class="lb-val">' + (tab === 'fame' ? F.icon('fame') + ' ' : F.icon('heart') + ' ') + F.fmt(u.value) + '</div></div>';
       });
     } else {
       const list = d[tab] || [];
       if (!list.length) h += '<p class="muted center">' + E(t('noData')) + '</p>';
       list.forEach((x, i) => {
-        h += '<div class="lb-row pair"><div class="lb-rank ' + (i < 3 ? 'r' + (i + 1) : '') + '">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</div>' +
+        h += '<div class="lb-row pair"><div class="lb-rank ' + (i < 3 ? 'r' + (i + 1) : '') + '">' + (i + 1) + '</div>' +
           '<div class="lb-pair">' +
           '<span class="lb-person" data-act="view" data-id="' + E(x.a.id) + '">' + F.avatar(x.a, 34) + '<b>' + E(x.a.name) + '</b></span>' +
-          '<span class="lb-mid">' + (tab === 'marriages' ? '💍' : '💞') + '</span>' +
+          '<span class="lb-mid">' + (tab === 'marriages' ? F.icon('ring') : F.icon('heart')) + '</span>' +
           '<span class="lb-person" data-act="view" data-id="' + E(x.b.id) + '">' + F.avatar(x.b, 34) + '<b>' + E(x.b.name) + '</b></span>' +
           '</div><div class="lb-val">' + E(F.days(x.value)) + '</div></div>';
       });
@@ -1025,22 +1025,22 @@
     const root = $('#view');
     const u = F.me;
     const lang = F.lang;
-    root.innerHTML = '<div class="page"><h2>⚙️ ' + E(t('settingsTitle')) + '</h2>' +
-      '<section class="card"><h3>🌐 ' + E(t('language')) + '</h3><div class="seg">' +
-      '<button class="' + (lang === 'tr' ? 'active' : '') + '" data-setlang="tr">🇹🇷 ' + E(t('turkish')) + '</button>' +
-      '<button class="' + (lang === 'en' ? 'active' : '') + '" data-setlang="en">🇬🇧 ' + E(t('english')) + '</button></div></section>' +
-      '<section class="card"><h3>👁️ ' + E(t('account')) + ' / ' + E(t('settingsTitle')) + '</h3>' +
+    root.innerHTML = '<div class="page"><h2>' + F.icon('settings', 'h-ic') + '<span>' + E(t('settingsTitle')) + '</span></h2>' +
+      '<section class="card"><h3>' + E(t('language')) + '</h3><div class="seg">' +
+      '<button class="' + (lang === 'tr' ? 'active' : '') + '" data-setlang="tr">' + E(t('turkish')) + '</button>' +
+      '<button class="' + (lang === 'en' ? 'active' : '') + '" data-setlang="en">' + E(t('english')) + '</button></div></section>' +
+      '<section class="card"><h3>' + E(t('account')) + ' / ' + E(t('settingsTitle')) + '</h3>' +
       '<label class="switch-row"><div><b>' + E(t('readReceipts')) + '</b><span class="muted small">' + E(t('readReceiptsHint')) + '</span></div>' +
       '<input type="checkbox" id="setReceipts" ' + (u.settings.readReceipts ? 'checked' : '') + '></label>' +
       '<label class="switch-row"><div><b>' + E(t('showOnline')) + '</b><span class="muted small">' + E(t('showOnlineHint')) + '</span></div>' +
       '<input type="checkbox" id="setOnline" ' + (u.settings.showOnline ? 'checked' : '') + '></label>' +
       '<p class="muted small">' + E(t('lastSeen', { time: F.timeAgo(u.lastSeen) })) + '</p></section>' +
-      '<section class="card"><h3>💡 ' + E(t('suggestions')) + '</h3><p class="muted small">' + E(t('suggestionsHint')) + '</p>' +
+      '<section class="card"><h3>' + E(t('suggestions')) + '</h3><p class="muted small">' + E(t('suggestionsHint')) + '</p>' +
       '<textarea id="sugText" rows="3" maxlength="1000" placeholder="' + E(t('suggestionPlaceholder')) + '"></textarea>' +
       '<div class="row end"><button class="btn primary" id="sugSend">' + E(t('sendSuggestion')) + '</button></div></section>' +
-      '<section class="card"><h3>👤 ' + E(t('account')) + '</h3>' +
+      '<section class="card"><h3>' + F.icon('profile') + ' ' + E(t('account')) + '</h3>' +
       '<div class="kv"><span>' + E(t('usernameLabel')) + '</span><b>@' + E(u.username) + '</b></div>' +
-      '<div class="kv"><span>' + E(t('genderLabel')) + '</span><b>' + (u.gender === 'e' ? '♂ ' + E(t('boy')) : '♀ ' + E(t('girl'))) + '</b></div>' +
+      '<div class="kv"><span>' + E(t('genderLabel')) + '</span><b>' + (u.gender === 'e' ? E(t('boy')) : E(t('girl'))) + '</b></div>' +
       '<div class="kv"><span>' + E(t('memberSince')) + '</span><b>' + E(new Date(u.createdAt).toLocaleDateString()) + '</b></div>' +
       '<div class="row end"><button class="btn danger" id="logoutBtn">' + E(t('logout')) + '</button></div></section></div>';
 

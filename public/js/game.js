@@ -3,6 +3,9 @@
   const F = window.F;
   const MAPS = window.FLOREX_MAPS;
   const E = F.esc;
+  const ICO = {};
+  function icoImg(name) { if (!ICO[name]) { const im = new Image(); im.src = '/img/icons/' + name + '.svg?v=1'; ICO[name] = im; } return ICO[name]; }
+  function drawIco(name, x, y, size) { const im = icoImg(name); if (im.complete && im.naturalWidth) ctx.drawImage(im, x - size / 2, y - size / 2, size, size); }
   let canvas, ctx, dpr = 1;
   let running = false, rafId = 0, lastTs = 0;
   let meId = null;
@@ -47,7 +50,7 @@
     const el = gameEl();
     if (!el) return;
     const hint = document.getElementById('rotateHint');
-    if (hint) hint.textContent = '📱 ' + t('rotateHint');
+    if (hint) hint.textContent = t('rotateHint');
     meId = F.me.id;
     keys = { up: false, down: false, left: false, right: false };
     if (F.resetJoy) F.resetJoy();
@@ -132,16 +135,10 @@
     // halı / dekor noktaları
     fl.rooms.forEach(r => {
       if (r.key === 'hall') return;
-      ctx.font = '34px serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.globalAlpha = 0.85;
-      ctx.fillText(r.icon, r.x + r.w / 2, r.y + r.h / 2 + 34);
-      ctx.globalAlpha = 1;
     });
     // oda isimleri
     fl.rooms.forEach(r => {
-      const label = r.icon + ' ' + lname(r.name);
+      const label = lname(r.name);
       ctx.font = 'bold 21px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -256,8 +253,8 @@
     // rol işareti
     const role = (isMe && F.role && view.state === 'playing') ? F.role : (view.results && view.results[p.id] ? view.results[p.id].role : null);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (dead) { ctx.font = '20px serif'; ctx.fillText('👻', 0, -45); }
-    else if (role) { ctx.font = '19px serif'; ctx.fillText(F.roleEmoji(role), 0, -44); }
+    if (dead) drawIco('ghost', 0, -45, 22);
+    else if (role) drawIco(F.roleEmoji(role), 0, -44, 20);
     if (isMe && role && role !== 'innocent' && !dead) {
       const pulse = 0.5 + 0.5 * Math.sin(nowTs / 250);
       ctx.strokeStyle = role === 'killer' ? 'rgba(255,60,90,' + (0.4 + pulse * 0.5) + ')' : 'rgba(80,220,255,' + (0.4 + pulse * 0.5) + ')';
@@ -307,8 +304,7 @@
       const pulse = 0.6 + 0.4 * Math.sin(ts / 200);
       ctx.fillStyle = 'rgba(255,220,90,' + (0.22 * pulse) + ')';
       ctx.beginPath(); ctx.arc(0, 0, 22 + pulse * 6, 0, 7); ctx.fill();
-      ctx.font = '26px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('🔫', 0, 0);
+      drawIco('gun', 0, 0, 30);
       ctx.restore();
     });
 
@@ -332,17 +328,17 @@
     const timer = document.getElementById('hudTimer');
     if (!timer) return;
     const tl = Math.max(0, view.timeLeft || 0);
-    timer.textContent = '⏱ ' + Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0');
+    timer.innerHTML = F.icon('clock') + ' ' + Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0');
     const alive = view.players.filter(p => p.a).length;
-    document.getElementById('hudAlive').textContent = '💗 ' + t('alive', { n: alive });
+    document.getElementById('hudAlive').innerHTML = F.icon('heart') + ' ' + t('alive', { n: alive });
     const mePos = view.pos[meId];
     const fl = mePos ? mePos.f : 0;
-    document.getElementById('hudFloor').textContent = '🏰 ' + t('floor', { n: fl + 1 }) + ' • ' + lname(MAPS.floors[fl].name);
+    document.getElementById('hudFloor').innerHTML = F.icon('house') + ' ' + t('floor', { n: fl + 1 }) + ' • ' + lname(MAPS.floors[fl].name);
 
     const roleEl = document.getElementById('hudRole');
     const r = F.role || 'innocent';
     roleEl.className = 'hud-role r-' + r;
-    roleEl.innerHTML = '<span class="role-ic">' + F.roleEmoji(r) + '</span><b>' + E(F.roleLabel(r)) + '</b>';
+    roleEl.innerHTML = '<span class="role-ic">' + F.icon(F.roleEmoji(r)) + '</span><b>' + E(F.roleLabel(r)) + '</b>';
 
     const btn = document.getElementById('hudAction');
     const meP = view.players.find(p => p.id === meId);
@@ -352,14 +348,14 @@
       else {
         btn.classList.remove('hidden');
         btn.className = 'action-btn r-' + r + (localCd > 0 ? ' cd' : '');
-        btn.textContent = localCd > 0 ? '⏳ ' + localCd.toFixed(1) : (r === 'killer' ? '🔪 ' + t('actionKill') : '🔫 ' + t('actionShoot'));
+        btn.innerHTML = localCd > 0 ? F.icon('hourglass') + ' ' + localCd.toFixed(1) : (r === 'killer' ? F.icon('knife') + ' ' + t('actionKill') : F.icon('gun') + ' ' + t('actionShoot'));
       }
     }
     const deadEl = document.getElementById('hudDead');
     if (deadEl) {
       const show = view.state === 'playing' && meP && !meP.a;
       deadEl.classList.toggle('hidden', !show);
-      deadEl.innerHTML = '👻 ' + E(t('youDied'));
+      deadEl.innerHTML = F.icon('ghost') + ' ' + E(t('youDied'));
     }
     const hint = document.querySelector('.hud-hint');
     if (hint) hint.textContent = F.isTouch ? t('controlsTouch') : t('controlsKb');
@@ -382,11 +378,11 @@
       const info = (room && room.players.find(p => p.id === id)) || { name: '?', frame: 'frame_default' };
       return '<div class="result-row ' + (r.won ? 'won' : 'lost') + '">' + F.avatar(info, 34) +
         '<span class="rr-name">' + E(info.name) + '</span>' +
-        '<span class="rr-role">' + F.roleEmoji(r.role) + ' ' + E(F.roleLabel(r.role)) + '</span>' +
-        '<span class="rr-won">' + (r.won ? '🏆' : '💀') + '</span></div>';
+        '<span class="rr-role">' + F.icon(F.roleEmoji(r.role)) + ' ' + E(F.roleLabel(r.role)) + '</span>' +
+        '<span class="rr-won">' + F.icon(r.won ? 'leaderboard' : 'skull') + '</span></div>';
     }).join('');
     el.innerHTML = '<div class="result-card ' + winner + '">' +
-      '<div class="result-banner">' + (winner === 'killers' ? '🔪 ' + E(t('killerWin')) : '😇 ' + E(t('innocentWin'))) + '</div>' +
+      '<div class="result-banner">' + (winner === 'killers' ? F.icon('knife') + ' ' + E(t('killerWin')) : F.icon('innocent') + ' ' + E(t('innocentWin'))) + '</div>' +
       '<p class="center muted">' + E(reasonText) + '</p>' +
       (meRes ? '<div class="result-reward ' + (meRes.won ? 'won' : 'lost') + '">' + E(meRes.won ? t('youWon', { xp: 80, d: 40 }) : t('youLost', { xp: 30, d: 15 })) + '</div>' : '') +
       '<div class="result-list">' + rows + '</div>' +

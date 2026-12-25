@@ -6,12 +6,8 @@
   const NAV = [
     ['lobby', 'lobby', 'nav_lobby'], ['profile', 'profile', 'nav_profile'], ['friends', 'friends', 'nav_friends'],
     ['messages', 'messages', 'nav_messages'], ['leaderboard', 'leaderboard', 'nav_leaderboard'], ['wardrobe', 'wardrobe', 'nav_wardrobe'],
-    ['shop', 'shop', 'nav_shop'], ['quests', 'quests', 'nav_quests'], ['settings', '⚙️', 'nav_settings']
+    ['shop', 'shop', 'nav_shop'], ['quests', 'quests', 'nav_quests'], ['settings', 'settings', 'nav_settings']
   ];
-  F.icon = (name, cls) => {
-    if (!/^[a-z0-9-]+$/.test(name)) return name;
-    return '<img class="ic' + (cls ? ' ' + cls : '') + '" src="/img/icons/' + name + '.svg?v=1" alt="">';
-  };
   F.view = 'lobby';
   F.catalog = null;
 
@@ -57,8 +53,8 @@
       '<div class="xp-wrap"><div class="xp-top"><span>' + E(me.name) + '</span><span>' + F.fmt(xp) + ' / ' + F.fmt(xpNext) + ' XP</span></div>' +
       '<div class="xp-bar"><i style="width:' + xpPct + '%"></i></div></div></div>' +
       '<div class="tb-right">' +
-      '<span class="chip coin" title="' + E(t('diamonds')) + '">💎 <b>' + F.fmt(me.diamonds) + '</b></span>' +
-      '<span class="chip star" title="' + E(t('level')) + '">⭐ <b>' + F.fmt(me.level) + '</b></span>' +
+      '<span class="chip coin" title="' + E(t('diamonds')) + '">' + F.icon('diamond') + ' <b>' + F.fmt(me.diamonds) + '</b></span>' +
+      '<span class="chip star" title="' + E(t('level')) + '">' + F.icon('fame') + ' <b>' + F.fmt(me.level) + '</b></span>' +
       '<button class="tb-profile" id="tbProfile">' + F.avatar({ name: me.name, avatar: me.avatar, frame: me.equipped.frame, gender: me.gender }, 38) + '<span class="tb-name">' + E(me.name) + '</span></button>' +
       '</div>';
     tb.querySelector('#brandBtn').addEventListener('click', () => F.showView('lobby'));
@@ -117,8 +113,8 @@
 
   /* ---------- bildirimler ---------- */
   function shareMsg(m) {
-    if (m.type === 'msg') return '💬 ' + m.name + ': ' + m.text;
-    if (m.type === 'groupmsg') return '👥 ' + m.group + ' • ' + m.name + ': ' + m.text;
+    if (m.type === 'msg') return m.name + ': ' + m.text;
+    if (m.type === 'groupmsg') return m.group + ' • ' + m.name + ': ' + m.text;
     return '';
   }
 
@@ -136,7 +132,7 @@
         break;
       case 'msg': {
         if (F.view === 'messages' && F.activeConv === n.convId) break;
-        F.toast(n.group ? ('👥 ' + n.name + ' • ' + n.from.name + ': ' + n.text) : ('💬 ' + n.from.name + ': ' + n.text), 'info');
+        F.toast(n.group ? (n.name + ' • ' + n.from.name + ': ' + n.text) : (n.from.name + ': ' + n.text), 'info');
         F.unread = (F.unread || 0) + 1;
         F.updateBadges();
         if (F.view === 'messages' && !F.activeConv) F.views.messages();
@@ -146,7 +142,7 @@
         F.toast(t('n_added_group', { name: fromName, group: n.name }), 'info');
         break;
       case 'gift':
-        F.toast(t('n_gift', { name: fromName, gift: (n.gift.icon || '🎁') + ' ' + lname(n.gift.name) }), 'ok');
+        F.toast(t('n_gift', { name: fromName, gift: lname(n.gift.name) }), 'ok');
         F.giftAnim(n.from, n.gift, F.miniMe());
         break;
       case 'like': F.toast(t('n_like', { name: fromName }), 'info'); break;
@@ -154,17 +150,17 @@
       case 'comment': F.toast(t('n_comment', { name: fromName, text: n.text }), 'info'); break;
       case 'invite': showInvite(n); break;
       case 'proposal': F.showProposal(n); break;
-      case 'married_yes': F.toast('💍 ' + t('n_married_yes', { name: fromName }), 'ok'); F.refreshMe(); break;
+      case 'married_yes': F.toast(t('n_married_yes', { name: fromName }), 'ok'); F.refreshMe(); break;
       case 'married_no': F.toast(t('n_married_no', { name: fromName }), 'info'); F.refreshMe(); break;
       case 'divorced': F.toast(t('n_divorced', { name: fromName }), 'info'); F.refreshMe(); break;
-      case 'levelup': F.toast('🎉 ' + t('n_levelup', { level: n.level, diamonds: n.diamonds }), 'ok'); break;
+      case 'levelup': F.toast(t('n_levelup', { level: n.level, diamonds: n.diamonds }), 'ok'); break;
       default: break;
     }
   }
 
   function showInvite(n) {
     const m = F.modal(
-      '<h3>🏠 ' + E(t('inviteTitle')) + '</h3>' +
+      '<h3>' + F.icon('house') + ' ' + E(t('inviteTitle')) + '</h3>' +
       '<div class="row center gap">' + F.avatar(n.from, 56) + '<p>' + E(t('inviteText', { name: n.from.name, code: n.code })) + '</p></div>' +
       '<div class="row end gap"><button class="btn ghost" data-close>' + E(t('close')) + '</button><button class="btn primary" data-join>' + E(t('joinNow')) + '</button></div>'
     );
@@ -223,12 +219,12 @@
       (tab === 'register'
         ? '<label class="field"><span>' + E(t('displayName')) + '</span><input id="auName" maxlength="24"></label>' +
           '<div class="field"><span>' + E(t('gender')) + '</span><div class="seg">' +
-          '<button type="button" class="active" data-gender="k">♀ ' + E(t('girl')) + '</button><button type="button" data-gender="e">♂ ' + E(t('boy')) + '</button></div>' +
+          '<button type="button" class="active" data-gender="k">' + E(t('girl')) + '</button><button type="button" data-gender="e">' + E(t('boy')) + '</button></div>' +
           '<p class="muted small">' + E(t('genderNote')) + '</p></div>'
         : '') +
       '<button class="btn primary big full" type="submit">' + E(t(tab)) + '</button>' +
       '</form>' +
-      '<div class="auth-lang"><button class="' + (lang === 'tr' ? 'active' : '') + '" data-alang="tr">🇹🇷 Türkçe</button><button class="' + (lang === 'en' ? 'active' : '') + '" data-alang="en">🇬🇧 English</button></div>' +
+      '<div class="auth-lang"><button class="' + (lang === 'tr' ? 'active' : '') + '" data-alang="tr">Türkçe</button><button class="' + (lang === 'en' ? 'active' : '') + '" data-alang="en">English</button></div>' +
       '</div></div>';
     let gender = 'k';
     scr.querySelectorAll('[data-authtab]').forEach(b => b.addEventListener('click', () => { F.authTab = b.dataset.authtab; window.showAuth(); }));

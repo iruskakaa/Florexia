@@ -23,10 +23,12 @@
   F.fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
   F.days = (n) => n + ' ' + t('daysUnit');
   F.err = (code) => t('err_' + (code || 'BAD'));
-  F.icon = (id) => {
-    if (!id) return '';
-    if (id.startsWith('gift_')) return (window.GIFT_ICONS && GIFT_ICONS[id]) || '🎁';
-    return '';
+  F.icon = (name, cls) => {
+    if (!name) return '';
+    const map = { gift_rose: 'rose', gift_teddy: 'teddy', gift_choco: 'choco', gift_cake: 'cake', gift_fireworks: 'fireworks', gift_crown: 'crown', gift_dragon: 'dragon' };
+    const n = map[name] || name;
+    if (!/^[a-z0-9-]+$/.test(n)) return '';
+    return '<img class="ic' + (cls ? ' ' + cls : '') + '" src="/img/icons/' + n + '.svg?v=1" alt="">';
   };
 
   F.api = async (path, method, body) => {
@@ -221,8 +223,8 @@
     el.innerHTML =
       '<div class="ga-card">' +
       F.avatar(from, 54, 'ga-av') +
-      '<div class="ga-mid"><div class="ga-gift">' + F.esc(gift.icon || '🎁') + '</div>' +
-      '<div class="ga-text"><b>' + F.esc(from.name || '') + '</b> → <b>' + F.esc(to ? to.name : '') + '</b><br><span>' + F.esc(lname(gift.name)) + ' +' + (gift.fame || 0) + ' ⭐</span></div></div>' +
+      '<div class="ga-mid"><div class="ga-gift">' + F.icon(gift.icon || 'gift') + '</div>' +
+      '<div class="ga-text"><b>' + F.esc(from.name || '') + '</b> → <b>' + F.esc(to ? to.name : '') + '</b><br><span>' + F.esc(lname(gift.name)) + ' +' + (gift.fame || 0) + ' ' + F.icon('fame') + '</span></div></div>' +
       '</div>';
     layer.appendChild(el);
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 3600);
@@ -234,5 +236,5 @@
     if (role === 'rescuer') return t('roleRescuerShort');
     return t('roleInnocentShort');
   };
-  F.roleEmoji = (role) => role === 'killer' ? '🔪' : role === 'sheriff' ? '🔫' : role === 'rescuer' ? '🛡️' : '😇';
+  F.roleEmoji = (role) => role === 'killer' ? 'knife' : role === 'sheriff' ? 'gun' : role === 'rescuer' ? 'shield' : 'innocent';
 })();
