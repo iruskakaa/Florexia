@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Ayna topu">
+  <defs>
+    <clipPath id="dc"><circle cx="100" cy="100" r="92"/></clipPath>
+    <radialGradient id="dg" cx="36%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset=".34" stop-color="#d9d5ce" stop-opacity=".3"/>
+      <stop offset=".7" stop-color="#3a3734" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#080709" stop-opacity=".94"/>
+    </radialGradient>
+    <pattern id="df" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="#55524e"/>
+      <rect x="0.8" y="0.8" width="8.4" height="8.4" fill="#f6f3ec"/>
+      <rect x="10.6" y="0.8" width="8.4" height="8.4" fill="#8d8a85"/>
+      <rect x="20.4" y="0.8" width="8.4" height="8.4" fill="#171618"/>
+      <rect x="30.2" y="0.8" width="8.4" height="8.4" fill="#e4e1da"/>
+      <rect x="0.8" y="10.6" width="8.4" height="8.4" fill="#1d1b1e"/>
+      <rect x="10.6" y="10.6" width="8.4" height="8.4" fill="#f0ede6"/>
+      <rect x="20.4" y="10.6" width="8.4" height="8.4" fill="#b9b5ae"/>
+      <rect x="30.2" y="10.6" width="8.4" height="8.4" fill="#3f3c3a"/>
+      <rect x="0.8" y="20.4" width="8.4" height="8.4" fill="#c9c5be"/>
+      <rect x="10.6" y="20.4" width="8.4" height="8.4" fill="#262425"/>
+      <rect x="20.4" y="20.4" width="8.4" height="8.4" fill="#f8f5ef"/>
+      <rect x="30.2" y="20.4" width="8.4" height="8.4" fill="#6f6c68"/>
+      <rect x="0.8" y="30.2" width="8.4" height="8.4" fill="#5c5956"/>
+      <rect x="10.6" y="30.2" width="8.4" height="8.4" fill="#d6d2cb"/>
+      <rect x="20.4" y="30.2" width="8.4" height="8.4" fill="#2e2c2c"/>
+      <rect x="30.2" y="30.2" width="8.4" height="8.4" fill="#ffffff"/>
+    </pattern>
+    <pattern id="df2" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(11 100 100)">
+      <rect width="20" height="20" fill="none"/>
+      <rect x="1" y="1" width="8" height="8" fill="#0d0b0e" opacity=".28"/>
+      <rect x="11" y="11" width="8" height="8" fill="#ffffff" opacity=".38"/>
+    </pattern>
+  </defs>
+  <circle cx="100" cy="100" r="96" fill="#f4efe6" opacity=".5"/>
+  <g clip-path="url(#dc)">
+    <rect width="200" height="200" fill="url(#df)"/>
+    <rect width="200" height="200" fill="url(#df2)"/>
+    <rect width="200" height="200" fill="url(#dg)"/>
+    <g fill="none" stroke="#0d0b0e" stroke-width="1.6" opacity=".5">
+      <ellipse cx="100" cy="100" rx="26" ry="92"/>
+      <ellipse cx="100" cy="100" rx="55" ry="92"/>
+      <ellipse cx="100" cy="100" rx="78" ry="92"/>
+      <ellipse cx="100" cy="100" rx="91" ry="92"/>
+      <ellipse cx="100" cy="30" rx="62" ry="14"/>
+      <ellipse cx="100" cy="58" rx="85" ry="13"/>
+      <ellipse cx="100" cy="88" rx="93" ry="11"/>
+      <ellipse cx="100" cy="118" rx="90" ry="11"/>
+      <ellipse cx="100" cy="146" rx="78" ry="13"/>
+      <ellipse cx="100" cy="170" rx="58" ry="14"/>
+    </g>
+    <path d="M100 8 A 92 92 0 0 1 100 192" fill="none" stroke="#ffffff" stroke-width="10" opacity=".14"/>
+    <ellipse cx="70" cy="60" rx="32" ry="16" fill="#ffffff" opacity=".5" transform="rotate(-32 70 60)"/>
+  </g>
+  <circle cx="100" cy="100" r="92" fill="none" stroke="#0d0b0e" stroke-width="3.4"/>
+  <circle cx="100" cy="100" r="96" fill="none" stroke="#0d0b0e" stroke-width="1" opacity=".45"/>
+  <rect x="94" y="-3" width="12" height="10" rx="3" fill="#0d0b0e"/>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 64" preserveAspectRatio="none" role="img" aria-label="Siyah dantel">
+  <defs>
+    <pattern id="lm" width="84" height="64" patternUnits="userSpaceOnUse">
+      <!-- ince tül ağı -->
+      <g stroke="#0d0b0e" stroke-width=".55" opacity=".36" fill="none">
+        <path d="M14 0 V64 M22 0 V64 M30 0 V64 M38 0 V64 M46 0 V64 M54 0 V64 M62 0 V64 M70 0 V64 M78 0 V64"/>
+        <path d="M8 8 H80 M8 16 H80 M8 24 H80 M8 32 H80 M8 40 H80 M8 48 H80 M8 56 H80"/>
+      </g>
+      <!-- gül motifi -->
+      <g transform="translate(44 32)">
+        <circle r="17" fill="none" stroke="#0d0b0e" stroke-width="1.2" stroke-dasharray="2 3"/>
+        <g fill="none" stroke="#0d0b0e" stroke-width="1.5">
+          <ellipse cx="0" cy="-10" rx="3.2" ry="7.5"/>
+          <ellipse cx="0" cy="-10" rx="3.2" ry="7.5" transform="rotate(45)"/>
+          <ellipse cx="0" cy="-10" rx="3.2" ry="7.5" transform="rotate(90)"/>
+          <ellipse cx="0" cy="-10" rx="3.2" ry="7.5" transform="rotate(135)"/>
+          <ellipse cx="0" cy="-10" rx="3.2" ry="7.5" transform="rotate(180)"/>
+          <ellipse cx="0" cy="-10" rx="3.2" ry="7.5" transform="rotate(225)"/>
+          <ellipse cx="0" cy="-10" rx="3.2" ry="7.5" transform="rotate(270)"/>
+          <ellipse cx="0" cy="-10" rx="3.2" ry="7.5" transform="rotate(315)"/>
+        </g>
+        <circle r="5" fill="#0d0b0e"/>
+        <circle r="2" fill="#f4efe6"/>
+      </g>
+      <!-- yapraklar ve boncuklar -->
+      <g fill="#0d0b0e">
+        <ellipse cx="22" cy="6" rx="5.5" ry="1.7" transform="rotate(-35 22 6)"/>
+        <ellipse cx="66" cy="6" rx="5.5" ry="1.7" transform="rotate(35 66 6)"/>
+        <ellipse cx="22" cy="58" rx="5.5" ry="1.7" transform="rotate(35 22 58)"/>
+        <ellipse cx="66" cy="58" rx="5.5" ry="1.7" transform="rotate(-35 66 58)"/>
+        <circle cx="44" cy="0" r="2.4"/>
+        <circle cx="44" cy="64" r="2.4"/>
+        <circle cx="12" cy="32" r="1.6"/>
+      </g>
+      <!-- tırtıklı kenar -->
+      <path d="M70 0 C 84 5 84 11 70 16 C 84 21 84 27 70 32 C 84 37 84 43 70 48 C 84 53 84 59 70 64" fill="none" stroke="#0d0b0e" stroke-width="2.2"/>
+      <path d="M68 0 C 78 5 78 11 68 16 C 78 21 78 27 68 32 C 78 37 78 43 68 48 C 78 53 78 59 68 64" fill="none" stroke="#0d0b0e" stroke-width=".8" stroke-dasharray="2 3"/>
+      <g fill="#0d0b0e">
+        <circle cx="78" cy="8" r="1.5"/><circle cx="78" cy="24" r="1.5"/><circle cx="78" cy="40" r="1.5"/><circle cx="78" cy="56" r="1.5"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect x="8" y="0" width="76" height="64" fill="url(#lm)"/>
+  <rect x="0" y="0" width="8" height="64" fill="#0d0b0e"/>
+  <rect x="8" y="0" width="1.6" height="64" fill="#0d0b0e" opacity=".6"/>
+</svg>

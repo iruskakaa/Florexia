@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" role="img" aria-label="Oturan siyah kedi">
+  <g fill="#0d0b0e">
+    <path d="M128 104 C 152 106 176 130 186 170 C 196 208 192 244 174 266 C 162 282 146 288 126 288 C 92 288 66 270 62 236 C 58 196 76 150 104 122 Z"/>
+    <circle cx="102" cy="86" r="44"/>
+    <path d="M62 62 L56 12 L100 46 Z"/>
+    <path d="M104 46 L142 10 L146 64 Z"/>
+    <path d="M168 272 C 204 274 222 248 212 222 C 204 202 176 202 170 222 C 166 236 182 242 190 230" fill="none" stroke="#0d0b0e" stroke-width="16" stroke-linecap="round"/>
+  </g>
+  <g fill="#f4efe6">
+    <ellipse cx="88" cy="84" rx="8" ry="10"/>
+    <ellipse cx="120" cy="84" rx="8" ry="10"/>
+  </g>
+  <g fill="#0d0b0e">
+    <ellipse cx="86" cy="84" rx="2.4" ry="8"/>
+    <ellipse cx="118" cy="84" rx="2.4" ry="8"/>
+  </g>
+  <g stroke="#f4efe6" stroke-width="1.6" stroke-linecap="round" fill="none">
+    <path d="M74 94 L46 86"/>
+    <path d="M74 99 L46 100"/>
+    <path d="M75 104 L50 114"/>
+  </g>
+  <path d="M82 94 l7 -3 l-2 6 z" fill="#f4efe6"/>
+</svg>
