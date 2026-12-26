@@ -111,7 +111,9 @@
     } else {
       bgHtml = '<div class="profile-bg profile-bg-default"></div>';
     }
-    let h = bgHtml + '<div class="profile-fx"></div><div class="profile">';
+    let topBar = '';
+    if (F._profileFromRoom) topBar = '<div class="row" style="margin-bottom:8px;"><button class="btn primary small" data-act="back-to-room">Odaya dön</button></div>';
+    let h = topBar + bgHtml + '<div class="profile-fx"></div><div class="profile">';
 
     /* Banner + başlık */
     h += '<div class="p-banner ' + (u.banner ? 'has-img' : '') + '">' + (u.banner ? '<img src="' + E(u.banner) + '" alt="">' : '<div class="p-banner-art"></div>') + '</div>';
@@ -296,6 +298,7 @@
       const el = e.target.closest('[data-act]');
       if (!el) return;
       const act = el.dataset.act;
+      if (act === 'back-to-room') { if (F.leaveProfileToRoom) F.leaveProfileToRoom(); return; }
       const id = el.dataset.id || el.dataset.post;
       try {
         if (act === 'view') { F.openUserProfile(id); return; }
