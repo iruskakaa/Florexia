@@ -198,6 +198,21 @@
       });
       h += '</div></section>';
     }
+    const bwins = d.badgeWinners || [];
+    if (bwins.length) {
+      const bmap = {};
+      ((F.catalog && F.catalog.badges) || []).forEach(b => { bmap[b.id] = b; });
+      h += '<section class="paper-bdays paper-winners"><h2 class="paper-bday-title">' + F.icon('crown') + ' ' + E(t('newspaperBadges')) + '</h2><div class="paper-bday-list">';
+      bwins.forEach(w => {
+        (w.winners || []).forEach(x => {
+          const bd = bmap[x.badgeId];
+          const bname = bd ? lname(bd.name) : x.badgeId;
+          h += '<div class="paper-bday" data-paper-user="' + E(x.id) + '">' + F.avatar(x, 42) +
+            '<div class="pcard-main"><b>' + E(bname) + '</b><span class="muted small">' + E(x.name) + ' • ' + E(t('votesCount', { n: x.votes })) + ' • ' + E(F.fmtDate(w.periodEnd)) + '</span></div></div>';
+        });
+      });
+      h += '</div></section>';
+    }
     if (!posts.length) {
       h += '<div class="paper-empty">' + E(t('newspaperEmpty')) + '</div>';
     } else {

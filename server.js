@@ -40,15 +40,16 @@ function eligibleForIt(u) {
   const ageDays = D.dayCount(u.createdAt, Date.now());
   return (u.friends || []).length >= 200 && bestFriendBadgeCountServer(u, Date.now()) >= 10 && ageDays >= 100;
 }
-function closeBadgeVotePeriod(type, p) {
+function closeBadgeVotePeriod(type, p, nowTs) {
   if (!p || !p.votes) return;
+  const closedAt = nowTs || now();
   const tally = {};
   for (const targetId of Object.values(p.votes)) {
     tally[targetId] = (tally[targetId] || 0) + 1;
   }
-  const badgeId = type === 'drama' ? null : null; // gender-specific handled below
   const maleBadge = type === 'drama' ? 'drama_king' : 'it_boy';
   const femaleBadge = type === 'drama' ? 'drama_queen' : 'it_girl';
+  const winners = [];
   for (const gender of ['e', 'k']) {
     let bestId = null, bestVotes = 0;
     for (const [targetId, count] of Object.entries(tally)) {
@@ -64,8 +65,20 @@ function closeBadgeVotePeriod(type, p) {
         const bid = gender === 'e' ? maleBadge : femaleBadge;
         if (!u.badges.includes(bid)) u.badges.push(bid);
         D.refreshBadges(u);
+        winners.push({ ...baseUser(u), gender, votes: bestVotes, badgeId: bid });
       }
     }
+  }
+  if (winners.length) {
+    if (!Array.isArray(D.db.badgeWinners)) D.db.badgeWinners = [];
+    D.db.badgeWinners.push({
+      type,
+      periodStart: p.periodStart || 0,
+      periodEnd: p.periodEnd || closedAt,
+      closedAt,
+      winners
+    });
+    if (D.db.badgeWinners.length > 12) D.db.badgeWinners = D.db.badgeWinners.slice(-12);
   }
   D.save();
 }
@@ -73,7 +86,7 @@ function ensureBadgeVotePeriod(type) {
   const nowTs = now();
   let p = D.db.badgeVotes && D.db.badgeVotes[type];
   if (!p || nowTs >= p.periodEnd) {
-    if (p) closeBadgeVotePeriod(type, p);
+    if (p) closeBadgeVotePeriod(type, p, nowTs);
     const len = type === 'drama' ? 60 * DAY : 120 * DAY;
     p = { periodStart: nowTs, periodEnd: nowTs + len, votes: {} };
     if (!D.db.badgeVotes) D.db.badgeVotes = { drama: null, it: null };
@@ -588,6 +601,7 @@ api.post('/badges/vote', auth, (req, res) => {
   if (type === 'it' && !eligibleForIt(t)) return res.status(400).json({ error: 'NOT_ELIGIBLE' });
   const p = ensureBadgeVotePeriod(type);
   if (!p.votes) p.votes = {};
+  if (p.votes[u.id]) return res.status(400).json({ error: 'ALREADY_VOTED' });
   p.votes[u.id] = t.id;
   D.save();
   res.json({ ok: true });
@@ -997,7 +1011,14 @@ api.get('/newspaper', auth, (req, res) => {
     birthdays.push({ ...baseUser(u), birthday: u.birthday, daysUntil: days });
   }
   birthdays.sort((a, b) => a.daysUntil - b.daysUntil || String(a.name).localeCompare(String(b.name)));
-  res.json({ weekKey: d.weekKey, weekStart: start, weekEnd: end, week: D.db.weekKey, posts: posts.slice(0, 12), topUsers, birthdays });
+  // Kapanan son rozet oylaması dönemlerinin kazananları (Drama Queen/King, IT Girl/Boy)
+  const latestWinners = {};
+  for (const w of (Array.isArray(D.db.badgeWinners) ? D.db.badgeWinners : [])) {
+    if (!w || !w.type) continue;
+    if (!latestWinners[w.type] || (w.periodEnd || 0) > (latestWinners[w.type].periodEnd || 0)) latestWinners[w.type] = w;
+  }
+  const badgeWinners = Object.values(latestWinners).sort((a, b) => (b.periodEnd || 0) - (a.periodEnd || 0));
+  res.json({ weekKey: d.weekKey, weekStart: start, weekEnd: end, week: D.db.weekKey, posts: posts.slice(0, 12), topUsers, birthdays, badgeWinners });
 });
 
 api.patch('/settings', auth, (req, res) => {

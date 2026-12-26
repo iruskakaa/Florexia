@@ -824,5 +824,8 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
 .paper-bday .muted { color: #6b5334; }
 .paper-bday-when { margin-left: auto; font-weight: 800; color: #553f26; font-size: 12px; text-align: right; }
 .paper-bday-when.today { color: #b3143d; }
+.p-bday-line { font-size: 13px; color: #f7c9d6; margin-top: 3px; display: flex; align-items: center; gap: 5px; }
+.p-bday-line .ic { width: 15px; height: 15px; }
+.paper-winners { margin-top: -6px; }
 .bday-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .bday-row select { flex: 1 1 100px; min-width: 0; }

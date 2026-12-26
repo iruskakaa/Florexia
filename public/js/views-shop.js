@@ -16,7 +16,12 @@
     if (a.length <= F.BIG_AVATAR || (F.thumbFor === a && F.thumb)) return;
     F.makeAvatarThumb(a, (url) => {
       if (!document.body.contains(root)) return;
-      root.querySelectorAll('.shop-item .si-visual .av-core img').forEach(im => { im.src = url; });
+      root.querySelectorAll('.shop-item .si-visual .av-core').forEach(c => {
+        let im = c.querySelector('img');
+        if (!im) { c.innerHTML = ''; im = document.createElement('img'); c.appendChild(im); }
+        im.alt = '';
+        im.src = url;
+      });
     });
   }
   /* Şapka önizlemesi: küçük karakter başı, şapka kafaya oturmuş halde */
