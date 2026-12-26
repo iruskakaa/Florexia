@@ -887,7 +887,7 @@
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
     if (room && !room.playing) {
-      const rk = Math.min(1, dt * 10);
+      const rk = Math.min(1, dt * 14);
       (room.players || []).forEach(p => {
         const cur = pos[p.id];
         if (!cur || p.id === meId) return;
@@ -904,14 +904,14 @@
         const hasInput = !!(dx || dy);
         if (hasInput) {
           const l = Math.hypot(dx, dy) || 1;
-          const nx = my.x + (dx / l) * 210 * dt, ny = my.y + (dy / l) * 210 * dt;
+          const nx = my.x + (dx / l) * 230 * dt, ny = my.y + (dy / l) * 230 * dt;
           if (!hitsWall(nx, my.y, 13)) my.x = nx;
           if (!hitsWall(my.x, ny, 13)) my.y = ny;
         }
         const err = Math.hypot(my.tx - my.x, my.ty - my.y);
         if (err > 100) { my.x = my.tx; my.y = my.ty; }
         else if (!hasInput && err > 2) {
-          const fk = Math.min(1, dt * 8);
+          const fk = Math.min(1, dt * 12);
           my.x += (my.tx - my.x) * fk;
           my.y += (my.ty - my.y) * fk;
         }
@@ -996,7 +996,7 @@
     gJoy = joy;
     if (!joy || joy._gBound) return;
     joy._gBound = true;
-    const DEAD = 0.12;
+    const DEAD = 0.06;
     let maxR = () => joy.getBoundingClientRect().width * 0.34;
     const getCenter = () => { const r = joy.getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height/2 }; };
     const applyJoy = (cx, cy) => {

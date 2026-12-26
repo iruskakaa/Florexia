@@ -1499,7 +1499,7 @@ function broadcastLobby(room) {
   if (room) io.to('room:' + room.code).emit('lobby', lobbyView(room));
 }
 function stepLobby(room) {
-  const dt = 0.05, R = 13, sp = 210 * dt;
+  const dt = 0.05, R = 13, sp = 230 * dt;
   if (!room.lobby) return;
   for (const [id, p] of Object.entries(room.lobby)) {
     const inp = room.inputs[id];

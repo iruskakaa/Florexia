@@ -58,15 +58,19 @@
   }
 
   /* ---------- Kulüp listesi ---------- */
+  F.clubSearch = F.clubSearch || '';
   F.views.clubs = async () => {
     const root = $('#view');
     if (F.clubId) return renderClub(root, F.clubId);
     root.innerHTML = '<div class="loading">' + E(t('loading')) + '</div>';
     const r = await F.api('/clubs');
     if (!r.ok) { root.innerHTML = '<div class="empty">' + E(F.err(r.error)) + '</div>'; return; }
-    const clubs = r.data.clubs || [];
+    const allClubs = r.data.clubs || [];
+    const q = String(F.clubSearch || '').trim().toLowerCase();
+    const clubs = q ? allClubs.filter(c => String(c.name || '').toLowerCase().includes(q) || String(c.bio || '').toLowerCase().includes(q)) : allClubs;
     let h = '<div class="page"><div class="row between wrap gap"><h2>' + F.icon('clubs', 'h-ic') + '<span>' + E(t('clubsTitle')) + '</span></h2>' +
-      '<button class="btn primary small" data-clubact="create">' + F.icon('plus') + ' ' + E(t('clubCreate')) + '</button></div>';
+      '<button class="btn primary small" data-clubact="create">' + F.icon('plus') + ' ' + E(t('clubCreate')) + '</button></div>' +
+      '<div class="row gap" style="margin:8px 0"><input id="clubSearchInput" type="search" placeholder="' + E(t('searchClubs') || 'Kulüp ara...') + '" value="' + E(F.clubSearch || '') + '" style="flex:1;min-width:160px"><button class="btn ghost small" data-clubact="clear-search">' + E(t('clear') || 'Temizle') + '</button></div>';
     if (!clubs.length) h += '<div class="card"><p class="muted center">' + E(t('noClubs')) + '</p></div>';
     h += '<div class="club-grid">' + clubs.map(c =>
       '<div class="club-card" data-clubact="open" data-id="' + E(c.id) + '">' +
@@ -75,10 +79,25 @@
       (c.role ? '<span class="badge ' + (c.role === 'owner' ? 'lv' : c.role === 'admin' ? 'ring' : 'on') + '">' + E(roleName(c.role)) + '</span>' : '') +
       '</div>' + (c.bio ? '<p class="muted small club-bio">' + E(c.bio) + '</p>' : '') + '</div>').join('') + '</div></div>';
     root.innerHTML = h;
+    const inp = root.querySelector('#clubSearchInput');
+    if (inp) {
+      const filterDom = () => {
+        const q = String(inp.value || '').trim().toLowerCase();
+        root.querySelectorAll('.club-card').forEach(card => {
+          const name = (card.textContent || '').toLowerCase();
+          card.style.display = (!q || name.includes(q)) ? '' : 'none';
+        });
+      };
+      inp.addEventListener('input', () => { F.clubSearch = inp.value; filterDom(); });
+      inp.addEventListener('change', () => { F.clubSearch = inp.value; F.views.clubs(); });
+      inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { F.clubSearch = inp.value; F.views.clubs(); } });
+      filterDom();
+    }
     F.viewClick(root, (e) => {
       const el = e.target.closest('[data-clubact]'); if (!el) return;
       if (el.dataset.clubact === 'create') openClubForm(null);
       else if (el.dataset.clubact === 'open') F.openClub(el.dataset.id);
+      else if (el.dataset.clubact === 'clear-search') { F.clubSearch = ''; F.views.clubs(); }
     });
   };
 
