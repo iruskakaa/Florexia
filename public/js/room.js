@@ -298,6 +298,7 @@
         const el = scr();
         if (el) el.classList.add('hidden');
         document.body.classList.remove('in-room');
+        if (F.hideGarden) F.hideGarden();
         F._profileFromRoom = true;
         F.openUserProfile(p.id);
         return;
@@ -341,6 +342,7 @@
   F.leaveProfileToRoom = () => {
     F._profileFromRoom = false;
     F.profileUserId = null;
+    if (F.hideGarden) F.hideGarden();
     F.view = 'lobby';
     if (F.renderChrome) F.renderChrome();
     const view = document.getElementById('view');
