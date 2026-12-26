@@ -280,7 +280,7 @@
     if (isMe) {
       h += '<div class="composer"><textarea id="postCaption" rows="2" placeholder="' + E(t('postPlaceholder')) + '"></textarea>' +
         '<div id="postPreview" class="post-preview">' + (F.postMedia ? '<img src="' + E(F.postMedia) + '">' : '') + '</div>' +
-        '<div class="row gap wrap"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + ' (' + E(t('gifSupported')) + ')<input type="file" accept="image/*" id="postFile"></label>' +
+        '<div class="row gap wrap"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + ' (GIF ' + E(t('gifSupported')) + ')<input type="file" accept="image/*" id="postFile"></label>' +
         '<button class="btn ghost small" data-act="post-url">' + F.icon('link') + ' ' + E(t('orUrl')) + '</button>' +
         '<button class="btn primary small" data-act="post-share">' + E(t('sharePost')) + '</button></div></div>';
     }
@@ -534,11 +534,11 @@
       '<h3>' + F.icon('edit') + ' ' + E(t('editProfile')) + '</h3>' +
       '<label class="field"><span>' + E(t('displayNameLabel')) + '</span><input id="epName" maxlength="24" value="' + E(u.name) + '"></label>' +
       '<label class="field"><span>' + E(t('bio')) + '</span><textarea id="epBio" rows="3" maxlength="300">' + E(u.bio) + '</textarea></label>' +
-      '<div class="field"><span>' + E(t('avatarUrl')) + ' (' + E(t('gifSupported')) + ')</span>' +
+      '<div class="field"><span>' + E(t('avatarUrl')) + ' (GIF ' + E(t('gifSupported')) + ')</span>' +
       '<div class="upload-row"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + '<input type="file" accept="image/*" id="epAvatarFile"></label>' +
       '<input id="epAvatarUrl" placeholder="' + E(t('orUrl')) + '" value="' + E(u.avatar && !u.avatar.startsWith('data:') ? u.avatar : '') + '"></div>' +
       '<div class="upload-preview" id="epAvatarPv">' + F.avatar({ name: u.name, avatar: u.avatar, frame: u.equipped.frame, gender: u.gender }, 64) + '</div></div>' +
-      '<div class="field"><span>' + E(t('banner')) + ' (' + E(t('gifSupported')) + ')</span>' +
+      '<div class="field"><span>' + E(t('banner')) + ' (GIF ' + E(t('gifSupported')) + ')</span>' +
       '<div class="upload-row"><label class="btn ghost small file-btn">' + F.icon('image') + ' ' + E(t('upload')) + '<input type="file" accept="image/*" id="epBannerFile"></label>' +
       '<input id="epBannerUrl" placeholder="' + E(t('orUrl')) + '" value="' + E(u.banner && !u.banner.startsWith('data:') ? u.banner : '') + '"></div>' +
       '<div class="upload-preview banner-pv" id="epBannerPv">' + (u.banner ? '<img src="' + E(u.banner) + '">' : '') + '</div></div>' +
