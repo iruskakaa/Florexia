@@ -83,7 +83,7 @@
     opts = opts || {};
     if (!F.me) return;
     if (typeof F.views[name] !== 'function') name = 'lobby';
-    if (name !== 'profile') F.profileUserId = null;
+    if (name !== 'profile') { F.profileUserId = null; F.profilePreview = false; }
     if (name !== 'clubs') F.clubId = null;
     if (name !== 'messages' || !opts.keepConv) {
       if (name !== 'messages') { F.activeConv = null; F.chatRedraw = null; F.activeConvData = null; }
@@ -167,6 +167,9 @@
       case 'divorced': F.toast(t('n_divorced', { name: fromName }), 'info'); F.refreshMe(); break;
       case 'levelup': F.toast(t('n_levelup', { level: n.level, diamonds: n.diamonds }), 'ok'); break;
       case 'levelreward': showLevelReward(n); break;
+      case 'gbnote': F.toast(t('n_gbnote', { name: fromName, text: n.text }), 'info'); break;
+      case 'gblike': F.toast(t('n_gblike', { name: fromName }), 'info'); break;
+      case 'gbreply': F.toast(t('n_gbreply', { name: fromName, text: n.text }), 'info'); break;
       default: break;
     }
   }
@@ -306,6 +309,15 @@
     F.showView('lobby');
     F.toast(t('welcomeUser', { name: user.name }), 'ok');
   }
+
+  /* ---------- @etiketleme: tıklanınca etiketlenen kişinin profiline git ---------- */
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-mention]');
+    if (!a) return;
+    e.preventDefault();
+    if (a.closest('#modalRoot')) F.closeModal();
+    F.resolveMention(a.dataset.mention);
+  });
 
   /* ---------- açılış ekranı ---------- */
   let splashTimer = 0;

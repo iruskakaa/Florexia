@@ -233,6 +233,23 @@ function slotsOf(u) { return 1 + (u.extraMarriageSlot ? 1 : 0); }
 function miniUser(u) {
   return { id: u.id, name: u.name, username: u.username, avatar: u.avatar, frame: u.equipped.frame, gender: u.gender, level: u.level, online: onlineSet.has(u.id), showOnline: !!(u.settings && u.settings.showOnline), lastSeen: u.lastSeen };
 }
+function gbUserMini(u) {
+  if (!u) return null;
+  return { id: u.id, name: u.name || u.username || '?', username: u.username || '', avatar: u.avatar || '', frame: (u.equipped && u.equipped.frame) || 'frame_default', gender: u.gender || 'k' };
+}
+function guestbookView(t, viewerId) {
+  const list = Array.isArray(t.guestbook) ? t.guestbook : [];
+  return list.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).map(e => ({
+    id: e.id, from: gbUserMini(getUser(e.from)), text: e.text, ts: e.ts,
+    likes: (e.likes || []).length, likedByMe: (e.likes || []).includes(viewerId),
+    replies: (e.replies || []).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(r => ({ id: r.id, from: gbUserMini(getUser(r.from)), text: r.text, ts: r.ts }))
+  }));
+}
+function confessionView(c, uid) {
+  const likes = Array.isArray(c.likes) ? c.likes : [];
+  const replies = Array.isArray(c.replies) ? c.replies : [];
+  return { id: c.id, text: c.text, ts: c.ts, likes: likes.length, likedByMe: likes.includes(uid), replies: replies.slice(-50).map(r => ({ id: r.id, text: r.text, ts: r.ts })) };
+}
 
 /* ============================ REST API ============================ */
 const api = express.Router();
@@ -282,6 +299,7 @@ api.patch('/profile', auth, (req, res) => {
   if (b.bio !== undefined) u.bio = cleanText(b.bio, 300);
   if (b.avatar !== undefined) u.avatar = cleanMedia(b.avatar);
   if (b.banner !== undefined) u.banner = cleanMedia(b.banner);
+  if (b.guestbookColor !== undefined && /^#[0-9a-fA-F]{6}$/.test(String(b.guestbookColor || ''))) u.guestbookColor = String(b.guestbookColor);
   if (b.music !== undefined) u.music = D.MUSIC_TRACKS.some(t => t.id === b.music) ? b.music : '';
   if (b.profileBg !== undefined) {
     const v = b.profileBg;
@@ -316,6 +334,12 @@ api.post('/username', auth, (req, res) => {
   res.json({ ok: true, user: pub(u), free });
 });
 
+api.get('/user/by-username/:username', auth, (req, res) => {
+  const t = D.findUserByUsername(String(req.params.username || '').trim().toLowerCase());
+  if (!t || t.banned) return res.status(404).json({ error: 'NOT_FOUND' });
+  res.json({ id: t.id, username: t.username });
+});
+
 api.get('/user/:id', auth, (req, res) => {
   const u = req.user, t = getUser(req.params.id);
   if (t) {
@@ -339,7 +363,68 @@ api.get('/user/:id', auth, (req, res) => {
     bestFriend: u.bestFriends.some(b => b.userId === t.id)
   };
   const clubs = Object.values(D.db.clubs).filter(c => c.members.some(m => m.userId === t.id)).map(c => clubBrief(c, u.id));
-  res.json({ user: pub(t), relation, clubs });
+  res.json({ user: pub(t), relation, clubs, guestbook: guestbookView(t, u.id) });
+});
+
+/* ----- Ziyaretçi defteri (herkese açık profil notları) ----- */
+api.post('/guestbook/:userId', auth, (req, res) => {
+  const u = req.user, t = getUser(req.params.userId);
+  if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (blockedEither(u, t)) return res.status(400).json({ error: 'BLOCKED' });
+  const text = cleanText(req.body.text, 200);
+  if (!text) return res.status(400).json({ error: 'EMPTY' });
+  if (/(.)\1{9,}/.test(text)) return res.status(400).json({ error: 'CONF_SPAM' });
+  if (!Array.isArray(t.guestbook)) t.guestbook = [];
+  const nowTs = now();
+  const mine = t.guestbook.filter(e => e && e.from === u.id);
+  const last = mine.reduce((m, e) => Math.max(m, e.ts || 0), 0);
+  if (last && nowTs - last < 10 * 1000) return res.status(400).json({ error: 'GB_FAST' });
+  if (mine.filter(e => nowTs - (e.ts || 0) < 3600 * 1000).length >= 20) return res.status(400).json({ error: 'GB_LIMIT' });
+  const norm = text.toLocaleLowerCase('tr');
+  if (mine.some(e => nowTs - (e.ts || 0) < 24 * 3600 * 1000 && String(e.text).toLocaleLowerCase('tr') === norm)) return res.status(400).json({ error: 'GB_DUP' });
+  const e = { id: crypto.randomBytes(6).toString('hex'), from: u.id, text, ts: nowTs, likes: [], replies: [] };
+  t.guestbook.unshift(e);
+  if (t.guestbook.length > 200) t.guestbook.length = 200;
+  if (t.id !== u.id) notify(t.id, { type: 'gbnote', from: miniUser(u), text });
+  D.save();
+  res.json({ ok: true, guestbook: guestbookView(t, u.id) });
+});
+api.post('/guestbook/:id/like', auth, (req, res) => {
+  const u = req.user, t = getUser(req.body.ownerId);
+  if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  const e = (t.guestbook || []).find(x => x && x.id === req.params.id);
+  if (!e) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (blockedEither(u, t)) return res.status(400).json({ error: 'BLOCKED' });
+  if (!Array.isArray(e.likes)) e.likes = [];
+  const i = e.likes.indexOf(u.id);
+  if (i >= 0) e.likes.splice(i, 1);
+  else {
+    e.likes.push(u.id);
+    if (e.from && e.from !== u.id) notify(e.from, { type: 'gblike', from: miniUser(u) });
+  }
+  D.save();
+  res.json({ ok: true, liked: i < 0, guestbook: guestbookView(t, u.id) });
+});
+api.post('/guestbook/:id/reply', auth, (req, res) => {
+  const u = req.user, t = getUser(req.body.ownerId);
+  if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  const e = (t.guestbook || []).find(x => x && x.id === req.params.id);
+  if (!e) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (blockedEither(u, t)) return res.status(400).json({ error: 'BLOCKED' });
+  const text = cleanText(req.body.text, 200);
+  if (!text) return res.status(400).json({ error: 'EMPTY' });
+  if (/(.)\1{9,}/.test(text)) return res.status(400).json({ error: 'CONF_SPAM' });
+  if (!Array.isArray(e.replies)) e.replies = [];
+  if (e.replies.length >= 100) return res.status(400).json({ error: 'GB_LIMIT' });
+  const nowTs = now();
+  let lastReply = 0;
+  for (const x of (t.guestbook || [])) for (const r of ((x && x.replies) || [])) if (r && r.from === u.id) lastReply = Math.max(lastReply, r.ts || 0);
+  if (lastReply && nowTs - lastReply < 5 * 1000) return res.status(400).json({ error: 'GB_FAST' });
+  const r = { id: crypto.randomBytes(5).toString('hex'), from: u.id, text, ts: nowTs };
+  e.replies.push(r);
+  if (e.from && e.from !== u.id) notify(e.from, { type: 'gbreply', from: miniUser(u), text });
+  D.save();
+  res.json({ ok: true, guestbook: guestbookView(t, u.id) });
 });
 
 api.post('/like/:id', auth, (req, res) => {
@@ -1199,8 +1284,45 @@ api.post('/users/batch', auth, (req, res) => {
 
 /* ----- Anonim itiraflar ----- */
 api.get('/confessions', auth, (req, res) => {
-  const list = (D.db.confessions || []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 100).map(c => ({ id: c.id, text: c.text, ts: c.ts }));
+  const uid = req.user.id;
+  const list = (D.db.confessions || []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 100).map(c => confessionView(c, uid));
   res.json({ confessions: list });
+});
+api.post('/confessions/:id/like', auth, (req, res) => {
+  const u = req.user;
+  const c = (D.db.confessions || []).find(x => x && x.id === req.params.id);
+  if (!c) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (!Array.isArray(c.likes)) c.likes = [];
+  const i = c.likes.indexOf(u.id);
+  if (i >= 0) c.likes.splice(i, 1); else c.likes.push(u.id);
+  D.save();
+  res.json({ ok: true, liked: i < 0, likes: c.likes.length, confession: confessionView(c, u.id) });
+});
+api.post('/confessions/:id/reply', auth, (req, res) => {
+  const u = req.user;
+  const all = D.db.confessions || [];
+  const c = all.find(x => x && x.id === req.params.id);
+  if (!c) return res.status(404).json({ error: 'NOT_FOUND' });
+  const text = cleanText(req.body.text, 200).replace(/\s+/g, ' ');
+  if (text.length < 2) return res.status(400).json({ error: 'CONF_SHORT' });
+  if (/https?:\/\/|www\.|t\.me\//i.test(text)) return res.status(400).json({ error: 'CONF_LINK' });
+  if (/(.)\1{9,}/.test(text)) return res.status(400).json({ error: 'CONF_SPAM' });
+  if (!Array.isArray(c.replies)) c.replies = [];
+  const nowTs = now();
+  let lastReply = 0, hourCount = 0;
+  for (const x of all) for (const r of ((x && x.replies) || [])) {
+    if (!r || r.by !== u.id) continue;
+    lastReply = Math.max(lastReply, r.ts || 0);
+    if (nowTs - (r.ts || 0) < 3600 * 1000) hourCount++;
+  }
+  if (lastReply && nowTs - lastReply < 10 * 1000) return res.status(400).json({ error: 'CONF_RATE' });
+  if (hourCount >= 30) return res.status(400).json({ error: 'CONF_LIMIT' });
+  const norm = text.toLocaleLowerCase('tr');
+  if (c.replies.some(r => r && r.by === u.id && nowTs - (r.ts || 0) < 24 * 3600 * 1000 && String(r.text).toLocaleLowerCase('tr') === norm)) return res.status(400).json({ error: 'CONF_DUP' });
+  c.replies.push({ id: crypto.randomBytes(5).toString('hex'), by: u.id, text, ts: nowTs });
+  if (c.replies.length > 100) c.replies.splice(0, c.replies.length - 100);
+  D.save();
+  res.json({ ok: true, confession: confessionView(c, u.id) });
 });
 api.post('/confessions', auth, (req, res) => {
   const u = req.user;
@@ -1218,7 +1340,7 @@ api.post('/confessions', auth, (req, res) => {
   if (ip && all.filter(c => c && c.ip === ip && nowTs - (c.ts || 0) < 3600 * 1000).length >= 10) return res.status(400).json({ error: 'CONF_LIMIT' });
   const norm = text.toLocaleLowerCase('tr');
   if (all.some(c => c && nowTs - (c.ts || 0) < 24 * 3600 * 1000 && String(c.text).toLocaleLowerCase('tr') === norm)) return res.status(400).json({ error: 'CONF_DUP' });
-  const c = { id: crypto.randomBytes(6).toString('hex'), text, ts: nowTs, by: u.id, ip };
+  const c = { id: crypto.randomBytes(6).toString('hex'), text, ts: nowTs, by: u.id, ip, likes: [], replies: [] };
   all.push(c);
   if (all.length > 2000) all.splice(0, all.length - 2000);
   D.save();

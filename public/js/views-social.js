@@ -30,6 +30,7 @@
   F.ringName = (id) => { const it = F.item(id); return it ? lname(it.name) : ''; };
   F.ringStars = (id) => { const it = F.item(id); return it && it.tier ? F.icon('ring') + F.icon('fame', 'sm').repeat(it.tier) : F.icon('ring'); };
   F.openUserProfile = (id) => {
+    F.profilePreview = false;
     F.profileUserId = (F.me && id === F.me.id) ? null : id;
     F.showView('profile');
   };
@@ -73,6 +74,7 @@
     const [r, storyRes] = await Promise.all([F.api('/user/' + targetId), F.api('/stories')]);
     if (!r.ok) { root.innerHTML = '<div class="empty">' + E(F.err(r.error)) + '</div>'; return; }
     const u = r.data.user, rel = r.data.relation;
+    F.profileGuestbook = Array.isArray(r.data.guestbook) ? r.data.guestbook : [];
     const uClubs = r.data.clubs || [];
     const storyGroups = (storyRes.ok && storyRes.data && storyRes.data.stories) || [];
     const storyGroup = storyGroups.find(g => g.userId === targetId) || null;
@@ -86,11 +88,13 @@
     renderProfile(root, u, rel, map, uClubs, storyGroup);
   };
 
-  function actionButtons(u, rel, storyGroup) {
+  function actionButtons(u, rel, storyGroup, preview) {
     const watchBtn = storyGroup ? '<button class="btn primary small" data-act="watch-story">' + F.icon('play') + ' ' + E(t(rel.isMe ? 'watchMyStory' : 'watchStory')) + '</button>' : '';
+    if (preview) return '<button class="btn ghost small" data-act="preview-exit">' + F.icon('eye') + ' ' + E(t('previewExit')) + '</button>';
     if (rel.isMe) {
       return watchBtn +
         '<button class="btn primary small" data-act="edit">' + F.icon('edit') + ' ' + E(t('editProfile')) + '</button>' +
+        '<button class="btn ghost small" data-act="preview-profile">' + F.icon('eye') + ' ' + E(t('previewProfile')) + '</button>' +
         '<button class="btn ghost small" data-act="change-username">@ ' + E(t('changeUsername')) + '</button>' +
         '<button class="btn ghost small" data-act="new-post">' + F.icon('camera') + ' ' + E(t('newPost')) + '</button>';
     }
@@ -117,7 +121,9 @@
   }
 
   function renderProfile(root, u, rel, map, uClubs, storyGroup) {
-    const isMe = rel.isMe;
+    const isMeReal = rel.isMe;
+    const preview = isMeReal && !!F.profilePreview;
+    const isMe = isMeReal && !preview;
     uClubs = uClubs || [];
     const now = Date.now();
     const ms = u.marriageSlots || 1;
@@ -137,6 +143,8 @@
     const inRoom = F._profileFromRoom || F.currentRoom || (roomScreen && roomScreen.dataset && roomScreen.dataset.code);
     if (inRoom) topBar = '<button class="btn primary" data-act="back-to-room" style="position:fixed;left:max(12px,calc(50% - 228px));top:64px;z-index:9999;border-radius:999px;padding:8px 14px;">➫ Odaya dön</button>';
     let h = topBar + bgHtml + '<div class="profile-fx"></div><div class="profile">';
+    if (preview) h += '<div class="preview-bar">' + F.icon('eye') + ' ' + E(t('previewBanner')) + '</div>';
+    h += '<button class="gb-book-btn" data-act="open-guestbook" title="' + E(t('guestbookButton')) + '">' + F.icon('book') + '<b class="gb-book-count">' + (F.profileGuestbook.length || 0) + '</b></button>';
 
     /* Banner + başlık */
     h += '<div class="p-banner ' + (u.banner ? 'has-img' : '') + '">' + (u.banner ? '<img src="' + E(u.banner) + '" alt="">' : '<div class="p-banner-art"></div>') + '</div>';
@@ -148,8 +156,8 @@
       '<div class="muted small p-since">' + E(t('memberSince')) + ': ' + E(new Date(u.createdAt).toLocaleDateString()) + '</div>' +
       (u.birthday ? '<div class="p-bday-line">' + F.icon('cake') + ' ' + E(t('birthday')) + ': ' + E(u.birthday.day + ' ' + t('month_' + u.birthday.month)) + '</div>' : '') +
       '</div></div>' +
-      '<div class="p-bio">' + (u.bio ? E(u.bio) : '<span class="muted">' + E(t('noBio')) + '</span>') + '</div>' +
-      '<div class="p-actions">' + actionButtons(u, rel, storyGroup) + '</div></div>';
+      '<div class="p-bio">' + (u.bio ? F.linkify(u.bio) : '<span class="muted">' + E(t('noBio')) + '</span>') + '</div>' +
+      '<div class="p-actions">' + actionButtons(u, rel, storyGroup, preview) + '</div></div>';
 
     /* İstatistikler */
     h += '<div class="stats-grid">' +
@@ -183,7 +191,7 @@
     /* Hediyeler: profilde gorunur, hediyeler buradan gonderilir */
     const giftDefs = (F.catalog && F.catalog.gifts) || [];
     const received = (u.gifts || []).slice(0, 12);
-    const canGift = !isMe && !rel.blockedByMe && !rel.blockedMe;
+    const canGift = !isMeReal && !rel.blockedByMe && !rel.blockedMe;
     h += '<section class="card" id="gifts"><h3>' + F.icon('gift') + ' ' + E(t('latestGifts')) + ' <span class="muted small">' + (u.gifts || []).length + '</span></h3>';
     if (received.length) {
       h += '<div class="gift-list">' + received.map(g => {
@@ -301,7 +309,7 @@
     (u.posts || []).forEach(p => {
       const likes = Array.isArray(p.likes) ? p.likes : [];
       const liked = likes.includes(F.me.id);
-      const open = F.openComments && F.openComments.has(p.id);
+      const open = preview || (F.openComments && F.openComments.has(p.id));
       const cm = Array.isArray(p.comments) ? p.comments : [];
       const mediaList = Array.isArray(p.medias) && p.medias.length ? p.medias : (p.media ? [p.media] : []);
       const media = mediaList.map(src => {
@@ -312,12 +320,14 @@
         '<header>' + F.avatar(meMini, 36) + '<div class="post-meta"><b>' + E(u.name) + '</b><span class="muted small">' + E(F.timeAgo(p.ts)) + '</span></div>' +
         (isMe ? '<button class="icon-btn" data-act="del-post" data-post="' + E(p.id) + '" title="' + E(t('delete')) + '">' + F.icon('trash') + '</button>' : '') + '</header>' +
         '<div class="post-media' + (mediaList.length > 1 ? ' multi' : '') + '">' + media + '</div>' +
-        (p.caption ? '<p class="post-cap">' + E(p.caption) + '</p>' : '') +
-        '<div class="post-bar"><button class="pill-btn ' + (liked ? 'liked' : '') + '" data-act="like-post" data-post="' + E(p.id) + '">' + (liked ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + likes.length + '</button>' +
-        '<button class="pill-btn" data-act="comment-toggle" data-post="' + E(p.id) + '">' + F.icon('messages') + ' ' + cm.length + '</button></div>' +
+        (p.caption ? '<p class="post-cap">' + F.linkify(p.caption) + '</p>' : '') +
+        (preview
+          ? '<div class="post-bar"><span class="pill-btn ' + (liked ? 'liked' : '') + '">' + (liked ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + likes.length + '</span><span class="pill-btn">' + F.icon('messages') + ' ' + cm.length + '</span></div>'
+          : '<div class="post-bar"><button class="pill-btn ' + (liked ? 'liked' : '') + '" data-act="like-post" data-post="' + E(p.id) + '">' + (liked ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + likes.length + '</button>' +
+            '<button class="pill-btn" data-act="comment-toggle" data-post="' + E(p.id) + '">' + F.icon('messages') + ' ' + cm.length + '</button></div>') +
         '<div class="comments ' + (open ? '' : 'hidden') + '">' +
         '<div class="comment-list">' + commentListHTML(cm) + '</div>' +
-        '<div class="comment-input"><input class="cm-input" data-post="' + E(p.id) + '" maxlength="200" placeholder="' + E(t('commentPlaceholder')) + '"><button class="btn small primary" data-act="comment-send" data-post="' + E(p.id) + '">' + E(t('send')) + '</button></div>' +
+        (preview ? '' : '<div class="comment-input"><input class="cm-input" data-post="' + E(p.id) + '" maxlength="200" placeholder="' + E(t('commentPlaceholder')) + '"><button class="btn small primary" data-act="comment-send" data-post="' + E(p.id) + '">' + E(t('send')) + '</button></div>') +
         '</div></article>';
     });
     h += '</section></div>';
@@ -327,7 +337,7 @@
   }
 
   function commentHTML(c) {
-    return '<div class="comment">' + F.avatar({ name: c.name, avatar: c.avatar }, 24) + '<div><b>' + E(c.name) + '</b> <span class="muted small">' + E(F.timeAgo(c.ts)) + '</span><div>' + E(c.text) + '</div></div></div>';
+    return '<div class="comment">' + F.avatar({ name: c.name, avatar: c.avatar }, 24) + '<div><b>' + E(c.name) + '</b> <span class="muted small">' + E(F.timeAgo(c.ts)) + '</span><div>' + F.linkify(c.text) + '</div></div></div>';
   }
   function commentListHTML(comments) {
     if (!comments || !comments.length) return '<p class="muted small comment-empty">' + E(t('noComments')) + '</p>';
@@ -365,6 +375,9 @@
       const id = el.dataset.id || el.dataset.post;
       try {
         if (act === 'view') { F.openUserProfile(id); return; }
+        if (act === 'preview-profile') { F.profilePreview = true; F.views.profile(); return; }
+        if (act === 'preview-exit') { F.profilePreview = false; F.views.profile(); return; }
+        if (act === 'open-guestbook') { F.openGuestbook(u, rel); return; }
         if (act === 'watch-story') { if (storyGroup && F.openStoryViewer) F.openStoryViewer([storyGroup], 0, 0); return; }
         if (act === 'open-club') { if (F.openClub) F.openClub(id); return; }
         if (act === 'edit') { openEditProfile(root, u); return; }
@@ -561,6 +574,138 @@
       } catch (err) { F.toastErr(typeof err === 'string' ? err : 'BAD'); }
     });
   }
+
+  /* ---------- Ziyaretçi defteri (profildeki kitap simgesi) ---------- */
+  const GB_COLORS = ['#c9ccd6', '#ff8fb3', '#f5c542', '#9b7bff', '#5ecbff', '#7be08f', '#ff9d5c', '#e23a63'];
+  function gbOrnament() {
+    const half = '<path d="M118 62 C110 44 92 36 72 36 C54 36 38 42 22 38 C12 36 4 30 2 22"/>' +
+      '<path d="M84 36 C74 24 58 18 42 20 C30 21 22 26 16 30"/>' +
+      '<path d="M60 36 C50 46 38 50 26 48 C20 47 16 44 14 40"/>' +
+      '<path d="M100 50 C92 54 82 56 74 54 C68 52 66 48 70 46"/>' +
+      '<path d="M108 46 C100 42 94 44 92 50 C90 56 96 58 98 54"/>' +
+      '<circle cx="14" cy="16" r="5"/><circle cx="26" cy="8" r="3"/><circle cx="44" cy="12" r="2.2"/>';
+    return '<svg class="gb-orn __CLS__" viewBox="0 0 240 70" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' +
+      '<g>' + half + '</g><g transform="translate(240 0) scale(-1 1)">' + half + '</g>' +
+      '<path d="M120 66 C115 48 118 30 120 12 C122 30 125 48 120 66 Z" fill="currentColor" stroke="none"/>' +
+      '</svg>';
+  }
+  F.openGuestbook = (u, rel) => {
+    rel = rel || {};
+    const isOwner = !!rel.isMe && !F.profilePreview;
+    const canWrite = !F.profilePreview && !rel.blockedByMe && !rel.blockedMe;
+    let list = Array.isArray(F.profileGuestbook) ? F.profileGuestbook.slice() : [];
+    let color = /^#[0-9a-fA-F]{6}$/.test(u.guestbookColor || '') ? u.guestbookColor : '#c9ccd6';
+
+    const noteHTML = (e) => {
+      const f = e.from || { name: '?', frame: 'frame_default' };
+      const uname = f.username ? '@' + f.username : '';
+      const replies = (e.replies || []).map(r => {
+        const rf = r.from || { name: '?', frame: 'frame_default' };
+        return '<div class="gb-reply">' + F.avatar(rf, 26) + '<div class="gb-reply-body"><a href="#" class="mention" data-gb-user="' + E(rf.id || '') + '">' + E(rf.name || rf.username || '?') + '</a>' +
+          (rf.username ? ' <span class="muted small">@' + E(rf.username) + '</span>' : '') + ' <span class="muted small">' + E(F.timeAgo(r.ts)) + '</span>' +
+          '<div class="gb-reply-text">' + F.linkify(r.text) + '</div></div></div>';
+      }).join('');
+      return '<div class="gb-note">' +
+        '<div class="gb-note-head">' + F.avatar(f, 36) + '<div class="gb-note-meta"><a href="#" class="mention" data-gb-user="' + E(f.id || '') + '">' + E(f.name || f.username || '?') + '</a><span class="muted small">' + (uname ? E(uname) + ' • ' : '') + E(F.fmtDate(e.ts, true)) + '</span></div></div>' +
+        '<p class="gb-note-text">' + F.linkify(e.text) + '</p>' +
+        '<div class="gb-note-bar"><button type="button" class="pill-btn ' + (e.likedByMe ? 'liked' : '') + '" data-gb-like="' + E(e.id) + '">' + (e.likedByMe ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + (e.likes || 0) + '</button>' +
+        (canWrite ? '<button type="button" class="pill-btn" data-gb-replytoggle="' + E(e.id) + '">' + F.icon('messages') + ' ' + E(t('guestbookReply')) + '</button>' : '') + '</div>' +
+        (replies ? '<div class="gb-replies">' + replies + '</div>' : '') +
+        (canWrite ? '<div class="gb-reply-box hidden" data-gb-replybox="' + E(e.id) + '"><input class="gb-reply-input" maxlength="200" placeholder="' + E(t('guestbookReplyPlaceholder')) + '"><button type="button" class="btn tiny primary" data-gb-replysend="' + E(e.id) + '">' + E(t('send')) + '</button></div>' : '') +
+        '</div>';
+    };
+    const bodyHTML = () => {
+      let h = '';
+      if (canWrite) h += '<div class="gb-form"><textarea id="gbText" rows="2" maxlength="200" placeholder="' + E(t('guestbookPlaceholder', { name: u.name })) + '"></textarea><button type="button" class="btn primary small" data-gb-send>' + F.icon('book') + ' ' + E(t('guestbookSend')) + '</button></div>';
+      if (!list.length) h += '<p class="muted center gb-empty">' + E(t('guestbookEmpty')) + '</p>';
+      h += list.map(noteHTML).join('');
+      return h;
+    };
+
+    const m = F.modal(
+      '<div class="gb-wrap" id="gbWrap" style="--gbc:' + color + '">' +
+      '<div class="gb-frame" aria-hidden="true"></div>' +
+      gbOrnament().replace('__CLS__', 'gb-orn-top') + gbOrnament().replace('__CLS__', 'gb-orn-bottom') +
+      '<div class="gb-inner">' +
+      '<div class="gb-head"><h3>' + F.icon('book') + ' <span>' + E(t('guestbookTitle')) + '</span> <span class="muted small" id="gbCount">' + list.length + '</span></h3>' +
+      '<button type="button" class="icon-btn gb-close" data-gb-close title="' + E(t('close')) + '">' + F.icon('cross') + '</button></div>' +
+      (isOwner ? '<div class="gb-colors"><span class="muted small">' + E(t('guestbookColor')) + '</span>' +
+        GB_COLORS.map(c => '<button type="button" class="gb-color ' + (c.toLowerCase() === color.toLowerCase() ? 'active' : '') + '" data-gb-color="' + c + '" style="background:' + c + '"></button>').join('') +
+        '<input type="color" class="gb-color-input" id="gbColorInput" value="' + color + '" title="' + E(t('guestbookColor')) + '"></div>' : '') +
+      '<div id="gbBody">' + bodyHTML() + '</div>' +
+      '</div></div>', { cls: 'gb-modal' }
+    );
+
+    const updateList = (gb) => {
+      if (Array.isArray(gb)) { list = gb; F.profileGuestbook = gb; }
+      const b = m.querySelector('#gbBody'); if (b) b.innerHTML = bodyHTML();
+      const cnt = m.querySelector('#gbCount'); if (cnt) cnt.textContent = list.length;
+      const bc = document.querySelector('.gb-book-count'); if (bc) bc.textContent = list.length;
+    };
+    const saveColor = async (c) => {
+      if (!/^#[0-9a-fA-F]{6}$/.test(c || '')) return;
+      const r = await F.api('/profile', 'PATCH', { guestbookColor: c });
+      if (!r.ok) return F.toastErr(r.error);
+      color = c; u.guestbookColor = c;
+      const w = m.querySelector('#gbWrap'); if (w) w.style.setProperty('--gbc', c);
+      m.querySelectorAll('[data-gb-color]').forEach(x => x.classList.toggle('active', x.dataset.gbColor.toLowerCase() === c.toLowerCase()));
+      const ci = m.querySelector('#gbColorInput'); if (ci) ci.value = c;
+      if (r.data && r.data.user) F.setMe(r.data.user);
+      F.toast(t('saved'), 'ok');
+    };
+
+    m.addEventListener('click', async (ev) => {
+      try {
+        if (ev.target.closest('[data-gb-close]')) return F.closeModal();
+        const col = ev.target.closest('[data-gb-color]');
+        if (col) return saveColor(col.dataset.gbColor);
+        const gu = ev.target.closest('[data-gb-user]');
+        if (gu) { if (!gu.dataset.gbUser) return; F.closeModal(); F.openUserProfile(gu.dataset.gbUser); return; }
+        const lk = ev.target.closest('[data-gb-like]');
+        if (lk) {
+          const r = await F.api('/guestbook/' + lk.dataset.gbLike + '/like', 'POST', { ownerId: u.id });
+          if (!r.ok) return F.toastErr(r.error);
+          return updateList(r.data.guestbook);
+        }
+        const rt = ev.target.closest('[data-gb-replytoggle]');
+        if (rt) {
+          const box = m.querySelector('[data-gb-replybox="' + rt.dataset.gbReplytoggle + '"]');
+          if (box) { box.classList.toggle('hidden'); if (!box.classList.contains('hidden')) { const inp = box.querySelector('input'); if (inp) inp.focus(); } }
+          return;
+        }
+        const rs = ev.target.closest('[data-gb-replysend]');
+        if (rs) {
+          if (rs.disabled) return;
+          const box = m.querySelector('[data-gb-replybox="' + rs.dataset.gbReplysend + '"]');
+          const inp = box && box.querySelector('input');
+          const text = inp ? inp.value.trim() : '';
+          if (!text) return;
+          rs.disabled = true;
+          const r = await F.api('/guestbook/' + rs.dataset.gbReplysend + '/reply', 'POST', { ownerId: u.id, text });
+          rs.disabled = false;
+          if (!r.ok) return F.toastErr(r.error);
+          F.toast(t('guestbookReplySent'), 'ok');
+          return updateList(r.data.guestbook);
+        }
+        const send = ev.target.closest('[data-gb-send]');
+        if (send) {
+          if (send.disabled) return;
+          const ta = m.querySelector('#gbText');
+          const text = ta ? ta.value.trim() : '';
+          if (!text) return;
+          send.disabled = true;
+          const r = await F.api('/guestbook/' + u.id, 'POST', { text });
+          send.disabled = false;
+          if (!r.ok) return F.toastErr(r.error);
+          F.toast(t('guestbookNoteSent'), 'ok');
+          return updateList(r.data.guestbook);
+        }
+      } catch (err) { F.toastErr(typeof err === 'string' ? err : 'BAD'); }
+    });
+    m.addEventListener('change', (ev) => {
+      if (ev.target && ev.target.id === 'gbColorInput') saveColor(ev.target.value);
+    });
+  };
 
   function openEditProfile(root, u) {
     const tracks = (F.catalog && F.catalog.tracks) || [];

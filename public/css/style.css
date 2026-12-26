@@ -925,3 +925,60 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
 .conf-form textarea:focus { outline: none; border-color: var(--pink2); }
 .conf-card { padding: 14px 16px; }
 .conf-text { margin: 10px 0 0; white-space: pre-wrap; word-break: break-word; line-height: 1.5; font-size: 15px; }
+
+/* ---------- etiketleme, ziyaretçi defteri, profil önizleme, itiraf yanıtları ---------- */
+.mention { color: #ffb1c4; font-weight: 700; text-decoration: none; }
+.mention:hover { text-decoration: underline; }
+.preview-bar { position: relative; z-index: 4; margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: rgba(245,197,66,0.14); border: 1px dashed #f5c542; color: #ffe3a1; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.preview-bar .ic { width: 18px; height: 18px; }
+.gb-book-btn { position: absolute; right: 8px; top: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 12px; border: 2px solid #5a1a2e; background: linear-gradient(180deg, #2a0c16, #14060b); box-shadow: 0 3px 0 rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12); color: #fff; cursor: pointer; }
+.gb-book-btn:hover { filter: brightness(1.12); }
+.gb-book-btn .ic { width: 22px; height: 22px; }
+.gb-book-count { min-width: 18px; padding: 0 5px; height: 18px; line-height: 18px; border-radius: 9px; background: #d81b4a; font-size: 11px; font-weight: 800; color: #fff; text-align: center; }
+.modal.gb-modal { max-width: 600px; width: 100%; padding: 0; background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.gb-wrap { position: relative; padding: 30px 22px; background: linear-gradient(165deg, rgba(20,8,12,.97), rgba(8,4,6,.985)); border-radius: 10px; color: #fff; }
+.gb-frame { position: absolute; inset: 0; pointer-events: none; color: var(--gbc, #c9ccd6); border: 2px dashed var(--gbc, #c9ccd6); border-radius: 10px; filter: drop-shadow(0 0 6px rgba(255,255,255,.16)); }
+.gb-frame::before { content: ''; position: absolute; inset: 7px; border: 1px dashed var(--gbc, #c9ccd6); border-radius: 6px; opacity: .85; }
+.gb-orn { position: absolute; left: 50%; width: min(260px, 62%); height: auto; transform: translateX(-50%); color: var(--gbc, #c9ccd6); filter: drop-shadow(0 0 4px rgba(255,255,255,.22)); pointer-events: none; }
+.gb-orn-top { top: -16px; }
+.gb-orn-bottom { bottom: -16px; transform: translateX(-50%) scaleY(-1); }
+.gb-inner { position: relative; z-index: 1; max-height: 74vh; overflow-y: auto; padding: 6px 4px; }
+.gb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding: 0 4px; }
+.gb-head h3 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 18px; }
+.gb-head h3 .ic { width: 20px; height: 20px; }
+.gb-close { flex: none; }
+.gb-colors { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 4px 4px 10px; }
+.gb-color { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); cursor: pointer; padding: 0; }
+.gb-color.active { border-color: #fff; transform: scale(1.15); box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+.gb-color-input { width: 30px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.gb-form { display: flex; flex-direction: column; gap: 6px; margin: 6px 4px 12px; }
+.gb-form textarea { width: 100%; min-height: 62px; resize: vertical; background: rgba(0,0,0,.3); border: 1.5px solid var(--line); border-radius: 10px; color: #fff; padding: 8px 10px; font: inherit; font-size: 14px; }
+.gb-form textarea:focus { outline: none; border-color: var(--pink2); }
+.gb-form .btn { align-self: flex-end; }
+.gb-empty { padding: 14px 0; }
+.gb-note { padding: 10px 12px; margin: 0 4px 8px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); }
+.gb-note-head { display: flex; align-items: center; gap: 8px; }
+.gb-note-meta { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.gb-note-meta a { font-weight: 700; font-size: 14px; color: #fff; text-decoration: none; }
+.gb-note-meta a:hover { text-decoration: underline; }
+.gb-note-text { margin: 6px 0; white-space: pre-wrap; word-break: break-word; line-height: 1.45; font-size: 14.5px; }
+.gb-note-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+.gb-replies { margin-top: 8px; padding-left: 10px; border-left: 2px dashed rgba(255,255,255,.14); display: flex; flex-direction: column; gap: 6px; }
+.gb-reply { display: flex; gap: 6px; align-items: flex-start; font-size: 13.5px; }
+.gb-reply-body { min-width: 0; }
+.gb-reply-body a { font-size: 13px; color: #fff; text-decoration: none; font-weight: 700; }
+.gb-reply-body a:hover { text-decoration: underline; }
+.gb-reply-text { white-space: pre-wrap; word-break: break-word; }
+.gb-reply-box { display: flex; gap: 6px; margin-top: 8px; }
+.gb-reply-box.hidden { display: none; }
+.gb-reply-input { flex: 1; min-width: 0; padding: 7px 9px; }
+@media (max-width: 520px) { .gb-wrap { padding: 24px 14px; } .gb-book-btn { right: 4px; top: 8px; } }
+
+.conf-actions { display: flex; gap: 6px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+.conf-replies-wrap:empty { display: none; }
+.conf-replies { margin-top: 8px; padding-left: 10px; border-left: 2px dashed rgba(255,255,255,.14); display: flex; flex-direction: column; gap: 6px; }
+.conf-reply-head { display: flex; gap: 6px; align-items: center; margin-bottom: 2px; }
+.conf-reply-text { white-space: pre-wrap; word-break: break-word; font-size: 13.5px; line-height: 1.4; }
+.conf-reply-box { display: flex; gap: 6px; margin-top: 8px; }
+.conf-reply-box.hidden { display: none; }
+.conf-reply-input { flex: 1; min-width: 0; padding: 8px 10px; }

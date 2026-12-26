@@ -14,6 +14,8 @@
   F.wardrobeCat = 'colors';
   F.lbTab = 'innocent';
   F.profileUserId = null;
+  F.profilePreview = false;
+  F.profileGuestbook = [];
   F.activeConv = null;
   F.authTab = 'login';
 
@@ -76,6 +78,21 @@
     const n = map[name] || name;
     if (!/^[a-z0-9-]+$/.test(n)) return '';
     return '<img class="ic' + (cls ? ' ' + cls : '') + '" src="/img/icons/' + n + '.svg?v=1" alt="">';
+  };
+  /* @kullanici etiketlerini tıklanabilir bağlantıya çevirir (metin önce kaçırılır). */
+  F.linkify = (s) => F.esc(s).replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,16})(?![a-zA-Z0-9_])/g, (m, pre, un) => pre + '<a href="#" class="mention" data-mention="' + un.toLowerCase() + '">@' + un + '</a>');
+  F._mentionCache = {};
+  F.resolveMention = async (username) => {
+    const un = String(username || '').toLowerCase();
+    if (!/^[a-z0-9_]{3,16}$/.test(un)) return;
+    let id = F._mentionCache[un];
+    if (id === undefined) {
+      const r = await F.api('/user/by-username/' + encodeURIComponent(un));
+      if (r.ok && r.data && r.data.id) { id = r.data.id; F._mentionCache[un] = id; }
+      else { F._mentionCache[un] = null; id = null; }
+    }
+    if (id) F.openUserProfile(id);
+    else F.toast(t('userNotFound'), 'info');
   };
 
   F.api = async (path, method, body) => {

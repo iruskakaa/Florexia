@@ -250,7 +250,7 @@
           '<div class="pcard-main"><b>' + E(a.name) + '</b><span class="muted small">@' + E(a.username) + ' • ' + E(F.fmtDate(p.ts, true)) + '</span></div>' +
           '<span class="paper-likes">' + F.icon('heart') + ' ' + F.fmt(p.likes) + '</span></div>' +
           '<div class="paper-media">' + media + '</div>' +
-          (p.caption ? '<p class="paper-cap">' + E(p.caption) + '</p>' : '') + '</article>';
+          (p.caption ? '<p class="paper-cap">' + F.linkify(p.caption) + '</p>' : '') + '</article>';
       });
       h += '</div>';
     }
