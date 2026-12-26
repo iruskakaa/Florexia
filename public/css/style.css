@@ -681,7 +681,7 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
 
 /* ---------- oda bahçesi (gezilebilir lobi) ---------- */
 #roomScreen { overflow: hidden; }
-.garden-wrap { position: absolute; inset: 0; overflow: hidden; background: #12261c; }
+.garden-wrap { position: absolute; inset: 0; overflow: hidden; background: #81c784; }
 #gardenCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .rg-hud { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; }
 .rg-hud > * { pointer-events: none; }
