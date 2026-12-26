@@ -84,11 +84,14 @@ function closeBadgeVotePeriod(type, p, nowTs) {
 }
 function ensureBadgeVotePeriod(type) {
   const nowTs = now();
+  const len = type === 'drama' ? 60 * DAY : 120 * DAY;
   let p = D.db.badgeVotes && D.db.badgeVotes[type];
+  // Eski (ertelemesiz) dönem varsa iptal edilir; oylama 2 ay sonra başlar.
+  if (p && !p.delayed) p = null;
   if (!p || nowTs >= p.periodEnd) {
-    if (p) closeBadgeVotePeriod(type, p, nowTs);
-    const len = type === 'drama' ? 60 * DAY : 120 * DAY;
-    p = { periodStart: nowTs, periodEnd: nowTs + len, votes: {} };
+    let opensAt = nowTs + 60 * DAY;
+    if (p) { closeBadgeVotePeriod(type, p, nowTs); opensAt = p.periodEnd; }
+    p = { periodStart: opensAt, periodEnd: opensAt + len, votes: {}, delayed: true };
     if (!D.db.badgeVotes) D.db.badgeVotes = { drama: null, it: null };
     D.db.badgeVotes[type] = p;
     D.save();
@@ -582,11 +585,11 @@ api.post('/bestfriend', auth, (req, res) => {
 /* ----- Rozet oylaması ----- */
 api.get('/badges/vote/status', auth, (req, res) => {
   ensureBadgeVotePeriod('drama'); ensureBadgeVotePeriod('it');
-  const u = req.user;
+  const u = req.user, nowTs = now();
   const out = {};
   for (const type of ['drama', 'it']) {
     const p = D.db.badgeVotes[type];
-    out[type] = { periodEnd: p.periodEnd, voted: !!(p.votes && p.votes[u.id]), targetId: p.votes ? p.votes[u.id] : null };
+    out[type] = { opensAt: p.periodStart, closesAt: p.periodEnd, open: nowTs >= p.periodStart && nowTs < p.periodEnd, voted: !!(p.votes && p.votes[u.id]), targetId: p.votes ? p.votes[u.id] : null };
   }
   res.json({ status: out, eligibleIt: eligibleForIt(u) });
 });
@@ -600,6 +603,7 @@ api.post('/badges/vote', auth, (req, res) => {
   if (blockedEither(u, t)) return res.status(400).json({ error: 'BLOCKED' });
   if (type === 'it' && !eligibleForIt(t)) return res.status(400).json({ error: 'NOT_ELIGIBLE' });
   const p = ensureBadgeVotePeriod(type);
+  if (now() < p.periodStart) return res.status(400).json({ error: 'VOTING_CLOSED' });
   if (!p.votes) p.votes = {};
   if (p.votes[u.id]) return res.status(400).json({ error: 'ALREADY_VOTED' });
   p.votes[u.id] = t.id;
@@ -974,6 +978,27 @@ function leaderboardData() {
 
   return { fame, likes, marriages: marriages.slice(0, 100), bestFriends: bf.slice(0, 100), sheriff, killer, hero, innocent, level, weekKey: D.db.weekKey };
 }
+function badgeVotePayload(u) {
+  ensureBadgeVotePeriod('drama'); ensureBadgeVotePeriod('it');
+  const nowTs = now();
+  const out = {};
+  for (const type of ['drama', 'it']) {
+    const p = D.db.badgeVotes[type];
+    const open = nowTs >= p.periodStart && nowTs < p.periodEnd;
+    const votedFor = (p.votes && p.votes[u.id]) || null;
+    let candidates = [];
+    if (open && !votedFor) {
+      candidates = Object.values(D.db.users)
+        .filter(x => x.id !== u.id && !blockedEither(u, x) && (type !== 'it' || eligibleForIt(x)))
+        .sort((a, b) => (b.fame || 0) - (a.fame || 0))
+        .slice(0, 100)
+        .map(x => ({ ...baseUser(x), gender: x.gender, online: onlineSet.has(x.id) }));
+    }
+    const vf = votedFor ? getUser(votedFor) : null;
+    out[type] = { open, opensAt: p.periodStart, closesAt: p.periodEnd, votedFor, votedForName: vf ? vf.name : '', candidates };
+  }
+  return out;
+}
 api.get('/leaderboard', auth, (req, res) => res.json(leaderboardData()));
 
 /* ----- Gazete: liderlik tablolarında ilk 10'daki kişilerin hafta içindeki en çok beğenilen gönderileri ----- */
@@ -1018,7 +1043,7 @@ api.get('/newspaper', auth, (req, res) => {
     if (!latestWinners[w.type] || (w.periodEnd || 0) > (latestWinners[w.type].periodEnd || 0)) latestWinners[w.type] = w;
   }
   const badgeWinners = Object.values(latestWinners).sort((a, b) => (b.periodEnd || 0) - (a.periodEnd || 0));
-  res.json({ weekKey: d.weekKey, weekStart: start, weekEnd: end, week: D.db.weekKey, posts: posts.slice(0, 12), topUsers, birthdays, badgeWinners });
+  res.json({ weekKey: d.weekKey, weekStart: start, weekEnd: end, week: D.db.weekKey, posts: posts.slice(0, 12), topUsers, birthdays, badgeWinners, voting: badgeVotePayload(req.user) });
 });
 
 api.patch('/settings', auth, (req, res) => {

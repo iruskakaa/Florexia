@@ -213,6 +213,30 @@
       });
       h += '</div></section>';
     }
+    const voting = d.voting || {};
+    let vh = '';
+    [['drama', 'votingDrama', 'fire'], ['it', 'votingIt', 'sparkle']].forEach(([type, key, ic]) => {
+      const v = voting[type];
+      if (!v) return;
+      vh += '<div class="paper-vote-block"><h3 class="paper-bday-title" style="font-size:19px">' + F.icon(ic) + ' ' + E(t(key)) + '</h3>';
+      if (!v.open) {
+        vh += '<p class="paper-vote-note">' + E(t('votingNotOpen', { date: F.fmtDate(v.opensAt) })) + '</p>';
+      } else if (v.votedFor) {
+        vh += '<p class="paper-vote-note">' + E(t('votedFor')) + ': ' + E(v.votedForName || '') + '</p>';
+      } else {
+        vh += '<p class="paper-vote-note">' + E(t('votingOpenUntil', { date: F.fmtDate(v.closesAt) })) + '</p><div class="paper-vote-grid">';
+        (v.candidates || []).forEach(c => {
+          vh += '<div class="paper-vote-card">' + F.avatar(c, 46) + '<b>' + E(c.name) + '</b>' +
+            '<button class="btn small primary" data-vote-type="' + E(type) + '" data-vote-id="' + E(c.id) + '">' + E(t('votingPick')) + '</button></div>';
+        });
+        vh += '</div>';
+        if (!(v.candidates || []).length) vh += '<p class="paper-vote-note">' + E(t('none')) + '</p>';
+      }
+      vh += '</div>';
+    });
+    if (vh) {
+      h += '<section class="paper-bdays paper-voting"><h2 class="paper-bday-title">' + F.icon('crown') + ' ' + E(t('votingTitle')) + '</h2>' + vh + '</section>';
+    }
     if (!posts.length) {
       h += '<div class="paper-empty">' + E(t('newspaperEmpty')) + '</div>';
     } else {
@@ -232,7 +256,15 @@
     }
     h += '</div></div>';
     root.innerHTML = h;
-    F.viewClick(root, (e) => {
+    F.viewClick(root, async (e) => {
+      const vb = e.target.closest('[data-vote-type]');
+      if (vb) {
+        const r = await F.api('/badges/vote', 'POST', { type: vb.dataset.voteType, targetId: vb.dataset.voteId });
+        if (!r.ok) return F.toastErr(r.error);
+        F.toast(t('voted'), 'ok');
+        F.views.newspaper();
+        return;
+      }
       const el = e.target.closest('[data-paper-user]');
       if (el && el.dataset.paperUser) F.openUserProfile(el.dataset.paperUser);
     });

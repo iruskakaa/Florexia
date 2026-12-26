@@ -323,6 +323,9 @@ a { color: var(--pink); }
 .shop-item.equipped { border-color: var(--pink); box-shadow: 0 0 0 1px var(--pink), 0 8px 22px rgba(216,27,74,0.3); }
 .si-visual { height: 72px; display: flex; align-items: center; justify-content: center; }
 .si-visual .av { width: 64px !important; height: 64px !important; }
+/* Mağaza önizlemeleri: onlarca animasyonlu/filtreli katman telefon GPU'sunu bozuyordu; sabit ve filtresiz göster */
+.si-visual .av-frame { animation: none !important; filter: none !important; }
+.si-visual .av { animation: none !important; filter: none !important; }
 .si-name { font-weight: 700; font-size: 14.5px; }
 .si-foot { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; }
 .gi-big { font-size: 42px; line-height: 1; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.35)); }
@@ -827,5 +830,10 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
 .p-bday-line { font-size: 13px; color: #f7c9d6; margin-top: 3px; display: flex; align-items: center; gap: 5px; }
 .p-bday-line .ic { width: 15px; height: 15px; }
 .paper-winners { margin-top: -6px; }
+.paper-vote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.paper-vote-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border: 1px solid #b39c78; border-radius: 10px; background: rgba(255,255,255,0.35); }
+.paper-vote-card b { color: #1c0f08; font-size: 12px; text-align: center; word-break: break-word; }
+.paper-vote-card .btn { padding: 5px 10px; font-size: 12px; }
+.paper-vote-note { margin: 0; color: #553f26; font-size: 13px; font-weight: 600; }
 .bday-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .bday-row select { flex: 1 1 100px; min-width: 0; }

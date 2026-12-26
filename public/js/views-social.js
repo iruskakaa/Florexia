@@ -58,11 +58,10 @@
     if (!targetId) return;
     root.innerHTML = '<div class="loading">' + E(t('loading')) + '</div>';
     if (!F.catalog) await F.ensureCatalog();
-    const [r, vr] = await Promise.all([F.api('/user/' + targetId), F.api('/badges/vote/status')]);
+    const r = await F.api('/user/' + targetId);
     if (!r.ok) { root.innerHTML = '<div class="empty">' + E(F.err(r.error)) + '</div>'; return; }
     const u = r.data.user, rel = r.data.relation;
     const uClubs = r.data.clubs || [];
-    const voteStatus = (vr && vr.ok && vr.data && vr.data.status) || {};
     const ids = [];
     (u.marriages || []).forEach(m => ids.push(m.partnerId));
     (u.exMarriages || []).forEach(m => ids.push(m.partnerId));
@@ -70,11 +69,10 @@
     (u.bestFriends || []).forEach(b => ids.push(b.userId));
     (u.gifts || []).slice(0, 12).forEach(g => ids.push(g.from));
     const map = await F.fetchUsers(ids);
-    renderProfile(root, u, rel, map, uClubs, voteStatus);
+    renderProfile(root, u, rel, map, uClubs);
   };
 
-  function actionButtons(u, rel, voteStatus) {
-    const vs = voteStatus || {};
+  function actionButtons(u, rel) {
     if (rel.isMe) {
       return '<button class="btn primary small" data-act="edit">' + F.icon('edit') + ' ' + E(t('editProfile')) + '</button>' +
         '<button class="btn ghost small" data-act="change-username">@ ' + E(t('changeUsername')) + '</button>' +
@@ -98,18 +96,10 @@
     }
     h += '<button class="btn ghost small" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button>';
     h += '<button class="btn ghost small danger" data-act="block">' + F.icon('ban') + ' ' + E(t('block')) + '</button>';
-    const dramaVoted = !!(vs.drama && vs.drama.voted);
-    const itVoted = !!(vs.it && vs.it.voted);
-    h += '<button class="btn ghost small" data-act="vote-drama"' + (dramaVoted ? ' disabled' : '') + '>' + F.icon('fire') + ' ' + (dramaVoted ? E(t('voted')) : 'Drama') + '</button>';
-    const ageDays = F.dayCount(u.createdAt, Date.now());
-    const bfCount = (u.bestFriends || []).length;
-    if ((u.friends || []).length >= 200 && bfCount >= 10 && ageDays >= 100) {
-      h += '<button class="btn ghost small" data-act="vote-it"' + (itVoted ? ' disabled' : '') + '>' + F.icon('sparkle') + ' ' + (itVoted ? E(t('voted')) : 'IT') + '</button>';
-    }
     return h;
   }
 
-  function renderProfile(root, u, rel, map, uClubs, voteStatus) {
+  function renderProfile(root, u, rel, map, uClubs) {
     const isMe = rel.isMe;
     uClubs = uClubs || [];
     const now = Date.now();
@@ -136,12 +126,13 @@
     h += '<div class="card p-head"><div class="p-head-top">' + F.avatar(u, 112, 'p-av') +
       '<div class="p-id"><div class="p-name">' + E(u.name) + '</div>' +
       '<div class="p-user">@' + E(u.username) + '</div>' +
-      (u.birthday ? '<div class="p-bday-line">' + F.icon('cake') + ' ' + E(t('birthday')) + ': ' + E(u.birthday.day + ' ' + t('month_' + u.birthday.month)) + '</div>' : '') +
       '<div class="p-meta"><span class="badge lv">' + E(t('level')) + ' ' + u.level + '</span>' + F.badgeChips(u) +
       (u.settings && u.settings.showOnline === false ? '' : '<span class="badge ' + (F.isOnline(u) ? 'on' : '') + '">' + (F.isOnline(u) ? '<span class="dot on"></span>' : '') + E(F.statusText(u)) + '</span>') + '</div>' +
-      '<div class="muted small p-since">' + E(t('memberSince')) + ': ' + E(new Date(u.createdAt).toLocaleDateString()) + '</div></div></div>' +
+      '<div class="muted small p-since">' + E(t('memberSince')) + ': ' + E(new Date(u.createdAt).toLocaleDateString()) + '</div>' +
+      (u.birthday ? '<div class="p-bday-line">' + F.icon('cake') + ' ' + E(t('birthday')) + ': ' + E(u.birthday.day + ' ' + t('month_' + u.birthday.month)) + '</div>' : '') +
+      '</div></div>' +
       '<div class="p-bio">' + (u.bio ? E(u.bio) : '<span class="muted">' + E(t('noBio')) + '</span>') + '</div>' +
-      '<div class="p-actions">' + actionButtons(u, rel, voteStatus) + '</div></div>';
+      '<div class="p-actions">' + actionButtons(u, rel) + '</div></div>';
 
     /* İstatistikler */
     h += '<div class="stats-grid">' +
@@ -364,20 +355,6 @@
           const r = await F.api('/equip', 'POST', { slot: 'badge', itemId: '' });
           if (!r.ok) return F.toastErr(r.error);
           if (r.data.user) F.setMe(r.data.user);
-          F.views.profile();
-          return;
-        }
-        if (act === 'vote-drama') {
-          const r = await F.api('/badges/vote', 'POST', { type: 'drama', targetId: u.id });
-          if (!r.ok) return F.toastErr(r.error);
-          F.toast(t('voted'), 'ok');
-          F.views.profile();
-          return;
-        }
-        if (act === 'vote-it') {
-          const r = await F.api('/badges/vote', 'POST', { type: 'it', targetId: u.id });
-          if (!r.ok) return F.toastErr(r.error);
-          F.toast(t('voted'), 'ok');
           F.views.profile();
           return;
         }
