@@ -291,23 +291,14 @@
       if (act === 'host' && F.socket) F.socket.emit('room:host', { userId: p.id });
       if (act === 'kick' && F.socket) F.socket.emit('room:kick', { userId: p.id });
       if (act === 'profile') {
-        if (p.id === F.me.id) {
-          // Kendi profilini görüntülemek odayı terk etmesin: oda ekranı gizlenir,
-          // kullanıcı "Odaya dön" ile aynı odaya geri döner.
-          const el = scr();
-          if (el) el.classList.add('hidden');
-          document.body.classList.remove('in-room');
-          F._profileFromRoom = true;
-          F.openUserProfile(p.id);
-          return;
-        }
-        F._openProfileAfterLeave = p.id;
-        if (F.socket) F.socket.emit('room:leave');
-        setTimeout(() => {
-          if (F._openProfileAfterLeave) {
-            const id = F._openProfileAfterLeave; F._openProfileAfterLeave = null; F.openUserProfile(id);
-          }
-        }, 1200);
+        // Profili görüntülemek odayı terk etmesin: oda ekranı gizlenir,
+        // kullanıcı "Odaya dön" ile aynı odaya geri döner.
+        const el = scr();
+        if (el) el.classList.add('hidden');
+        document.body.classList.remove('in-room');
+        F._profileFromRoom = true;
+        F.openUserProfile(p.id);
+        return;
       }
     });
   }
