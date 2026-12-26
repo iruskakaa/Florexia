@@ -917,8 +917,9 @@
       : F.avatar(peer || { name: '?' }, 46);
 
     let h = '<div class="chat-page"><div class="card chat-head">' +
-      '<button class="btn ghost small" id="chatBack">←</button>' + avatar +
-      '<div class="chat-title"><b>' + E(title) + '</b>' + (isGroup ? '<span class="muted small">' + E(t('groupMembers', { n: c.members.length })) + '</span>' : '<span class="muted small">' + E(peer ? (F.isOnline(peer) ? '<span class="dot on"></span>' + t('online') : '') : '') + '</span>') + '</div>' +
+      '<button class="btn ghost small" id="chatBack">←</button>' +
+      (isGroup ? avatar : '<span class="chat-peer" data-peer="' + E(peer ? peer.id : '') + '" style="cursor:pointer">' + avatar + '</span>') +
+      '<div class="chat-title"><b>' + (isGroup ? E(title) : '<span class="chat-peer" data-peer="' + E(peer ? peer.id : '') + '" style="cursor:pointer">' + E(title) + '</span>') + '</b>' + (isGroup ? '<span class="muted small">' + E(t('groupMembers', { n: c.members.length })) + '</span>' : '<span class="muted small">' + E(peer ? (F.isOnline(peer) ? '<span class="dot on"></span>' + t('online') : '') : '') + '</span>') + '</div>' +
       (isGroup ? '<button class="icon-btn" id="editGroupBtn" title="' + E(t('editGroup')) + '">' + F.icon('edit') + '</button>' : '') +
       '</div><div class="card chat-body"><div id="chatMsgs" class="chat-msgs"></div>' +
       '<div class="chat-input"><input id="chatInput" maxlength="2000" placeholder="' + E(t('typeMessage')) + '"><button class="btn primary" id="chatSend">' + E(t('send')) + '</button></div></div></div>';
@@ -970,6 +971,12 @@
     root.querySelector('#chatSend').addEventListener('click', send);
     root.querySelector('#chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
     root.querySelector('#chatBack').addEventListener('click', () => { F.activeConv = null; F.chatRedraw = null; F.views.messages(); });
+    root.querySelectorAll('.chat-peer').forEach(el => el.addEventListener('click', () => {
+      const pid = el.dataset.peer;
+      if (!pid) return;
+      F.closeModal();
+      F.openUserProfile(pid);
+    }));
     const eg = root.querySelector('#editGroupBtn');
     if (eg) eg.addEventListener('click', () => openEditGroup(c));
   }

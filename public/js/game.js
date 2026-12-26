@@ -354,7 +354,7 @@
       if (cur.f !== p.f) { cur.f = p.f; cur.x = p.x; cur.y = p.y; return; }
       const d = Math.hypot(p.x - cur.x, p.y - cur.y);
       view.moving[p.id] = d > 1.2;
-      if (d > 1.2) view.walk[p.id] = (view.walk[p.id] || 0) + dt * 13;
+      if (d > 1.2) view.walk[p.id] = (view.walk[p.id] || 0) + dt * 16;
       cur.x += (p.x - cur.x) * k;
       cur.y += (p.y - cur.y) * k;
     });
@@ -456,7 +456,7 @@
     const knob = el.querySelector('#joyKnob');
     if (joy) {
       let joyId = null;
-      const DEAD = 0.3;
+      const DEAD = 0.2;
       F.resetJoy = () => {
         joyId = null;
         if (knob) knob.style.transform = 'translate(0px, 0px)';

@@ -893,7 +893,7 @@
         moving[p.id] = d > 1.2;
         cur.x += (cur.tx - cur.x) * k;
         cur.y += (cur.ty - cur.y) * k;
-        if (moving[p.id]) walk[p.id] = (walk[p.id] || 0) + dt * 13;
+        if (moving[p.id]) walk[p.id] = (walk[p.id] || 0) + dt * 16;
       });
       const my = pos[meId];
       if (my) {
@@ -905,10 +905,10 @@
           if (!hitsWall(nx, my.y, 13)) my.x = nx;
           if (!hitsWall(my.x, ny, 13)) my.y = ny;
         }
-        my.x += (my.tx - my.x) * Math.min(1, dt * 5);
-        my.y += (my.ty - my.y) * Math.min(1, dt * 5);
+        my.x += (my.tx - my.x) * Math.min(1, dt * 1.5);
+        my.y += (my.ty - my.y) * Math.min(1, dt * 1.5);
         moving[meId] = !!(dx || dy) || Math.hypot(my.tx - my.x, my.ty - my.y) > 2.5;
-        if (moving[meId]) walk[meId] = (walk[meId] || 0) + dt * 13;
+        if (moving[meId]) walk[meId] = (walk[meId] || 0) + dt * 16;
       }
       draw(ts);
     }
@@ -965,7 +965,7 @@
     gJoy = joy;
     if (!joy || joy._gBound) return;
     joy._gBound = true;
-    const DEAD = 0.26;
+    const DEAD = 0.18;
     const moveJoy = (e) => {
       const r = joy.getBoundingClientRect();
       const dx = e.clientX - (r.left + r.width / 2);
