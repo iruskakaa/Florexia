@@ -290,8 +290,13 @@
       if (act === 'host' && F.socket) F.socket.emit('room:host', { userId: p.id });
       if (act === 'kick' && F.socket) F.socket.emit('room:kick', { userId: p.id });
       if (act === 'profile') {
+        F._openProfileAfterLeave = p.id;
         if (F.socket) F.socket.emit('room:leave');
-        setTimeout(() => F.openUserProfile(p.id), 250);
+        setTimeout(() => {
+          if (F._openProfileAfterLeave) {
+            const id = F._openProfileAfterLeave; F._openProfileAfterLeave = null; F.openUserProfile(id);
+          }
+        }, 1200);
       }
     });
   }
@@ -303,7 +308,22 @@
     s._roomBound = true;
     s.on('room', onRoom);
     if (F.initGardenSockets) F.initGardenSockets();
-    s.on('leftRoom', () => { leaveRoomUI(); F.toast(t('leftRoomToast')); });
+    s.on('leftRoom', () => {
+      const pid = F._openProfileAfterLeave;
+      F._openProfileAfterLeave = null;
+      F.currentRoom = null;
+      F.role = null;
+      const el = scr();
+      if (F.hideGarden) F.hideGarden();
+      el.classList.add('hidden');
+      el.innerHTML = '';
+      delete el.dataset.code;
+      document.body.classList.remove('in-room');
+      if (F.music.current && String(F.music.current).startsWith('track_')) F.music.stop();
+      if (F.hideGameScreen) F.hideGameScreen();
+      if (pid) { F.openUserProfile(pid); }
+      else { F.toast(t('leftRoomToast')); F.showView('lobby'); }
+    });
     s.on('kicked', () => { leaveRoomUI(); F.toast(t('kickedFromRoom'), 'error'); });
     s.on('giftanim', (d) => F.giftAnim(d.from, d.gift, d.to));
     s.on('role', (d) => { F.role = d.role; F.onRole && F.onRole(d.role); });

@@ -347,12 +347,13 @@
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
     if (localCd > 0) localCd = Math.max(0, localCd - dt);
-    const k = Math.min(1, dt * 15);
+    const k = Math.min(1, dt * 12);
     view.players.forEach(p => {
       const cur = view.pos[p.id];
       if (!cur) return;
       if (cur.f !== p.f) { cur.f = p.f; cur.x = p.x; cur.y = p.y; return; }
       const d = Math.hypot(p.x - cur.x, p.y - cur.y);
+      if (d > 90) { cur.x = p.x; cur.y = p.y; view.moving[p.id] = false; return; }
       view.moving[p.id] = d > 1.2;
       if (d > 1.2) view.walk[p.id] = (view.walk[p.id] || 0) + dt * 16;
       cur.x += (p.x - cur.x) * k;
@@ -390,7 +391,7 @@
     view.players.forEach(p => {
       seen.add(p.id);
       const cur = view.pos[p.id];
-      if (!cur || cur.f !== p.f || Math.hypot(p.x - cur.x, p.y - cur.y) > 280) view.pos[p.id] = { x: p.x, y: p.y, f: p.f };
+      if (!cur || cur.f !== p.f || Math.hypot(p.x - cur.x, p.y - cur.y) > 80) view.pos[p.id] = { x: p.x, y: p.y, f: p.f };
     });
     Object.keys(view.pos).forEach(id => { if (!seen.has(id)) { delete view.pos[id]; delete view.walk[id]; delete view.moving[id]; } });
     if (s.results) {
@@ -466,7 +467,7 @@
     const knob = el.querySelector('#joyKnob');
     if (joy) {
       let joyId = null;
-      const DEAD = 0.2;
+      const DEAD = 0.12;
       F.resetJoy = () => {
         joyId = null;
         if (knob) knob.style.transform = 'translate(0px, 0px)';
@@ -477,13 +478,15 @@
       };
       const moveJoy = (e) => {
         const r = joy.getBoundingClientRect();
-        const dx = e.clientX - (r.left + r.width / 2);
-        const dy = e.clientY - (r.top + r.height / 2);
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        let dx = e.clientX - cx, dy = e.clientY - cy;
+        if (e.touches && e.touches.length) { dx = e.touches[0].clientX - cx; dy = e.touches[0].clientY - cy; }
         const dist = Math.hypot(dx, dy);
-        const max = r.width * 0.32;
+        const max = r.width * 0.34;
         const k = dist ? Math.min(1, dist / max) : 0;
         const nx = dist ? dx / dist : 0, ny = dist ? dy / dist : 0;
-        if (knob) knob.style.transform = 'translate(' + (nx * k * max).toFixed(1) + 'px,' + (ny * k * max).toFixed(1) + 'px)';
+        const px = nx * k * max, py = ny * k * max;
+        if (knob) knob.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
         const vx = nx * k, vy = ny * k;
         const up = vy < -DEAD, down = vy > DEAD, left = vx < -DEAD, right = vx > DEAD;
         if (up !== keys.up || down !== keys.down || left !== keys.left || right !== keys.right) {
@@ -491,17 +494,30 @@
           sendInput(false);
         }
       };
-      joy.addEventListener('pointerdown', (e) => {
+      const startJoy = (e) => {
         e.preventDefault();
-        joyId = e.pointerId;
+        e.stopPropagation();
+        joyId = e.pointerId != null ? e.pointerId : 0;
         try { joy.setPointerCapture(joyId); } catch (err) { /* yok */ }
         moveJoy(e);
-      });
-      joy.addEventListener('pointermove', (e) => { if (joyId !== e.pointerId) return; e.preventDefault(); moveJoy(e); });
-      const joyEnd = (e) => { if (joyId !== null && e.pointerId === joyId) F.resetJoy(); };
-      joy.addEventListener('pointerup', joyEnd);
-      joy.addEventListener('pointercancel', joyEnd);
-      joy.addEventListener('lostpointercapture', joyEnd);
+      };
+      const moveHandler = (e) => {
+        if (joyId === null) return;
+        if (e.pointerId != null && e.pointerId !== joyId) return;
+        e.preventDefault();
+        moveJoy(e);
+      };
+      const endHandler = (e) => {
+        if (joyId === null) return;
+        if (e.pointerId != null && e.pointerId !== joyId) return;
+        F.resetJoy();
+      };
+      joy.addEventListener('pointerdown', startJoy);
+      joy.addEventListener('pointermove', moveHandler);
+      joy.addEventListener('pointerup', endHandler);
+      joy.addEventListener('pointercancel', endHandler);
+      joy.addEventListener('lostpointercapture', endHandler);
+      window.addEventListener('pointerup', (e) => { if (joyId !== null && (e.pointerId == null || e.pointerId === joyId)) F.resetJoy(); });
     }
     const act = el.querySelector('#hudAction');
     if (act) act.addEventListener('pointerdown', (e) => { e.preventDefault(); doAction(); });

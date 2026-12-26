@@ -8,6 +8,7 @@
   let keys = { up: false, down: false, left: false, right: false };
   let pos = {}, walk = {}, moving = {};
   let bg = null;
+  let hiddenFlag = false, snapPending = false;
   let bgPat = null;
   const TEX = { grass: new Image(), stone: new Image() };
   TEX.grass.src = '/img/garden/grass.jpg?v=1';
@@ -885,15 +886,15 @@
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
     if (room && !room.playing) {
-      const k = Math.min(1, dt * 16);
+      const rk = Math.min(1, dt * 10);
       (room.players || []).forEach(p => {
         const cur = pos[p.id];
         if (!cur || p.id === meId) return;
         const d = Math.hypot(cur.tx - cur.x, cur.ty - cur.y);
         moving[p.id] = d > 1.2;
-        cur.x += (cur.tx - cur.x) * k;
-        cur.y += (cur.ty - cur.y) * k;
-        if (moving[p.id]) walk[p.id] = (walk[p.id] || 0) + dt * 16;
+        cur.x += (cur.tx - cur.x) * rk;
+        cur.y += (cur.ty - cur.y) * rk;
+        if (moving[p.id]) walk[p.id] = (walk[p.id] || 0) + dt * 12;
       });
       const my = pos[meId];
       if (my) {
@@ -905,10 +906,16 @@
           if (!hitsWall(nx, my.y, 13)) my.x = nx;
           if (!hitsWall(my.x, ny, 13)) my.y = ny;
         }
-        my.x += (my.tx - my.x) * Math.min(1, dt * 1.5);
-        my.y += (my.ty - my.y) * Math.min(1, dt * 1.5);
+        const err = Math.hypot(my.tx - my.x, my.ty - my.y);
+        if (err > 60) { my.x = my.tx; my.y = my.ty; }
+        else {
+          const fk = Math.min(1, dt * 4);
+          my.x += (my.tx - my.x) * fk;
+          my.y += (my.ty - my.y) * fk;
+        }
         moving[meId] = !!(dx || dy) || Math.hypot(my.tx - my.x, my.ty - my.y) > 2.5;
-        if (moving[meId]) walk[meId] = (walk[meId] || 0) + dt * 16;
+        if (moving[meId]) walk[meId] = (walk[meId] || 0) + dt * 12;
+        else walk[meId] = walk[meId] || 0;
       }
       draw(ts);
     }
@@ -921,9 +928,17 @@
     d.players.forEach(p => {
       seen.add(p.id);
       const cur = pos[p.id];
-      if (!cur || Math.hypot(p.x - cur.tx, p.y - cur.ty) > 420) pos[p.id] = { x: p.x, y: p.y, tx: p.x, ty: p.y };
-      else { cur.tx = p.x; cur.ty = p.y; }
+      if (snapPending) {
+        pos[p.id] = { x: p.x, y: p.y, tx: p.x, ty: p.y };
+        walk[p.id] = 0; moving[p.id] = false;
+      } else if (!cur || Math.hypot(p.x - cur.x, p.y - cur.y) > 80) {
+        pos[p.id] = { x: p.x, y: p.y, tx: p.x, ty: p.y };
+      } else {
+        if (!cur) pos[p.id] = { x: p.x, y: p.y, tx: p.x, ty: p.y };
+        else { cur.tx = p.x; cur.ty = p.y; }
+      }
     });
+    if (snapPending) snapPending = false;
     Object.keys(pos).forEach(id => { if (!seen.has(id)) { delete pos[id]; delete bubbles[id]; } });
   }
 
@@ -959,10 +974,10 @@
       window.addEventListener('keydown', onKeyDown);
       window.addEventListener('keyup', onKeyUp);
       window.addEventListener('resize', resize);
-      window.addEventListener('blur', () => { if (running) resetKeys(); });
+      window.addEventListener('blur', () => { if (running) { resetKeys(); lastTs = 0; hiddenFlag = true; } });
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { if (running) { resetKeys(); lastTs = 0; } }
-        else { lastTs = 0; }
+        if (document.hidden) { if (running) { resetKeys(); lastTs = 0; hiddenFlag = true; } }
+        else { lastTs = 0; if (hiddenFlag) { snapPending = true; hiddenFlag = false; } }
       });
     }
     const joy = document.getElementById('gardenJoy');
@@ -970,16 +985,20 @@
     gJoy = joy;
     if (!joy || joy._gBound) return;
     joy._gBound = true;
-    const DEAD = 0.18;
+    const DEAD = 0.12;
+    const MAXR = () => joy.getBoundingClientRect().width * 0.34;
     const moveJoy = (e) => {
       const r = joy.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2);
-      const dy = e.clientY - (r.top + r.height / 2);
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = e.clientX - cx, dy = e.clientY - cy;
+      // touch fallback
+      if (e.touches && e.touches.length) { dx = e.touches[0].clientX - cx; dy = e.touches[0].clientY - cy; }
       const dist = Math.hypot(dx, dy);
-      const max = r.width * 0.32;
+      const max = MAXR();
       const k = dist ? Math.min(1, dist / max) : 0;
       const nx = dist ? dx / dist : 0, ny = dist ? dy / dist : 0;
-      if (gKnob) gKnob.style.transform = 'translate(' + (nx * k * max).toFixed(1) + 'px,' + (ny * k * max).toFixed(1) + 'px)';
+      const px = nx * k * max, py = ny * k * max;
+      if (gKnob) gKnob.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
       const vx = nx * k, vy = ny * k;
       const up = vy < -DEAD, down = vy > DEAD, left = vx < -DEAD, right = vx > DEAD;
       if (up !== keys.up || down !== keys.down || left !== keys.left || right !== keys.right) {
@@ -987,17 +1006,26 @@
         sendInput();
       }
     };
-    joy.addEventListener('pointerdown', (e) => {
+    const startJoy = (e) => {
       e.preventDefault();
-      gJoyId = e.pointerId;
+      e.stopPropagation();
+      gJoyId = e.pointerId != null ? e.pointerId : (e.changedTouches ? e.changedTouches[0].identifier : 0);
       try { joy.setPointerCapture(gJoyId); } catch (err) { /* yok */ }
       moveJoy(e);
-    });
-    joy.addEventListener('pointermove', (e) => { if (gJoyId !== e.pointerId) return; e.preventDefault(); moveJoy(e); });
-    const end = (e) => { if (gJoyId !== null && e.pointerId === gJoyId) resetKeys(); };
-    joy.addEventListener('pointerup', end);
-    joy.addEventListener('pointercancel', end);
-    joy.addEventListener('lostpointercapture', end);
+    };
+    const moveHandler = (e) => { if (gJoyId === null) return; if (e.pointerId != null && e.pointerId !== gJoyId) return; e.preventDefault(); moveJoy(e); };
+    const endHandler = (e) => {
+      if (gJoyId === null) return;
+      if (e.pointerId != null && e.pointerId !== gJoyId) return;
+      resetKeys();
+    };
+    joy.addEventListener('pointerdown', startJoy);
+    joy.addEventListener('pointermove', moveHandler);
+    joy.addEventListener('pointerup', endHandler);
+    joy.addEventListener('pointercancel', endHandler);
+    joy.addEventListener('lostpointercapture', endHandler);
+    // fallback: release anywhere
+    window.addEventListener('pointerup', (e) => { if (gJoyId !== null && (e.pointerId == null || e.pointerId === gJoyId)) resetKeys(); });
   }
 
   /* ---------- dışa açık API ---------- */
@@ -1026,6 +1054,7 @@
   };
 
   F.hideGarden = () => {
+    hiddenFlag = false; snapPending = false;
     stopLoop();
     room = null;
     pos = {}; walk = {}; moving = {}; bubbles = {}; lastChatTs = 0;
