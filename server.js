@@ -350,12 +350,13 @@ api.post('/posts/:postId/like', auth, (req, res) => {
   if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
   const p = t.posts.find(p => p.id === req.params.postId);
   if (!p) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (!Array.isArray(p.likes)) p.likes = [];
   touchWeek();
   const i = p.likes.indexOf(u.id);
   if (i >= 0) { p.likes.splice(i, 1); t.weeklyLikes = Math.max(0, t.weeklyLikes - 1); }
   else { p.likes.push(u.id); t.weeklyLikes++; progress(u, 'like_posts', 1); if (t.id !== u.id) notify(t.id, { type: 'postlike', from: miniUser(u), postId: p.id }); }
   D.save(); pushMe(t);
-  res.json({ ok: true, liked: i < 0, likes: p.likes.length, postLikes: t.posts.reduce((s, x) => s + x.likes.length, 0) });
+  res.json({ ok: true, liked: i < 0, likes: p.likes.length, postLikes: t.posts.reduce((s, x) => s + ((x && x.likes) || []).length, 0) });
 });
 
 api.post('/posts/:postId/comment', auth, (req, res) => {
@@ -364,6 +365,7 @@ api.post('/posts/:postId/comment', auth, (req, res) => {
   if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
   const p = t.posts.find(p => p.id === req.params.postId);
   if (!p) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (!Array.isArray(p.comments)) p.comments = [];
   const text = cleanText(req.body.text, 200);
   if (!text) return res.status(400).json({ error: 'EMPTY' });
   p.comments.push({ id: crypto.randomBytes(4).toString('hex'), from: u.id, name: u.name, avatar: u.avatar, text, ts: now() });

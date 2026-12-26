@@ -299,7 +299,8 @@
     if (!(u.posts || []).length) h += '<p class="muted">' + E(isMe ? t('noPosts') : t('noPostsOther')) + '</p>';
     const meMini = { id: u.id, name: u.name, username: u.username, avatar: u.avatar, frame: u.equipped ? u.equipped.frame : 'frame_default', gender: u.gender };
     (u.posts || []).forEach(p => {
-      const liked = p.likes.includes(F.me.id);
+      const likes = Array.isArray(p.likes) ? p.likes : [];
+      const liked = likes.includes(F.me.id);
       const open = F.openComments && F.openComments.has(p.id);
       const cm = Array.isArray(p.comments) ? p.comments : [];
       const mediaList = Array.isArray(p.medias) && p.medias.length ? p.medias : (p.media ? [p.media] : []);
@@ -312,7 +313,7 @@
         (isMe ? '<button class="icon-btn" data-act="del-post" data-post="' + E(p.id) + '" title="' + E(t('delete')) + '">' + F.icon('trash') + '</button>' : '') + '</header>' +
         '<div class="post-media' + (mediaList.length > 1 ? ' multi' : '') + '">' + media + '</div>' +
         (p.caption ? '<p class="post-cap">' + E(p.caption) + '</p>' : '') +
-        '<div class="post-bar"><button class="pill-btn ' + (liked ? 'liked' : '') + '" data-act="like-post" data-post="' + E(p.id) + '">' + (liked ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + p.likes.length + '</button>' +
+        '<div class="post-bar"><button class="pill-btn ' + (liked ? 'liked' : '') + '" data-act="like-post" data-post="' + E(p.id) + '">' + (liked ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + likes.length + '</button>' +
         '<button class="pill-btn" data-act="comment-toggle" data-post="' + E(p.id) + '">' + F.icon('messages') + ' ' + cm.length + '</button></div>' +
         '<div class="comments ' + (open ? '' : 'hidden') + '">' +
         '<div class="comment-list">' + commentListHTML(cm) + '</div>' +
