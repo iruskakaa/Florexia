@@ -181,6 +181,22 @@
     return '<div class="av f-' + F.esc(frame) + ' ' + g + ' ' + (isSvgFrame ? 'svg-frame ' : '') + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px">' + frameImg + '<div class="av-core">' + inner + '</div></div>';
   };
 
+  /* ---- Kazanılan rozetler (seviyenin yanında gösterilir) ---- */
+  F.badgeChips = (u) => {
+    const ids = (u && u.badges) || [];
+    if (!ids.length) return '';
+    const map = {};
+    ((F.catalog && F.catalog.badges) || []).forEach(b => { map[b.id] = b; });
+    let chips = '';
+    ids.forEach(id => {
+      const b = map[id];
+      if (!b) return;
+      const nm = (b.name && (b.name[F.lang] || b.name.tr)) || id;
+      chips += '<span class="b-chip">' + F.icon(b.icon) + ' ' + F.esc(nm) + '</span>';
+    });
+    return chips ? '<span class="badge-chips">' + chips + '</span>' : '';
+  };
+
   /* ---- Kulüp avatarı ---- */
   F.clubAvatar = (c, size) => {
     size = size || 48;

@@ -186,7 +186,7 @@
     let h = '<div class="page"><div class="paper"><header class="paper-head">' +
       '<div class="paper-top">' + E(t('newspaperKicker')) + '</div>' +
       '<h1 class="paper-title">' + E(t('newspaperTitle')) + '</h1>' +
-      '<div class="paper-sub">' + E(t('newspaperWeek', { week: d.weekKey, range })) + '</div></header>';
+      '<div class="paper-sub">' + E(range) + '</div></header>';
     if (!posts.length) {
       h += '<div class="paper-empty">' + E(t('newspaperEmpty')) + '</div>';
     } else {

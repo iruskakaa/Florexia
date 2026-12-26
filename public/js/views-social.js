@@ -132,7 +132,7 @@
     h += '<div class="card p-head"><div class="p-head-top">' + F.avatar(u, 112, 'p-av') +
       '<div class="p-id"><div class="p-name">' + E(u.name) + '</div>' +
       '<div class="p-user">@' + E(u.username) + '</div>' +
-      '<div class="p-meta"><span class="badge lv">' + E(t('level')) + ' ' + u.level + '</span>' +
+      '<div class="p-meta"><span class="badge lv">' + E(t('level')) + ' ' + u.level + '</span>' + F.badgeChips(u) +
       (u.settings && u.settings.showOnline === false ? '' : '<span class="badge ' + (F.isOnline(u) ? 'on' : '') + '">' + (F.isOnline(u) ? '<span class="dot on"></span>' : '') + E(F.statusText(u)) + '</span>') + '</div>' +
       '<div class="muted small p-since">' + E(t('memberSince')) + ': ' + E(new Date(u.createdAt).toLocaleDateString()) + '</div></div></div>' +
       '<div class="p-bio">' + (u.bio ? E(u.bio) : '<span class="muted">' + E(t('noBio')) + '</span>') + '</div>' +
@@ -165,30 +165,6 @@
         (c.role === 'owner' ? ' • ' + E(t('clubRoleOwner')) : c.role === 'admin' ? ' • ' + E(t('clubRoleAdmin')) : '') + '</span></div></div>'
       ).join('') + '</div>';
     } else h += '<p class="muted">' + E(t('noClubsProfile')) + '</p>';
-    h += '</section>';
-
-    /* Rozetler */
-    const badgeDefs = (F.catalog && F.catalog.badges) || [];
-    const badgeMap = {};
-    badgeDefs.forEach(b => { badgeMap[b.id] = b; });
-    const earnedBadges = (u.badges || []).filter(id => badgeMap[id]);
-    h += '<section class="card" id="badges"><h3>' + F.icon('sparkle') + ' ' + E(t('badgesTitle')) + ' <span class="muted small">' + earnedBadges.length + '</span></h3>';
-    if (earnedBadges.length) {
-      h += '<div class="row wrap gap">' + earnedBadges.map(id => {
-        const b = badgeMap[id];
-        const bname = (b.name && (b.name[F.lang] || b.name.tr)) || id;
-        const equipped = u.equipped && u.equipped.badge === id;
-        let btn = '';
-        if (isMe) btn = '<button class="btn small ' + (equipped ? 'primary' : 'ghost') + '" data-act="' + (equipped ? 'unequip-badge' : 'equip-badge') + '" data-id="' + E(id) + '">' + E(equipped ? t('unequipBadge') : t('equipBadge')) + '</button>';
-        return '<span class="badge ' + (equipped ? 'on' : '') + '" style="display:inline-flex;align-items:center;gap:4px;">' + F.icon(b.icon) + ' ' + E(bname) + btn + '</span>';
-      }).join('') + '</div>';
-    } else {
-      h += '<p class="muted">' + E(t('noBadges')) + '</p>';
-    }
-    if (isMe && u.equipped && u.equipped.badge) {
-      const eb = badgeMap[u.equipped.badge];
-      if (eb) h += '<p class="muted small">' + F.icon(eb.icon) + ' ' + E((eb.name && (eb.name[F.lang] || eb.name.tr)) || u.equipped.badge) + '</p>';
-    }
     h += '</section>';
 
     /* Hediyeler: profilde gorunur, hediyeler buradan gonderilir */

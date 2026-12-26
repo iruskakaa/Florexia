@@ -25,7 +25,7 @@
     if (cat === 'gift') return '<div class="gi-big">' + F.icon(it.icon || 'gift') + '</div>';
     if (cat === 'ring') return '<div class="gi-big ring-big">' + F.ringStars(it.id) + '</div>';
     if (cat === 'hat') return hatPreview(it.id);
-    if (cat === 'shoe') return '<img class="shoe-pv" src="/img/shoes/' + E(it.id) + '.svg?v=1" alt="">';
+    if (cat === 'shoe') return '<img class="shoe-pv" src="/img/shoes/' + E(it.id) + '.svg?v=2" alt="">';
     if (cat === 'color') return '<div class="skin-dot" style="background:' + E(it.color) + '"></div>';
     if (cat === 'skin') return '<div class="skin-dot" style="background:' + E(it.color) + '"></div>';
     return '<div class="gi-big">' + F.icon('sparkle') + '</div>';

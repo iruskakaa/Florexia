@@ -51,6 +51,7 @@
     tb.innerHTML = '<button class="brand" id="brandBtn"><img class="brand-cat" src="/img/splash/cat-sit.svg" alt=""><span>Florexia</span></button>' +
       '<div class="hud-xp">' +
       '<span class="lv-badge" title="' + E(t('level')) + '">' + F.fmt(lvl) + '</span>' +
+      F.badgeChips(me) +
       '<div class="xp-wrap"><div class="xp-top"><span>' + E(me.name) + '</span><span>' + F.fmt(xp) + ' / ' + F.fmt(xpNext) + ' XP</span></div>' +
       '<div class="xp-bar"><i style="width:' + xpPct + '%"></i></div></div></div>' +
       '<div class="tb-right">' +

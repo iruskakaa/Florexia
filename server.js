@@ -455,7 +455,6 @@ api.post('/quests/claim', auth, (req, res) => {
   u.questCounts[q.id] = (u.questCounts[q.id] || 0) + 1;
   const nq = D.pickQuest(u, [q.id]);
   u.quests[idx] = nq || { id: 'q_play3', progress: 0, done: false };
-  addXp(u, 30);
   D.save(); pushMe(u);
   res.json({ ok: true, given, user: pub(u) });
 });
@@ -978,6 +977,7 @@ api.get('/newspaper', auth, (req, res) => {
     if (!u) continue;
     for (const p of (u.posts || [])) {
       if (!p || !(p.ts >= start && p.ts < end)) continue;
+      if (!(p.likes || []).length) continue;
       posts.push({
         id: p.id, author: baseUser(u), media: p.media, caption: p.caption || '', ts: p.ts,
         likes: (p.likes || []).length, comments: (p.comments || []).length

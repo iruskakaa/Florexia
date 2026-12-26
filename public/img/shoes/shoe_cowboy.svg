@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><ellipse cx="128" cy="218" rx="92" ry="14" fill="rgba(0,0,0,.3)"/><g stroke-linejoin="round" stroke-linecap="round">
-<g filter="drop-shadow(0 4px 5px rgba(0,0,0,.35))">
+<g>
 <path d="M94 44 Q128 32 162 44 L166 148 Q200 152 218 176 Q224 198 200 206 L106 206 Q84 206 88 186 L74 190 Q62 190 66 176 Q74 156 94 148 Z" fill="#7a4a2a" stroke="#3a2010" stroke-width="7"/>
 <path d="M92 56 Q128 44 164 56 L165 78 Q128 66 92 78 Z" fill="#d9b56b" stroke="#3a2010" stroke-width="4"/>
 <path d="M104 90 Q128 112 154 92 M112 112 Q128 130 148 114" stroke="#d9b56b" stroke-width="3.5" fill="none" opacity=".9"/>
