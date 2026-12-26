@@ -80,6 +80,8 @@
     if (!room) return;
     if (room.music) { if (!F.music.isPlaying(room.music)) F.music.play(room.music); }
     else if (F.music.current && String(F.music.current).startsWith('track_')) F.music.stop();
+    F.currentRoom = room;
+    if (F._profileFromRoom) return;
     showRoom(room);
     if (!room.playing && F.hideGameScreen) F.hideGameScreen();
   }
@@ -338,6 +340,12 @@
 
   F.leaveProfileToRoom = () => {
     F._profileFromRoom = false;
+    F.profileUserId = null;
+    F.view = 'lobby';
+    if (F.renderChrome) F.renderChrome();
+    const view = document.getElementById('view');
+    if (view) view.scrollTop = 0;
+    try { if (F.views && F.views.lobby) F.views.lobby(); } catch (e) { console.error(e); }
     const el = scr();
     if (el) el.classList.remove('hidden');
     document.body.classList.add('in-room');
