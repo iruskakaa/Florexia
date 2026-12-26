@@ -57,6 +57,7 @@
     const targetId = F.profileUserId || (F.me && F.me.id);
     if (!targetId) return;
     root.innerHTML = '<div class="loading">' + E(t('loading')) + '</div>';
+    if (!F.catalog) await F.ensureCatalog();
     const r = await F.api('/user/' + targetId);
     if (!r.ok) { root.innerHTML = '<div class="empty">' + E(F.err(r.error)) + '</div>'; return; }
     const u = r.data.user, rel = r.data.relation;
@@ -93,6 +94,12 @@
     }
     h += '<button class="btn ghost small" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button>';
     h += '<button class="btn ghost small danger" data-act="block">' + F.icon('ban') + ' ' + E(t('block')) + '</button>';
+    h += '<button class="btn ghost small" data-act="vote-drama">' + F.icon('fire') + ' Drama</button>';
+    const ageDays = Math.floor((Date.now() - (u.createdAt || Date.now())) / 86400000) + 1;
+    const bfCount = (u.bestFriends || []).length;
+    if ((u.friends || []).length >= 200 && bfCount >= 10 && ageDays >= 100) {
+      h += '<button class="btn ghost small" data-act="vote-it">' + F.icon('sparkle') + ' IT</button>';
+    }
     return h;
   }
 
@@ -134,12 +141,36 @@
       statBox(t('fame'), F.icon('fame') + ' ' + F.fmt(u.fame), '+' + F.fmt(u.weeklyFame) + ' ' + t('week').toLowerCase()) +
       statBox(t('likeLevel'), F.icon('heart') + ' ' + F.fmt(u.likeCount)) +
       statBox(t('profLikes'), F.fmt((u.profileLikes || []).length)) +
-      statBox(t('postsLikesLabel'), F.fmt(u.postLikes)) +
+      statBox(t('posts'), F.fmt((u.posts || []).length)) +
       statBox(t('lbSheriff'), F.fmt(u.sheriffWins || 0)) +
       statBox(t('lbKiller'), F.fmt(u.killerWins || 0)) +
       statBox(t('lbInnocent'), F.fmt(u.innocentWins || 0)) +
       statBox(t('lbHero'), F.fmt(u.heroWins || 0)) +
       '</div>';
+
+    /* Rozetler */
+    const badgeDefs = (F.catalog && F.catalog.badges) || [];
+    const badgeMap = {};
+    badgeDefs.forEach(b => { badgeMap[b.id] = b; });
+    const earnedBadges = (u.badges || []).filter(id => badgeMap[id]);
+    h += '<section class="card" id="badges"><h3>' + F.icon('sparkle') + ' ' + E(t('badgesTitle')) + ' <span class="muted small">' + earnedBadges.length + '</span></h3>';
+    if (earnedBadges.length) {
+      h += '<div class="row wrap gap">' + earnedBadges.map(id => {
+        const b = badgeMap[id];
+        const bname = (b.name && (b.name[F.lang] || b.name.tr)) || id;
+        const equipped = u.equipped && u.equipped.badge === id;
+        let btn = '';
+        if (isMe) btn = '<button class="btn small ' + (equipped ? 'primary' : 'ghost') + '" data-act="' + (equipped ? 'unequip-badge' : 'equip-badge') + '" data-id="' + E(id) + '">' + E(equipped ? t('unequipBadge') : t('equipBadge')) + '</button>';
+        return '<span class="badge ' + (equipped ? 'on' : '') + '" style="display:inline-flex;align-items:center;gap:4px;">' + F.icon(b.icon) + ' ' + E(bname) + btn + '</span>';
+      }).join('') + '</div>';
+    } else {
+      h += '<p class="muted">' + E(t('noBadges')) + '</p>';
+    }
+    if (isMe && u.equipped && u.equipped.badge) {
+      const eb = badgeMap[u.equipped.badge];
+      if (eb) h += '<p class="muted small">' + F.icon(eb.icon) + ' ' + E((eb.name && (eb.name[F.lang] || eb.name.tr)) || u.equipped.badge) + '</p>';
+    }
+    h += '</section>';
 
     /* Hediyeler: profilde gorunur, hediyeler buradan gonderilir */
     const giftDefs = (F.catalog && F.catalog.gifts) || [];
@@ -169,7 +200,7 @@
     h += '<div class="cards-list">';
     (u.marriages || []).forEach(m => {
       const p = map[m.partnerId];
-      const days = Math.floor((now - m.since) / DAY);
+      const days = Math.floor((now - m.since) / DAY) + 1;
       const sub = F.ringStars(m.ringId) + ' ' + E(F.ringName(m.ringId)) + ' • ' + E(t('marriedDays', { n: days }));
       h += personCard(p, sub, isMe ? '<button class="btn small danger" data-act="divorce" data-id="' + E(m.partnerId) + '">' + E(t('divorce')) + '</button>' : '', 'view', m.partnerId);
     });
@@ -185,8 +216,8 @@
     const bestMap = new Map();
     (u.bestFriends || []).forEach(b => bestMap.set(b.userId, { since: b.since, manual: true }));
     (u.friends || []).forEach(f => {
-      const fd = Math.floor((now - f.since) / DAY);
-      if (fd >= 300) {
+      const fd = Math.floor((now - f.since) / DAY) + 1;
+      if (fd >= 100) {
         const cur = bestMap.get(f.userId);
         if (!cur) bestMap.set(f.userId, { since: f.since, manual: false });
         else cur.since = Math.min(cur.since, f.since);
@@ -196,8 +227,8 @@
     h += '<section class="card"><h3>' + F.icon('heart') + ' ' + E(t('bestFriends')) + ' <span class="muted small">' + bestList.length + '</span></h3>' +
       '<div class="cards-list">';
     bestList.forEach(([id, info]) => {
-      const days = Math.floor((now - info.since) / DAY);
-      const sub = E(F.days(days)) + (info.manual ? ' • ' + F.icon('fame') : ' • 300+');
+      const days = Math.floor((now - info.since) / DAY) + 1;
+      const sub = E(F.days(days)) + (info.manual ? ' • ' + F.icon('fame') : ' • 100+');
       const act = (isMe && info.manual) ? '<button class="btn small ghost" data-act="remove-best" data-id="' + E(id) + '">' + E(t('bestRemove')) + '</button>' : '';
       h += personCard(map[id], sub, act, 'view', id);
     });
@@ -222,7 +253,7 @@
     if (!friends.length) h += '<p class="muted">' + E(isMe ? t('noFriends') : t('noFriendsOther')) + '</p>';
     friends.forEach(f => {
       const p = map[f.userId];
-      const days = Math.floor((now - f.since) / DAY);
+      const days = Math.floor((now - f.since) / DAY) + 1;
       const isBest = bestMap.has(f.userId);
       const act = isMe ? (isBest && bestMap.get(f.userId).manual
         ? '<button class="btn small ghost" data-act="remove-best" data-id="' + E(f.userId) + '">' + E(t('bestRemove')) + '</button>'
@@ -249,7 +280,7 @@
     if (isMe) {
       h += '<div class="composer"><textarea id="postCaption" rows="2" placeholder="' + E(t('postPlaceholder')) + '"></textarea>' +
         '<div id="postPreview" class="post-preview">' + (F.postMedia ? '<img src="' + E(F.postMedia) + '">' : '') + '</div>' +
-        '<div class="row gap wrap"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + ' (GIF ' + E(t('gifSupported')) + ')<input type="file" accept="image/*" id="postFile"></label>' +
+        '<div class="row gap wrap"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + ' (' + E(t('gifSupported')) + ')<input type="file" accept="image/*" id="postFile"></label>' +
         '<button class="btn ghost small" data-act="post-url">' + F.icon('link') + ' ' + E(t('orUrl')) + '</button>' +
         '<button class="btn primary small" data-act="post-share">' + E(t('sharePost')) + '</button></div></div>';
     }
@@ -316,6 +347,32 @@
           const r = await F.api('/like/' + u.id, 'POST');
           if (!r.ok) return F.toastErr(r.error);
           F.views.profile();
+          return;
+        }
+        if (act === 'equip-badge') {
+          const r = await F.api('/equip', 'POST', { slot: 'badge', itemId: id });
+          if (!r.ok) return F.toastErr(r.error);
+          if (r.data.user) F.setMe(r.data.user);
+          F.views.profile();
+          return;
+        }
+        if (act === 'unequip-badge') {
+          const r = await F.api('/equip', 'POST', { slot: 'badge', itemId: '' });
+          if (!r.ok) return F.toastErr(r.error);
+          if (r.data.user) F.setMe(r.data.user);
+          F.views.profile();
+          return;
+        }
+        if (act === 'vote-drama') {
+          const r = await F.api('/badges/vote', 'POST', { type: 'drama', targetId: u.id });
+          if (!r.ok) return F.toastErr(r.error);
+          F.toast('Oy verildi', 'ok');
+          return;
+        }
+        if (act === 'vote-it') {
+          const r = await F.api('/badges/vote', 'POST', { type: 'it', targetId: u.id });
+          if (!r.ok) return F.toastErr(r.error);
+          F.toast('Oy verildi', 'ok');
           return;
         }
         if (act === 'add-friend') {
@@ -573,7 +630,7 @@
       '<h3>' + F.icon('fame') + ' ' + E(t('bestAdd')) + '</h3>' +
       (list.length ? '<div class="cards-list">' + list.map(f => {
         const p = map[f.userId];
-        return personCard(p, E(t('friendSince', { n: Math.floor((Date.now() - f.since) / DAY) })), '<button class="btn small primary" data-bf="' + E(f.userId) + '">' + E(t('add')) + '</button>');
+        return personCard(p, E(t('friendSince', { n: Math.floor((Date.now() - f.since) / DAY) + 1 })), '<button class="btn small primary" data-bf="' + E(f.userId) + '">' + E(t('add')) + '</button>');
       }).join('') + '</div>' : '<p class="muted">' + E(t('noFriendsToPick')) + '</p>') +
       '<div class="row end"><button class="btn ghost" data-close>' + E(t('close')) + '</button></div>'
     );
@@ -700,7 +757,7 @@
     if (!friends.length) h += '<p class="muted">' + E(t('noFriends')) + '</p>';
     friends.forEach(f => {
       const p = map[f.userId];
-      const days = Math.floor((now - f.since) / DAY);
+      const days = Math.floor((now - f.since) / DAY) + 1;
       const act = '<div class="card-actions">' +
         '<button class="btn small ghost" data-fr="message" data-id="' + E(f.userId) + '">' + F.icon('messages') + '</button>' +
         '<button class="btn small ghost" data-fr="best" data-id="' + E(f.userId) + '">' + (bestIds.has(f.userId) ? F.icon('fame') : F.icon('fame', 'off')) + '</button>' +

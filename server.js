@@ -27,6 +27,62 @@ app.use((req, res, next) => {
   next();
 });
 const DAY = 86400000;
+
+function bestFriendBadgeCountServer(u, nowTs) {
+  const set = new Set((u.bestFriends || []).map(b => b.userId));
+  for (const f of (u.friends || [])) {
+    const days = Math.floor((nowTs - f.since) / DAY) + 1;
+    if (days >= 100) set.add(f.userId);
+  }
+  return set.size;
+}
+function eligibleForIt(u) {
+  if (!u) return false;
+  const ageDays = Math.floor((Date.now() - (u.createdAt || Date.now())) / DAY) + 1;
+  return (u.friends || []).length >= 200 && bestFriendBadgeCountServer(u, Date.now()) >= 10 && ageDays >= 100;
+}
+function closeBadgeVotePeriod(type, p) {
+  if (!p || !p.votes) return;
+  const tally = {};
+  for (const targetId of Object.values(p.votes)) {
+    tally[targetId] = (tally[targetId] || 0) + 1;
+  }
+  const badgeId = type === 'drama' ? null : null; // gender-specific handled below
+  const maleBadge = type === 'drama' ? 'drama_king' : 'it_boy';
+  const femaleBadge = type === 'drama' ? 'drama_queen' : 'it_girl';
+  for (const gender of ['e', 'k']) {
+    let bestId = null, bestVotes = 0;
+    for (const [targetId, count] of Object.entries(tally)) {
+      const u = getUser(targetId);
+      if (!u || u.gender !== gender) continue;
+      if (type === 'it' && !eligibleForIt(u)) continue;
+      if (count > bestVotes) { bestVotes = count; bestId = targetId; }
+    }
+    if (bestId && bestVotes > 0) {
+      const u = getUser(bestId);
+      if (u) {
+        u.badges = Array.isArray(u.badges) ? u.badges : [];
+        const bid = gender === 'e' ? maleBadge : femaleBadge;
+        if (!u.badges.includes(bid)) u.badges.push(bid);
+        D.refreshBadges(u);
+      }
+    }
+  }
+  D.save();
+}
+function ensureBadgeVotePeriod(type) {
+  const nowTs = now();
+  let p = D.db.badgeVotes && D.db.badgeVotes[type];
+  if (!p || nowTs >= p.periodEnd) {
+    if (p) closeBadgeVotePeriod(type, p);
+    const len = type === 'drama' ? 60 * DAY : 120 * DAY;
+    p = { periodStart: nowTs, periodEnd: nowTs + len, votes: {} };
+    if (!D.db.badgeVotes) D.db.badgeVotes = { drama: null, it: null };
+    D.db.badgeVotes[type] = p;
+    D.save();
+  }
+  return p;
+}
 const ROOM_MAX = 10;
 const GAME_TIME = 8 * 60 * 1000;
 
@@ -64,7 +120,7 @@ function emitUser(userId, event, data) {
   if (!set) return;
   for (const s of set) s.emit(event, data);
 }
-function pushMe(u) { emitUser(u.id, 'me', pub(u)); }
+function pushMe(u) { if (u) { D.refreshBadges(u); D.save(); } emitUser(u.id, 'me', pub(u)); }
 function notify(userId, payload) { emitUser(userId, 'notify', payload); }
 function broadcastPresence() {
   const map = {};
@@ -112,7 +168,7 @@ const isBlocked = (u, otherId) => u.blocked.includes(otherId);
 const blockedEither = (a, b) => isBlocked(a, b) || isBlocked(b, a);
 const friendDays = (u, otherId) => {
   const f = u.friends.find(f => f.userId === otherId);
-  return f ? Math.floor((now() - f.since) / DAY) : 0;
+  return f ? Math.floor((now() - f.since) / DAY) + 1 : 0;
 };
 function cleanText(v, max) {
   if (typeof v !== 'string') return '';
@@ -166,7 +222,7 @@ api.post('/login', (req, res) => {
   res.json({ token: u.token, user: pub(u) });
 });
 
-api.get('/me', auth, (req, res) => res.json({ user: pub(req.user) }));
+api.get('/me', auth, (req, res) => { ensureBadgeVotePeriod('drama'); ensureBadgeVotePeriod('it'); D.refreshBadges(req.user); D.save(); res.json({ user: pub(req.user) }); });
 
 api.patch('/profile', auth, (req, res) => {
   const u = req.user, b = req.body;
@@ -210,6 +266,7 @@ api.post('/username', auth, (req, res) => {
 
 api.get('/user/:id', auth, (req, res) => {
   const u = req.user, t = getUser(req.params.id);
+  if (t) { D.refreshBadges(t); D.save(); }
   if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
   const relation = {
     isMe: t.id === u.id,
@@ -360,6 +417,9 @@ api.post('/equip', auth, (req, res) => {
   } else if (slot === 'frame') {
     if (!u.inventory.frames.includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });
     u.equipped.frame = id;
+  } else if (slot === 'badge') {
+    if (id !== '' && !(u.badges || []).includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });
+    u.equipped.badge = id || '';
   } else {
     return res.status(400).json({ error: 'BAD_ITEM' });
   }
@@ -451,6 +511,7 @@ api.post('/friends/respond', auth, (req, res) => {
 api.post('/friends/remove', auth, (req, res) => {
   const u = req.user, t = getUser(req.body.userId);
   if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  u.friendRemovals = (u.friendRemovals || 0) + 1;
   u.friends = u.friends.filter(f => f.userId !== t.id);
   t.friends = t.friends.filter(f => f.userId !== u.id);
   u.bestFriends = u.bestFriends.filter(b => b.userId !== t.id);
@@ -462,6 +523,7 @@ api.post('/friends/remove', auth, (req, res) => {
 api.post('/block', auth, (req, res) => {
   const u = req.user, t = getUser(req.body.userId);
   if (!t || t.id === u.id) return res.status(400).json({ error: 'BAD' });
+  t.blockedCount = (t.blockedCount || 0) + 1;
   if (!u.blocked.includes(t.id)) u.blocked.push(t.id);
   u.friends = u.friends.filter(f => f.userId !== t.id);
   t.friends = t.friends.filter(f => f.userId !== u.id);
@@ -477,6 +539,7 @@ api.post('/unblock', auth, (req, res) => {
 api.post('/report', auth, (req, res) => {
   const u = req.user, t = getUser(req.body.userId);
   if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  t.reportedCount = (t.reportedCount || 0) + 1;
   D.db.reports.push({ id: crypto.randomBytes(5).toString('hex'), by: u.id, byName: u.username, target: t.id, targetName: t.username, reason: cleanText(req.body.reason, 300), context: cleanText(req.body.context, 100), ts: now() });
   D.save();
   res.json({ ok: true });
@@ -487,9 +550,36 @@ api.post('/bestfriend', auth, (req, res) => {
   if (!t || !areFriends(u, t.id)) return res.status(400).json({ error: 'NOT_FRIENDS' });
   if (req.body.add) {
     if (!u.bestFriends.some(b => b.userId === t.id)) u.bestFriends.push({ userId: t.id, since: now() });
-  } else u.bestFriends = u.bestFriends.filter(b => b.userId !== t.id);
+  } else { u.bestFriends = u.bestFriends.filter(b => b.userId !== t.id); u.bestFriendRemovals = (u.bestFriendRemovals || 0) + 1; }
   D.save(); pushMe(u);
   res.json({ ok: true, user: pub(u) });
+});
+
+/* ----- Rozet oylaması ----- */
+api.get('/badges/vote/status', auth, (req, res) => {
+  ensureBadgeVotePeriod('drama'); ensureBadgeVotePeriod('it');
+  const u = req.user;
+  const out = {};
+  for (const type of ['drama', 'it']) {
+    const p = D.db.badgeVotes[type];
+    out[type] = { periodEnd: p.periodEnd, voted: !!(p.votes && p.votes[u.id]), targetId: p.votes ? p.votes[u.id] : null };
+  }
+  res.json({ status: out, eligibleIt: eligibleForIt(u) });
+});
+api.post('/badges/vote', auth, (req, res) => {
+  const u = req.user;
+  const type = req.body.type === 'it' ? 'it' : (req.body.type === 'drama' ? 'drama' : null);
+  const targetId = req.body.targetId;
+  if (!type) return res.status(400).json({ error: 'BAD' });
+  const t = getUser(targetId);
+  if (!t || t.id === u.id) return res.status(400).json({ error: 'BAD' });
+  if (blockedEither(u, t)) return res.status(400).json({ error: 'BLOCKED' });
+  if (type === 'it' && !eligibleForIt(t)) return res.status(400).json({ error: 'NOT_ELIGIBLE' });
+  const p = ensureBadgeVotePeriod(type);
+  if (!p.votes) p.votes = {};
+  p.votes[u.id] = t.id;
+  D.save();
+  res.json({ ok: true });
 });
 
 /* ----- Evlilik ----- */
@@ -530,6 +620,8 @@ api.post('/marriage/respond', auth, (req, res) => {
   const t = now();
   from.marriages.push({ partnerId: u.id, ringId: p.ringId, since: t, by: from.id });
   u.marriages.push({ partnerId: from.id, ringId: p.ringId, since: t, by: from.id });
+  from.marriageCount = (from.marriageCount || 0) + 1;
+  u.marriageCount = (u.marriageCount || 0) + 1;
   progress(from, 'marry', 1); progress(u, 'marry', 1);
   addXp(from, 40); addXp(u, 40);
   D.save(); pushMe(from); pushMe(u);
@@ -543,9 +635,11 @@ api.post('/divorce', auth, (req, res) => {
   if (!p) return res.status(404).json({ error: 'NOT_FOUND' });
   const m = u.marriages.find(m => m.partnerId === p.id);
   if (!m) return res.status(400).json({ error: 'NOT_MARRIED' });
-  const t = now(), days = Math.floor((t - m.since) / DAY);
+  const t = now(), days = Math.floor((t - m.since) / DAY) + 1;
   u.marriages = u.marriages.filter(x => x.partnerId !== p.id);
   p.marriages = p.marriages.filter(x => x.partnerId !== u.id);
+  u.divorceCount = (u.divorceCount || 0) + 1;
+  p.divorceCount = (p.divorceCount || 0) + 1;
   u.exMarriages.unshift({ partnerId: p.id, ringId: m.ringId, days, endedAt: t });
   p.exMarriages.unshift({ partnerId: u.id, ringId: m.ringId, days, endedAt: t });
   const prop = getUser(m.by);
@@ -645,6 +739,7 @@ api.post('/conversations/:id/message', auth, (req, res) => {
   if (!Array.isArray(c.messages)) c.messages = [];
   const text = cleanText(req.body.text, 2000);
   if (!text) return res.status(400).json({ error: 'EMPTY' });
+  if (/ship/i.test(text)) { u.shipCount = (u.shipCount || 0) + 1; D.save(); pushMe(u); }
   const msg = { id: crypto.randomBytes(5).toString('hex'), from: u.id, text, ts: now(), readBy: [u.id] };
   c.messages.push(msg);
   if (c.messages.length > 500) c.messages.shift();
@@ -688,7 +783,7 @@ api.get('/leaderboard', auth, (req, res) => {
     const p = getUser(m.partnerId); if (!p) continue;
     const key = [u.id, p.id].sort().join('|');
     if (seenM.has(key)) continue; seenM.add(key);
-    marriages.push({ a: base(u), b: base(p), value: Math.floor((now() - m.since) / DAY), ringId: m.ringId });
+    marriages.push({ a: base(u), b: base(p), value: Math.floor((now() - m.since) / DAY) + 1, ringId: m.ringId });
   }
   marriages.sort((x, y) => y.value - x.value);
 
@@ -699,10 +794,10 @@ api.get('/leaderboard', auth, (req, res) => {
     const a = u.bestFriends.find(x => x.userId === p.id);
     const b = p.bestFriends.find(x => x.userId === u.id);
     let days = 0, isBest = false;
-    if (a) { days = Math.max(days, Math.floor((now() - a.since) / DAY)); isBest = true; }
-    if (b) { days = Math.max(days, Math.floor((now() - b.since) / DAY)); isBest = true; }
-    const fd = Math.floor((now() - f.since) / DAY);
-    if (fd >= 300) { days = Math.max(days, fd); isBest = true; }
+    if (a) { days = Math.max(days, Math.floor((now() - a.since) / DAY) + 1); isBest = true; }
+    if (b) { days = Math.max(days, Math.floor((now() - b.since) / DAY) + 1); isBest = true; }
+    const fd = Math.floor((now() - f.since) / DAY) + 1;
+    if (fd >= 100) { days = Math.max(days, fd); isBest = true; }
     if (isBest) bf.push({ a: base(u), b: base(p), value: days });
   }
   bf.sort((x, y) => y.value - x.value);
@@ -746,7 +841,7 @@ api.post('/users/batch', auth, (req, res) => {
 });
 
 api.get('/catalog', auth, (req, res) => {
-  res.json({ shop: D.SHOP, gifts: D.GIFTS, hats: D.HATS, skins: D.SKINS, colors: D.COLORS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL });
+  res.json({ shop: D.SHOP, gifts: D.GIFTS, hats: D.HATS, skins: D.SKINS, colors: D.COLORS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL, badges: D.BADGES });
 });
 
 app.use('/api', api);
@@ -985,6 +1080,7 @@ function doAction(room, id, p) {
     if (best) {
       p.cd = 3;
       const t = g.players[best];
+      if (t && t.role === 'killer') p.heroKilledKiller = true;
       io.to('room:' + room.code).emit('gameev', { type: 'shot', by: id, x: t.x, y: t.y, f: t.f });
       killPlayer(room, best, 'shot', id);
     }
@@ -1014,9 +1110,10 @@ function finishGame(room, winner, reason) {
       progress(u, 'play_games', 1);
       if (won) {
         progress(u, 'win_games', 1);
+        u.gameWins = (u.gameWins || 0) + 1;
         if (p.role === 'sheriff') { u.sheriffWins = (u.sheriffWins || 0) + 1; progress(u, 'win_sheriff', 1); }
         if (p.role === 'killer') { u.killerWins = (u.killerWins || 0) + 1; progress(u, 'win_killer', 1); }
-        if (p.role === 'rescuer') { u.heroWins = (u.heroWins || 0) + 1; progress(u, 'win_hero', 1); }
+        if (p.role === 'rescuer' && p.heroKilledKiller) { u.heroWins = (u.heroWins || 0) + 1; progress(u, 'win_hero', 1); }
         if (p.role === 'innocent' && p.alive) { u.innocentWins = (u.innocentWins || 0) + 1; }
       }
       addXp(u, won ? 100 : 40);
@@ -1107,6 +1204,10 @@ io.on('connection', (socket) => {
     sockets.get(u.id).add(socket);
     onlineSet.add(u.id);
     u.lastSeen = now();
+    u.loginCount = (u.loginCount || 0) + 1;
+    const hr = new Date().getHours();
+    if (hr >= 22 || hr < 6) u.nightCount = (u.nightCount || 0) + 1; else u.dayCount = (u.dayCount || 0) + 1;
+    D.save();
     socket.emit('me', pub(u));
     broadcastPresence();
     const room = roomOfUser(u.id);
@@ -1209,6 +1310,7 @@ io.on('connection', (socket) => {
     if (!room) return;
     const text = cleanText(data.text, 200);
     if (!text) return;
+    if (/ship/i.test(text)) { u.shipCount = (u.shipCount || 0) + 1; D.save(); pushMe(u); }
     room.chat.push({ from: u.id, name: u.name, avatar: u.avatar, frame: u.equipped.frame, text, ts: now() });
     if (room.chat.length > 80) room.chat.shift();
     broadcastRoom(room);

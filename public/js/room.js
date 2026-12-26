@@ -272,7 +272,7 @@
     const map = await F.fetchUsers((p.marriages || []).map(m => m.partnerId));
     const marr = (p.marriages || []).map(m => {
       const partner = map[m.partnerId];
-      const days = Math.floor((Date.now() - m.since) / 86400000);
+      const days = Math.floor((Date.now() - m.since) / 86400000) + 1;
       return '<div class="kv"><span>' + F.ringStars(m.ringId) + ' ' + E(t('marriedTo')) + '</span><b>' + E(partner ? partner.name : '?') + ' • ' + E(F.days(days)) + '</b></div>';
     }).join('');
     const m = F.modal('<div class="row center gap">' + F.avatar(p, 84) + '<div><h3>' + E(p.name) + (isHost ? ' ' + F.icon('crown') : '') + '</h3><span class="muted small">@' + E(p.username) + ' • ' + E(t('level')) + ' ' + p.level + '</span></div></div>' +
