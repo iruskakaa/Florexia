@@ -8,7 +8,16 @@
 
   function avPreview(frameId) {
     const m = F.me;
-    return F.avatar({ name: m.name, avatar: m.avatar, frame: frameId || (m.equipped && m.equipped.frame), gender: m.gender }, 64);
+    return F.avatar({ name: m.name, avatar: F.previewAvatarSrc(m.avatar), frame: frameId || (m.equipped && m.equipped.frame), gender: m.gender }, 64);
+  }
+  /* Büyük avatarın küçük kopyası hazır olunca kartlardaki önizlemeleri güncelle */
+  function hydratePreviews(root) {
+    const a = (F.me && F.me.avatar) || '';
+    if (a.length <= F.BIG_AVATAR || (F.thumbFor === a && F.thumb)) return;
+    F.makeAvatarThumb(a, (url) => {
+      if (!document.body.contains(root)) return;
+      root.querySelectorAll('.shop-item .si-visual .av-core img').forEach(im => { im.src = url; });
+    });
   }
   /* Şapka önizlemesi: küçük karakter başı, şapka kafaya oturmuş halde */
   function hatPreview(hatId) {
@@ -75,6 +84,7 @@
     if (!items.length) h += '<p class="muted center">' + E(t('none')) + '</p>';
     h += '</div></div>';
     root.innerHTML = h;
+    hydratePreviews(root);
 
     root.querySelectorAll('[data-shopcat]').forEach(b => b.addEventListener('click', () => { F.shopFilter = b.dataset.shopcat; F.views.shop(); }));
     root.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', async () => {
@@ -132,6 +142,7 @@
     if (!items.length) h += '<p class="muted center">' + E(t('wardrobeEmpty')) + '</p>';
     h += '</div></div>';
     root.innerHTML = h;
+    hydratePreviews(root);
 
     root.querySelectorAll('[data-wcat]').forEach(b => b.addEventListener('click', () => { F.wardrobeCat = b.dataset.wcat; F.views.wardrobe(); }));
     root.querySelectorAll('[data-equip]').forEach(b => b.addEventListener('click', async () => {

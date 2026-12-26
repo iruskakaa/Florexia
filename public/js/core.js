@@ -181,6 +181,45 @@
     return '<div class="av f-' + F.esc(frame) + ' ' + g + ' ' + (isSvgFrame ? 'svg-frame ' : '') + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px">' + frameImg + '<div class="av-core">' + inner + '</div></div>';
   };
 
+  /* ---- Çoklu avatar önizlemeleri ---- */
+  /* Büyük (ör. animasyonlu GIF) avatarlar mağaza kartlarında onlarca kez tekrarlanmasın:
+     bir kez 128px küçük JPEG'e indirilir, tüm önizlemeler bu kopyayı kullanır. */
+  F.BIG_AVATAR = 60000;
+  F.thumbFor = null; F.thumb = null;
+  F.makeAvatarThumb = (src, cb) => {
+    if (!src) return;
+    if (F.thumbFor === src && F.thumb) { if (cb) cb(F.thumb); return; }
+    if (F._thumbFor === src) { if (cb) F._thumbWait.push(cb); return; }
+    F._thumbFor = src; F._thumbWait = cb ? [cb] : [];
+    const done = (url) => {
+      F.thumbFor = src; F.thumb = url;
+      const list = F._thumbWait || []; F._thumbWait = []; F._thumbFor = null;
+      list.forEach(fn => { try { fn(url); } catch (e) { /* yok */ } });
+    };
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const S = 128;
+        const w = img.naturalWidth || img.width || S, h = img.naturalHeight || img.height || S;
+        const sc = Math.max(S / w, S / h);
+        const dw = w * sc, dh = h * sc;
+        const c = document.createElement('canvas'); c.width = S; c.height = S;
+        c.getContext('2d').drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
+        done(c.toDataURL('image/jpeg', 0.85));
+      } catch (e) { done(src); }
+    };
+    img.onerror = () => done(src);
+    img.src = src;
+  };
+  /* Önizlemede kullanılacak avatar kaynağı: büyükse küçük kopya hazır olana dek boş (harf) döner */
+  F.previewAvatarSrc = (avatar) => {
+    avatar = avatar || '';
+    if (avatar.length <= F.BIG_AVATAR) return avatar;
+    if (F.thumbFor === avatar && F.thumb) return F.thumb;
+    F.makeAvatarThumb(avatar);
+    return '';
+  };
+
   /* ---- Kazanılan rozetler (seviyenin yanında gösterilir) ---- */
   F.badgeChips = (u) => {
     const ids = (u && u.badges) || [];
