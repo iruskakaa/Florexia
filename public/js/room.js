@@ -8,13 +8,27 @@
   F.views.lobby = async () => {
     const root = $('#view');
     const friendIds = (F.me.friends || []).map(f => f.userId);
-    const map = await F.fetchUsers(friendIds);
+    const [map, storyRes] = await Promise.all([F.fetchUsers(friendIds), F.api('/stories')]);
+    const storyGroups = (storyRes.ok && storyRes.data && storyRes.data.stories) || [];
     const online = friendIds.filter(id => F.presence.has(id));
     let h = '<div class="page lobby-page">' +
       '<div class="card hero"><div><h2>' + F.icon('sparkle') + ' ' + E(t('welcomeUser', { name: F.me.name })) + '</h2><p class="muted">' + E(t('tagline')) + '</p></div>' +
       '<div class="hero-btns"><button class="btn primary big" id="lbCreate">' + F.icon('house') + ' ' + E(t('createRoom')) + '</button>' +
       '<button class="btn big" id="lbQuick">' + F.icon('door') + ' ' + E(t('joinRoom')) + '</button></div>' +
       '<div class="code-row"><input id="lbCode" maxlength="4" placeholder="' + E(t('codePlaceholder')) + '"><button class="btn ghost" id="lbCodeBtn">' + E(t('joinByCode')) + '</button></div></div>';
+
+    // 24 saatlik hikayeler: herkes görür, beğenilir, süresi dolunca kaybolur.
+    h += '<section class="card stories-card"><div class="stories-head"><h3>' + F.icon('sparkle') + ' ' + E(t('storiesTitle')) + '</h3>' +
+      '<button class="btn primary small" id="storyAdd">' + F.icon('plus') + ' ' + E(t('addStory')) + '</button></div>';
+    if (!storyGroups.length) h += '<p class="muted small stories-empty">' + E(t('noStories')) + '</p>';
+    else {
+      h += '<div class="stories-row">' + storyGroups.map((g, i) =>
+        '<button class="story-item" data-sgi="' + i + '">' +
+        '<span class="story-ring ' + (g.userId === F.me.id ? 'mine' : '') + '"><span class="story-ring-in">' + F.avatar(g.user, 52) + '</span></span>' +
+        '<span class="story-name">' + E(g.userId === F.me.id ? t('myStoryLabel') : g.user.name) + '</span>' +
+        '<span class="story-time">' + E(F.timeAgo(g.ts)) + '</span></button>').join('') + '</div>';
+    }
+    h += '</section>';
 
     h += '<section class="card"><h3><span class="dot on"></span>' + E(t('onlineFriends')) + ' <span class="muted small">' + online.length + '</span></h3>';
     if (!online.length) h += '<p class="muted">' + E(t('noFriendsOnline')) + '</p>';
@@ -41,12 +55,106 @@
     root.querySelector('#lbCodeBtn').addEventListener('click', codeGo);
     root.querySelector('#lbCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') codeGo(); });
     root.querySelectorAll('[data-joinroom]').forEach(b => b.addEventListener('click', () => { if (F.socket) F.socket.emit('room:code', { code: b.dataset.joinroom }); }));
+    const storyAdd = root.querySelector('#storyAdd');
+    if (storyAdd) storyAdd.addEventListener('click', () => {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*,video/*';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        try {
+          const media = await F.readMedia(f, 1400);
+          const r = await F.api('/stories', 'POST', { media });
+          if (!r.ok) return F.toastErr(r.error);
+          F.toast(t('storyAdded'), 'ok');
+          F.views.lobby();
+        } catch (err) { F.toastErr(typeof err === 'string' ? err : 'BAD_IMAGE'); }
+      };
+      inp.click();
+    });
+    root.querySelectorAll('[data-sgi]').forEach(b => b.addEventListener('click', () => {
+      openStoryViewer(storyGroups, Number(b.dataset.sgi), 0);
+    }));
     F.viewClick(root, (e) => {
       if (e.target.closest('[data-joinroom]')) return;
       const v = e.target.closest('[data-act="view"]');
       if (v) F.openUserProfile(v.dataset.id);
     });
   };
+
+  /* ---------- 24 saatlik hikaye görüntüleyici ---------- */
+  function openStoryViewer(groups, gIdx, sIdx) {
+    if (!Array.isArray(groups) || !groups.length) return;
+    const g = groups[gIdx];
+    if (!g) return;
+    const list = g.stories || [];
+    if (!list.length) return;
+    sIdx = Math.max(0, Math.min(list.length - 1, sIdx));
+    const st = list[sIdx];
+    const u = g.user || { id: g.userId, name: '?', frame: 'frame_default' };
+    const isVideo = /^data:video|\.(mp4|webm)(\?|$)/i.test(st.media || '');
+    const media = isVideo
+      ? '<video src="' + E(st.media) + '" controls autoplay playsinline></video>'
+      : '<img src="' + E(st.media) + '" alt="">';
+    const mine = st.userId === F.me.id;
+    const m = F.modal(
+      '<div class="story-view">' +
+      '<div class="story-top"><div class="story-user">' + F.avatar(u, 36) +
+      '<div><b>' + E(u.name || '?') + '</b><span class="muted small">' + E(F.timeAgo(st.ts)) + ' • ' + (sIdx + 1) + '/' + list.length + '</span></div></div>' +
+      '<div class="story-top-btns">' + (mine ? '<button class="icon-btn" data-sdel="1" title="' + E(t('delete')) + '">' + F.icon('trash') + '</button>' : '') +
+      '<button class="icon-btn" data-sclose="1" title="' + E(t('close')) + '">' + F.icon('cross') + '</button></div></div>' +
+      '<div class="story-media">' + media + '</div>' +
+      '<div class="story-bar"><button class="pill-btn ' + (st.likedByMe ? 'liked' : '') + '" data-slike="1">' + (st.likedByMe ? F.icon('heart') : F.icon('heart', 'off')) + ' <span>' + E(st.likes || 0) + '</span></button>' +
+      '<button class="pill-btn" data-sprev="1"' + (gIdx === 0 && sIdx === 0 ? ' disabled' : '') + '>‹</button>' +
+      '<button class="pill-btn" data-snext="1"' + (gIdx === groups.length - 1 && sIdx === list.length - 1 ? ' disabled' : '') + '>›</button></div>' +
+      '</div>', { cls: 'story-modal' });
+    const back = document.querySelector('#modalRoot .modal-backdrop');
+    if (back) {
+      let sx = null;
+      back.addEventListener('touchstart', (e) => { sx = e.touches && e.touches.length ? e.touches[0].clientX : null; }, { passive: true });
+      back.addEventListener('touchend', (e) => {
+        if (sx == null) return;
+        const dx = (e.changedTouches && e.changedTouches.length ? e.changedTouches[0].clientX : sx) - sx;
+        sx = null;
+        if (Math.abs(dx) < 45) return;
+        if (dx < 0) goStory(1); else goStory(-1);
+      }, { passive: true });
+    }
+    function goStory(dir) {
+      if (dir > 0) {
+        if (sIdx < list.length - 1) return openStoryViewer(groups, gIdx, sIdx + 1);
+        if (gIdx < groups.length - 1) return openStoryViewer(groups, gIdx + 1, 0);
+      } else {
+        if (sIdx > 0) return openStoryViewer(groups, gIdx, sIdx - 1);
+        if (gIdx > 0) return openStoryViewer(groups, gIdx - 1, (groups[gIdx - 1].stories || []).length - 1);
+      }
+    }
+    m.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-sclose]')) return F.closeModal();
+      if (e.target.closest('[data-sprev]')) return goStory(-1);
+      if (e.target.closest('[data-snext]')) return goStory(1);
+      if (e.target.closest('[data-sdel]')) {
+        if (!(await F.confirm(t('delete'), t('confirmDeleteStory'), t('delete'), true))) return;
+        const r = await F.api('/stories/' + st.id, 'DELETE');
+        if (!r.ok) return F.toastErr(r.error);
+        F.closeModal();
+        F.views.lobby();
+        return;
+      }
+      if (e.target.closest('[data-slike]')) {
+        const r = await F.api('/stories/' + st.id + '/like', 'POST');
+        if (!r.ok) return F.toastErr(r.error);
+        st.likedByMe = !!r.data.liked;
+        st.likes = r.data.likes || 0;
+        const btn = m.querySelector('[data-slike]');
+        if (btn) {
+          btn.classList.toggle('liked', st.likedByMe);
+          btn.innerHTML = (st.likedByMe ? F.icon('heart') : F.icon('heart', 'off')) + ' <span>' + E(st.likes) + '</span>';
+        }
+      }
+    });
+  }
 
   /* ============================ ODA ============================ */
   const scr = () => document.getElementById('roomScreen');

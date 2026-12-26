@@ -14,7 +14,10 @@
   let feed = [];
   let endedAt = 0;
   let resultShown = false;
-  const view = { players: [], pos: {}, guns: [], state: null, timeLeft: 0, result: null, reason: '', results: null, walk: {}, moving: {} };
+  const view = { players: [], pos: {}, guns: [], bodies: [], alive: [], meeting: null, state: null, timeLeft: 0, result: null, reason: '', results: null, walk: {}, moving: {} };
+  let meetingChat = [];
+  let meetingVote = null;
+  const fmtSec = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const SHOE = { shoes_basic: '#3b3b44', shoes_sneakers: '#f4f4f4', shoes_boots: '#6b3e1d', shoes_heels: '#d81b60', shoes_neon: '#00e5ff' };
   const WEAPON = { weapon_black: '#2b2b33', weapon_gold: '#f5c542', weapon_ruby: '#e0355c', weapon_neon: '#00e5ff', weapon_ice: '#a8e6ff' };
   const KNIFE = { knife_black: '#2b2b33', knife_gold: '#f5c542', knife_ruby: '#e0355c', knife_neon: '#00e5ff', knife_ice: '#a8e6ff' };
@@ -55,7 +58,8 @@
     keys = { up: false, down: false, left: false, right: false };
     if (F.resetJoy) F.resetJoy();
     localCd = 0; feed = []; endedAt = 0; resultShown = false;
-    view.players = []; view.pos = {}; view.guns = []; view.state = 'playing'; view.timeLeft = 0;
+    closeMeetingUI();
+    view.players = []; view.pos = {}; view.guns = []; view.bodies = []; view.alive = []; view.meeting = null; view.state = 'playing'; view.timeLeft = 0;
     view.result = null; view.reason = ''; view.results = null; view.walk = {}; view.moving = {};
     el.classList.remove('hidden');
     document.body.classList.add('in-game');
@@ -79,7 +83,8 @@
     rafId = 0;
     keys = { up: false, down: false, left: false, right: false };
     if (F.resetJoy) F.resetJoy();
-    view.players = []; view.pos = {}; view.guns = []; view.results = null; view.result = null; view.walk = {}; view.moving = {};
+    closeMeetingUI();
+    view.players = []; view.pos = {}; view.guns = []; view.bodies = []; view.alive = []; view.meeting = null; view.results = null; view.result = null; view.walk = {}; view.moving = {};
     resultShown = false;
   };
 
@@ -91,6 +96,7 @@
   }
   function doAction() {
     if (!F.gameVisible()) return;
+    if (view.meeting) return;
     if (localCd > 0) return;
     const r = F.role;
     if (!r || r === 'innocent') return;
@@ -258,6 +264,18 @@
       ctx.restore();
     });
 
+    // ölü bedenler (rapor edilebilir)
+    (view.bodies || []).forEach(b => {
+      if (b.f !== floorIdx) return;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      const pulse = 0.5 + 0.5 * Math.sin(ts / 250);
+      ctx.fillStyle = 'rgba(255,60,90,' + (0.14 + 0.12 * pulse).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(0, 0, 27, 0, 7); ctx.fill();
+      drawIco('skull', 0, 0, 34);
+      ctx.restore();
+    });
+
     // oyuncular
     view.players.forEach(p => {
       const pos = view.pos[p.id];
@@ -293,12 +311,42 @@
     const btn = document.getElementById('hudAction');
     const meP = view.players.find(p => p.id === meId);
     const canAct = r === 'killer' || r === 'sheriff' || r === 'rescuer';
+    const inMeeting = !!view.meeting;
     if (btn) {
-      if (!canAct || !meP || !meP.a || view.state !== 'playing') btn.classList.add('hidden');
+      if (!canAct || !meP || !meP.a || view.state !== 'playing' || inMeeting) btn.classList.add('hidden');
       else {
         btn.classList.remove('hidden');
         btn.className = 'action-btn r-' + r + (localCd > 0 ? ' cd' : '');
         btn.innerHTML = localCd > 0 ? F.icon('hourglass') + ' ' + localCd.toFixed(1) : (r === 'killer' ? F.icon('knife') + ' ' + t('actionKill') : F.icon('gun') + ' ' + t('actionShoot'));
+      }
+    }
+    // Rapor et: sadece masum/şerif (kurtarıcı dahil) yakındaki bedeni bildirebilir.
+    const rpt = document.getElementById('hudReport');
+    if (rpt) {
+      let nearBody = null;
+      const mpos = view.pos[meId];
+      if (!inMeeting && meP && meP.a && view.state === 'playing' && r && r !== 'killer' && mpos) {
+        let bd = 82;
+        (view.bodies || []).forEach(b => {
+          if (!b.reportable || b.f !== mpos.f) return;
+          const d = Math.hypot(b.x - mpos.x, b.y - mpos.y);
+          if (d < bd) { bd = d; nearBody = b; }
+        });
+      }
+      if (nearBody) {
+        rpt.classList.remove('hidden');
+        rpt.dataset.body = nearBody.id;
+        rpt.innerHTML = F.icon('flag') + ' ' + E(t('reportBody'));
+      } else {
+        rpt.classList.add('hidden');
+        rpt.dataset.body = '';
+      }
+    }
+    if (view.meeting) {
+      const mt = document.getElementById('mtTimer');
+      if (mt) {
+        mt.textContent = fmtSec(view.meeting.timeLeft);
+        mt.classList.toggle('low', (view.meeting.timeLeft || 0) <= 15);
       }
     }
     const deadEl = document.getElementById('hudDead');
@@ -382,12 +430,19 @@
       const r = document.getElementById('hudResult');
       if (r) { r.classList.add('hidden'); r.innerHTML = ''; }
     }
+    const prevMeeting = view.meeting;
     view.state = s.state;
     view.timeLeft = s.timeLeft;
     view.result = s.result || null;
     view.reason = s.reason || view.reason || '';
     view.players = s.players || [];
     view.guns = s.guns || [];
+    view.bodies = s.bodies || [];
+    view.alive = s.alive || [];
+    view.meeting = s.meeting || null;
+    if (view.meeting && !prevMeeting) openMeetingUI();
+    else if (!view.meeting && prevMeeting) closeMeetingUI();
+    else if (view.meeting) syncMeetingUI();
     const seen = new Set();
     view.players.forEach(p => {
       seen.add(p.id);
@@ -408,6 +463,104 @@
     if (ev.type === 'shot') addFeed(t('eventShot', { name: nm(ev.by) }));
     else if (ev.type === 'death') addFeed(t('eventDeath', { name: nm(ev.target) }));
     else if (ev.type === 'pickup') addFeed(t('eventPickup', { name: nm(ev.by) }));
+    else if (ev.type === 'report') addFeed(t('eventReport', { name: nm(ev.by) }));
+  }
+
+  /* ---------- toplantı arayüzü ---------- */
+  function renderMeetingChat() {
+    const list = document.getElementById('mtChatList');
+    if (!list) return;
+    const blocked = (F.me && Array.isArray(F.me.blocked)) ? F.me.blocked : [];
+    list.innerHTML = meetingChat.filter(m => m && !blocked.includes(m.from)).map(m =>
+      '<div class="mt-msg ' + (m.from === meId ? 'own' : '') + '"><b>' + E(m.name || '?') + '</b> ' + E(m.text || '') + '</div>'
+    ).join('');
+    list.scrollTop = list.scrollHeight;
+  }
+  function markMeetingVote() {
+    const el = document.getElementById('meetingOverlay');
+    if (!el) return;
+    el.querySelectorAll('[data-mvote]').forEach(b => b.classList.toggle('sel', !!meetingVote && b.dataset.mvote === meetingVote));
+  }
+  function syncMeetingUI() {
+    const el = document.getElementById('meetingOverlay');
+    if (!el || !view.meeting) return;
+    const mv = view.meeting.myVote || null;
+    if (mv !== meetingVote) { meetingVote = mv; markMeetingVote(); }
+    const mt = document.getElementById('mtTimer');
+    if (mt) mt.textContent = fmtSec(view.meeting.timeLeft);
+  }
+  function closeMeetingUI() {
+    const el = document.getElementById('meetingOverlay');
+    if (el) el.remove();
+    meetingChat = [];
+    meetingVote = null;
+  }
+  function openMeetingUI() {
+    const el0 = gameEl();
+    if (!el0 || !view.meeting) return;
+    let el = document.getElementById('meetingOverlay');
+    if (el) el.remove();
+    el = document.createElement('div');
+    el.id = 'meetingOverlay';
+    el0.appendChild(el);
+    meetingVote = view.meeting.myVote || null;
+    const room = F.currentRoom || { players: [] };
+    const plist = room.players || [];
+    const nameOfP = (id) => { const p = plist.find(x => x.id === id); return p ? p.name : '?'; };
+    const reporterName = nameOfP(view.meeting.reporterId);
+    const targetName = nameOfP(view.meeting.targetId);
+    const aliveIds = Array.isArray(view.alive) ? view.alive : view.players.filter(p => p.a).map(p => p.id);
+    const meP = view.players.find(p => p.id === meId);
+    const canVote = !!(meP && meP.a);
+    const rows = aliveIds.filter(id => id !== meId).map(id => {
+      const info = plist.find(x => x.id === id) || { name: '?' };
+      return '<button class="mt-vote" data-mvote="' + E(id) + '">' + F.avatar(info, 30) + '<span>' + E(info.name) + '</span></button>';
+    }).join('');
+    el.innerHTML = '<div class="mt-card">' +
+      '<div class="mt-head"><div class="mt-title"><b>' + E(t('meetingTitle')) + '</b><span class="mt-sub">' + E(t('meetingStarted', { name: reporterName, target: targetName })) + '</span></div><span class="mt-timer" id="mtTimer">' + fmtSec(view.meeting.timeLeft) + '</span></div>' +
+      (canVote
+        ? '<div class="mt-votes"><div class="mt-votes-title">' + E(t('meetingVoteTitle')) + '</div><div class="mt-vote-grid">' + rows + '<button class="mt-vote mt-skip" data-mvote="skip">' + F.icon('cross') + '<span>' + E(t('meetingSkip')) + '</span></button></div></div>'
+        : '<p class="mt-ghost">' + E(t('meetingGhostNoVote')) + '</p>') +
+      '<div class="mt-chat"><div class="mt-chat-list" id="mtChatList"></div><div class="chat-input"><input id="mtChatInput" maxlength="200" placeholder="' + E(t('meetingChatPlaceholder')) + '"><button class="btn small primary" id="mtChatSend">' + E(t('send')) + '</button></div></div>' +
+      '</div>';
+    el.querySelectorAll('[data-mvote]').forEach(b => b.addEventListener('click', () => {
+      if (!F.socket) return;
+      F.socket.emit('meeting:vote', { targetId: b.dataset.mvote });
+    }));
+    const inp = el.querySelector('#mtChatInput');
+    const send = () => {
+      const tx = inp ? inp.value.trim() : '';
+      if (!tx) return;
+      if (inp) inp.value = '';
+      if (F.socket) F.socket.emit('meeting:chat', { text: tx });
+    };
+    const sb = el.querySelector('#mtChatSend');
+    if (sb) sb.addEventListener('click', send);
+    if (inp) {
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+      inp.addEventListener('keyup', (e) => e.stopPropagation());
+    }
+    if (F.resetJoy) F.resetJoy();
+    markMeetingVote();
+    renderMeetingChat();
+  }
+  function onMeetingEnd(d) {
+    closeMeetingUI();
+    if (!d) return;
+    if (d.tie) addFeed(t('meetingTie'));
+    else if (d.noVotes) addFeed(t('meetingNone'));
+    else if (d.ejected) {
+      addFeed(d.ejected === meId ? t('meetingEjectedSelf') : t('meetingEjected', { name: d.ejectedName, role: F.roleLabel(d.role) }));
+      if (d.gunTo) addFeed(t('meetingGunPassed', { name: d.gunToName }));
+    }
+  }
+  function tryReport() {
+    const rpt = document.getElementById('hudReport');
+    if (!rpt || rpt.classList.contains('hidden') || !rpt.dataset.body) return;
+    if (F._reportBusy) return;
+    F._reportBusy = true;
+    setTimeout(() => { F._reportBusy = false; }, 900);
+    if (F.socket) F.socket.emit('game:report', { bodyId: rpt.dataset.body });
   }
 
   function onEnd(d) {
@@ -423,7 +576,8 @@
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     const k = KEYMAP[e.code];
     if (k) { if (!keys[k]) { keys[k] = true; sendInput(false); } e.preventDefault(); return; }
-    if ((e.code === 'KeyE' || e.code === 'Space') && !e.repeat) { doAction(); e.preventDefault(); }
+    if ((e.code === 'KeyE' || e.code === 'Space') && !e.repeat) { doAction(); e.preventDefault(); return; }
+    if (e.code === 'KeyR' && !e.repeat) { tryReport(); e.preventDefault(); }
   }
   function onKeyUp(e) {
     if (!F.gameVisible()) return;
@@ -439,6 +593,10 @@
       s.on('game', onGame);
       s.on('gameev', onEvent);
       s.on('gameend', onEnd);
+      s.on('meetingvoted', (d) => { meetingVote = d && d.targetId ? d.targetId : null; markMeetingVote(); });
+      s.on('meetingchat', (m) => { if (!m) return; meetingChat.push(m); if (meetingChat.length > 80) meetingChat.shift(); renderMeetingChat(); });
+      s.on('meetinglog', (d) => { meetingChat = (d && Array.isArray(d.chat)) ? d.chat.slice() : []; renderMeetingChat(); });
+      s.on('meetingend', onMeetingEnd);
     }
     if (F._gameInit) return;
     F._gameInit = true;
@@ -531,6 +689,8 @@
     }
     const act = el.querySelector('#hudAction');
     if (act) act.addEventListener('pointerdown', (e) => { e.preventDefault(); doAction(); });
+    const rptBtn = el.querySelector('#hudReport');
+    if (rptBtn) rptBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); tryReport(); });
     const full = el.querySelector('#hudFull');
     if (full) full.addEventListener('click', () => {
       if (document.fullscreenElement) F.exitLandscape(); else enterLandscape();

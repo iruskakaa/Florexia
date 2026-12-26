@@ -100,8 +100,9 @@ function ensureBadgeVotePeriod(type) {
 }
 const ROOM_MAX = 10;
 const GAME_TIME = 8 * 60 * 1000;
+const MEETING_TIME = Number(process.env.MEETING_TIME_MS) || 150 * 1000;
 
-app.use(express.json({ limit: '14mb' }));
+app.use(express.json({ limit: '20mb' }));
 
 // İstek günlüğü: hata ayıklama için /api isteklerini terminale yazar.
 app.use('/api', (req, res, next) => {
@@ -180,7 +181,7 @@ function progress(u, type, n = 1) {
 }
 const areFriends = (u, otherId) => u.friends.some(f => f.userId === otherId);
 const isBlocked = (u, otherId) => u.blocked.includes(otherId);
-const blockedEither = (a, b) => isBlocked(a, b) || isBlocked(b, a);
+const blockedEither = (a, b) => isBlocked(a, b.id) || isBlocked(b, a.id);
 const friendDays = (u, otherId) => {
   const f = u.friends.find(f => f.userId === otherId);
   return f ? D.dayCount(f.since) : 0;
@@ -193,7 +194,7 @@ function cleanMedia(v) {
   if (typeof v !== 'string') return '';
   const s = v.trim();
   if (!s) return '';
-  if (/^https?:\/\//i.test(s) || /^data:image\//i.test(s) || /^data:video\//i.test(s)) return s.slice(0, 11 * 1024 * 1024);
+  if (/^https?:\/\//i.test(s) || /^data:image\//i.test(s) || /^data:video\//i.test(s)) return s.slice(0, 14 * 1024 * 1024);
   return '';
 }
 function slotsOf(u) { return 1 + (u.extraMarriageSlot ? 1 : 0); }
@@ -324,10 +325,11 @@ api.post('/like/:id', auth, (req, res) => {
 
 api.post('/posts', auth, (req, res) => {
   const u = req.user;
-  const media = cleanMedia(req.body.media);
+  const raw = Array.isArray(req.body.media) ? req.body.media : (Array.isArray(req.body.medias) ? req.body.medias : [req.body.media]);
+  const medias = raw.map(cleanMedia).filter(Boolean).slice(0, 10);
   const caption = cleanText(req.body.caption, 200);
-  if (!media) return res.status(400).json({ error: 'NO_MEDIA' });
-  u.posts.unshift({ id: crypto.randomBytes(5).toString('hex'), media, caption, ts: now(), likes: [], comments: [] });
+  if (!medias.length) return res.status(400).json({ error: 'NO_MEDIA' });
+  u.posts.unshift({ id: crypto.randomBytes(5).toString('hex'), media: medias[0], medias, caption, ts: now(), likes: [], comments: [] });
   if (u.posts.length > 60) u.posts.length = 60;
   progress(u, 'post_photo', 1);
   D.save(); pushMe(u);
@@ -369,6 +371,67 @@ api.post('/posts/:postId/comment', auth, (req, res) => {
   if (t.id !== u.id) notify(t.id, { type: 'comment', from: miniUser(u), postId: p.id, text });
   D.save(); pushMe(t);
   res.json({ ok: true, comments: p.comments });
+});
+
+/* ----- Hikayeler (24 saat) ----- */
+function activeStoryList() {
+  const nowTs = now();
+  let list = Array.isArray(D.db.stories) ? D.db.stories : [];
+  const before = list.length;
+  list = list.filter(s => s && s.media && s.userId && (nowTs - (s.ts || 0)) < DAY && getUser(s.userId));
+  if (list.length !== before) { D.db.stories = list; D.save(); }
+  return list;
+}
+api.get('/stories', auth, (req, res) => {
+  const list = activeStoryList();
+  const map = {};
+  for (const s of list) {
+    if (!map[s.userId]) map[s.userId] = [];
+    const likes = Array.isArray(s.likes) ? s.likes : [];
+    map[s.userId].push({ id: s.id, userId: s.userId, media: s.media, ts: s.ts, likes: likes.length, likedByMe: likes.includes(req.user.id) });
+  }
+  const groups = Object.values(map).map(arr => {
+    arr.sort((a, b) => a.ts - b.ts);
+    const u = getUser(arr[0].userId);
+    return { userId: arr[0].userId, user: miniUser(u), ts: Math.max(...arr.map(x => x.ts)), stories: arr };
+  });
+  groups.sort((a, b) => b.ts - a.ts);
+  res.json({ stories: groups });
+});
+api.post('/stories', auth, (req, res) => {
+  const u = req.user;
+  const media = cleanMedia(req.body.media);
+  if (!media) return res.status(400).json({ error: 'NO_MEDIA' });
+  const list = activeStoryList();
+  const mine = list.filter(s => s.userId === u.id);
+  if (mine.length >= 40) return res.status(400).json({ error: 'TOO_MANY_STORIES' });
+  const story = { id: crypto.randomBytes(5).toString('hex'), userId: u.id, media, ts: now(), likes: [] };
+  list.push(story);
+  D.db.stories = list;
+  D.save();
+  res.json({ ok: true, story });
+});
+api.delete('/stories/:id', auth, (req, res) => {
+  const u = req.user;
+  const list = activeStoryList();
+  const s = list.find(x => x.id === req.params.id);
+  if (!s) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (s.userId !== u.id) return res.status(400).json({ error: 'NOT_ALLOWED' });
+  D.db.stories = list.filter(x => x.id !== s.id);
+  D.save();
+  res.json({ ok: true });
+});
+api.post('/stories/:id/like', auth, (req, res) => {
+  const u = req.user;
+  const list = activeStoryList();
+  const s = list.find(x => x.id === req.params.id);
+  if (!s) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (!Array.isArray(s.likes)) s.likes = [];
+  const i = s.likes.indexOf(u.id);
+  if (i >= 0) s.likes.splice(i, 1);
+  else { s.likes.push(u.id); if (s.userId !== u.id) notify(s.userId, { type: 'storylike', from: miniUser(u) }); }
+  D.save();
+  res.json({ ok: true, liked: i < 0, likes: s.likes.length });
 });
 
 /* ----- Hediye ----- */
@@ -704,11 +767,15 @@ function convView(c, u) {
     updatedAt: c.updatedAt
   };
 }
+function convOther(c, u) {
+  return getUser(c.members.find(id => id !== u.id));
+}
 function canUseConv(c, u) {
   if (!c || !c.members.includes(u.id)) return false;
+  // Engelleyen kişi sohbeti kullanabilir; engellenen kişi mesaj atamaz.
   if (c.type === 'dm') {
-    const other = getUser(c.members.find(id => id !== u.id));
-    if (other && blockedEither(u, other)) return false;
+    const other = convOther(c, u);
+    if (other && isBlocked(other, u.id)) return false;
   }
   return true;
 }
@@ -725,7 +792,8 @@ api.post('/conversations', auth, (req, res) => {
   if (b.type === 'dm') {
     const t = getUser(b.userId);
     if (!t || t.id === u.id) return res.status(400).json({ error: 'BAD' });
-    if (blockedEither(u, t)) return res.status(400).json({ error: 'BLOCKED' });
+    // Hedef beni engellediyse mesaj başlatamam; ben hedefi engellediysem başlatabilirim.
+    if (isBlocked(t, u.id)) return res.status(400).json({ error: 'BLOCKED' });
     const c = dmConv(u.id, t.id);
     D.save();
     return res.json({ conversation: convView(c, u) });
@@ -764,6 +832,10 @@ function emitToMembers(c, exceptId, event, data) {
 
 api.post('/conversations/:id/message', auth, (req, res) => {
   const u = req.user, c = D.db.conversations[req.params.id];
+  if (c && c.type === 'dm' && c.members && c.members.includes(u.id)) {
+    const other = convOther(c, u);
+    if (other && isBlocked(other, u.id)) return res.status(403).json({ error: 'BLOCKED' });
+  }
   if (!canUseConv(c, u)) return res.status(404).json({ error: 'NOT_FOUND' });
   if (!Array.isArray(c.messages)) c.messages = [];
   const text = cleanText(req.body.text, 2000);
@@ -1130,16 +1202,31 @@ function playerInfo(p) {
     marriages: u.marriages.map(m => ({ partnerId: m.partnerId, ringId: m.ringId, since: m.since }))
   };
 }
-function roomView(room) {
+function roomView(room, viewerId) {
+  let chat = room.chat;
+  if (viewerId) {
+    const v = getUser(viewerId);
+    if (v && Array.isArray(v.blocked) && v.blocked.length) chat = chat.filter(m => !v.blocked.includes(m.from));
+  }
   return {
     code: room.code, hostId: room.hostId, max: ROOM_MAX, locked: room.locked,
     players: room.players.map(playerInfo).filter(Boolean),
-    chat: room.chat.slice(-50), music: room.music, playing: !!room.game,
+    chat: chat.slice(-50), music: room.music, playing: !!room.game,
     startVotes: room.startVotes || [],
-    game: room.game ? { state: room.game.state, timeLeft: Math.max(0, Math.round((room.game.endsAt - now()) / 1000)) } : null
+    game: room.game ? { state: room.game.state, timeLeft: Math.max(0, Math.round((room.game.endsAt - now()) / 1000)), meeting: !!room.game.meeting } : null
   };
 }
-function broadcastRoom(room) { if (room) io.to('room:' + room.code).emit('room', roomView(room)); }
+function broadcastRoom(room) {
+  if (!room) return;
+  const socks = io.sockets.adapter.rooms.get('room:' + room.code);
+  if (!socks) return;
+  for (const sid of socks) {
+    const s = io.sockets.sockets.get(sid);
+    if (!s) continue;
+    const uid = s.data && s.data.userId;
+    s.emit('room', roomView(room, uid));
+  }
+}
 function broadcastRoomOfUser(userId) { const r = roomOfUser(userId); if (r) broadcastRoom(r); }
 
 function joinRoom(room, u, socket) {
@@ -1167,6 +1254,8 @@ function removeFromGame(room, userId) {
   if (!room.game) return;
   delete room.game.players[userId];
   delete room.inputs[userId];
+  if (Array.isArray(room.game.bodies)) room.game.bodies = room.game.bodies.filter(b => b.targetId !== userId);
+  if (room.game.meeting && room.game.meeting.votes) delete room.game.meeting.votes[userId];
   if (room.game.state === 'playing') checkWin(room);
 }
 
@@ -1265,9 +1354,9 @@ function startGame(room) {
   const players = {};
   ids.forEach((id, i) => {
     const sp = floor0.spawns[i % floor0.spawns.length];
-    players[id] = { x: sp.x, y: sp.y, f: 0, alive: true, role: roles[id], cd: 0, stairCd: 0 };
+    players[id] = { x: sp.x, y: sp.y, f: 0, alive: true, role: roles[id], cd: 0, stairCd: 0, ejected: false };
   });
-  room.game = { state: 'playing', startedAt: now(), endsAt: now() + GAME_TIME, players, guns: [], result: null, reason: '', endAt: 0, results: null };
+  room.game = { state: 'playing', startedAt: now(), endsAt: now() + GAME_TIME, players, guns: [], bodies: [], meeting: null, result: null, reason: '', endAt: 0, results: null };
   room.inputs = {};
   room.chat = [];
   for (const id of ids) emitUser(id, 'role', { role: roles[id] });
@@ -1277,7 +1366,7 @@ function startGame(room) {
 
 function nameOf(id) { const u = getUser(id); return u ? u.name : '?'; }
 
-function gamePayload(room, onlyFor) {
+function gamePayload(room, onlyFor, viewerId) {
   const g = room.game;
   if (!g) return null;
   const all = Object.entries(g.players).map(([id, p]) => ({ id, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, f: p.f, a: p.alive }));
@@ -1285,9 +1374,20 @@ function gamePayload(room, onlyFor) {
   let players;
   if (g.state === 'playing') players = onlyFor ? all.filter(p => p.a || p.id === onlyFor) : all.filter(p => p.a);
   else players = all;
+  const bodies = (g.bodies || []).map(b => ({ id: b.id, x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, f: b.f, reportable: b.role !== 'killer' }));
+  const meeting = g.meeting ? {
+    endsAt: g.meeting.endsAt,
+    timeLeft: Math.max(0, Math.ceil((g.meeting.endsAt - now()) / 1000)),
+    reporterId: g.meeting.reporterId,
+    targetId: g.meeting.targetId,
+    myVote: (g.meeting.votes && viewerId) ? (g.meeting.votes[viewerId] || null) : null
+  } : null;
   const payload = {
     t: now(), state: g.state, result: g.result, reason: g.reason || '',
     players,
+    alive: all.filter(p => p.a).map(p => p.id),
+    bodies,
+    meeting,
     guns: g.guns.map(gu => ({ x: gu.x, y: gu.y, f: gu.f })),
     timeLeft: Math.max(0, Math.round((g.endsAt - now()) / 1000))
   };
@@ -1310,7 +1410,7 @@ function broadcastGame(room, full) {
     const s = io.sockets.sockets.get(sid);
     if (!s) continue;
     const uid = s.data && s.data.userId;
-    const payload = gamePayload(room, deadIds.has(uid) ? uid : null);
+    const payload = gamePayload(room, deadIds.has(uid) ? uid : null, uid);
     if (!payload) continue;
     if (g.results) payload.results = g.results;
     s.emit('game', payload);
@@ -1323,12 +1423,94 @@ function killPlayer(room, targetId, cause, actorId) {
   if (!p || !p.alive) return;
   p.alive = false;
   if (p.role === 'sheriff' || p.role === 'rescuer') g.guns.push({ x: p.x, y: p.y, f: p.f });
+  if (p.role !== 'killer') {
+    if (!Array.isArray(g.bodies)) g.bodies = [];
+    g.bodies.push({ id: crypto.randomBytes(4).toString('hex'), targetId, x: p.x, y: p.y, f: p.f, role: p.role });
+  }
   io.to('room:' + room.code).emit('gameev', { type: 'death', target: targetId, by: actorId, cause, x: p.x, y: p.y, f: p.f, wasSheriff: p.role === 'sheriff' || p.role === 'rescuer' });
   checkWin(room);
 }
 
+/* ---------- Toplantı / oylama ---------- */
+function findReportableBody(room, reporterId, bodyId) {
+  const g = room.game;
+  const p = g && g.players[reporterId];
+  if (!p || !p.alive || p.role === 'killer') return null;
+  if (!Array.isArray(g.bodies)) return null;
+  let body = bodyId ? g.bodies.find(b => b.id === bodyId) : null;
+  const ok = (b) => b && b.role !== 'killer' && b.f === p.f && Math.hypot(b.x - p.x, b.y - p.y) <= 95;
+  if (!ok(body)) {
+    body = null;
+    let bd = 95;
+    for (const b of g.bodies) {
+      if (!ok(b)) continue;
+      const d = Math.hypot(b.x - p.x, b.y - p.y);
+      if (d < bd) { bd = d; body = b; }
+    }
+  }
+  return body || null;
+}
+function startMeeting(room, reporterId, bodyId) {
+  const g = room.game;
+  if (!g || g.state !== 'playing' || g.meeting) return false;
+  const body = findReportableBody(room, reporterId, bodyId);
+  if (!body) return false;
+  g.bodies = g.bodies.filter(b => b.id !== body.id);
+  g.meeting = { startedAt: now(), endsAt: now() + MEETING_TIME, reporterId, targetId: body.targetId, votes: {}, chat: [] };
+  room.inputs = {};
+  io.to('room:' + room.code).emit('gameev', { type: 'report', by: reporterId, target: body.targetId });
+  return true;
+}
+function finishMeeting(room) {
+  const g = room.game;
+  const m = g && g.meeting;
+  if (!m) return;
+  g.meeting = null;
+  room.inputs = {};
+  const tally = {};
+  let total = 0;
+  for (const [voter, target] of Object.entries(m.votes || {})) {
+    const vp = g.players[voter];
+    if (!vp || !vp.alive) continue;
+    if (target === 'skip') continue;
+    const tp = g.players[target];
+    if (!tp || !tp.alive || target === voter) continue;
+    tally[target] = (tally[target] || 0) + 1;
+    total++;
+  }
+  let best = null, bestN = 0, tie = false;
+  for (const [id, n] of Object.entries(tally)) {
+    if (n > bestN) { best = id; bestN = n; tie = false; }
+    else if (n === bestN && n > 0) tie = true;
+  }
+  const out = { ejected: null, ejectedName: '', role: '', tie: !!(best && tie), noVotes: total === 0, votes: tally, gunTo: '', gunToName: '' };
+  if (best && !tie && g.players[best]) {
+    const p = g.players[best];
+    const eu = getUser(best);
+    out.ejected = best;
+    out.ejectedName = eu ? eu.name : '?';
+    out.role = p.role;
+    p.alive = false;
+    p.ejected = true;
+    // Şerif (veya silahlı kurtarıcı) atılırsa silahı rastgele canlı bir iyi oyuncuya geçer.
+    if (p.role === 'sheriff' || p.role === 'rescuer') {
+      const cands = Object.entries(g.players).filter(([id, o]) => id !== best && o.alive && o.role !== 'killer');
+      if (cands.length) {
+        const [rid, rp] = cands[Math.floor(Math.random() * cands.length)];
+        if (rp.role === 'innocent') { rp.role = 'rescuer'; emitUser(rid, 'role', { role: 'rescuer' }); }
+        out.gunTo = rid;
+        out.gunToName = nameOf(rid);
+      }
+    }
+  }
+  io.to('room:' + room.code).emit('meetingend', out);
+  if (out.ejected) checkWin(room);
+  if (room.game) broadcastGame(room, true);
+}
+
 function doAction(room, id, p) {
   const g = room.game;
+  if (g.meeting) return;
   const others = Object.entries(g.players).filter(([oid, o]) => oid !== id && o.alive && o.f === p.f);
   if (p.role === 'killer') {
     let best = null, bd = 66;
@@ -1367,7 +1549,7 @@ function checkWin(room) {
 function finishGame(room, winner, reason) {
   const g = room.game;
   if (!g || g.state !== 'playing') return;
-  g.state = 'ended'; g.result = winner; g.reason = reason || ''; g.endAt = now() + 9000;
+  g.state = 'ended'; g.result = winner; g.reason = reason || ''; g.endAt = now() + 9000; g.meeting = null;
   const results = {};
   for (const [id, p] of Object.entries(g.players)) {
     const u = getUser(id);
@@ -1398,6 +1580,12 @@ function finishGame(room, winner, reason) {
 
 function stepGame(room) {
   const g = room.game;
+  // Toplantı sırasında oyun duraklar; oyun süresi de durur.
+  if (g.meeting) {
+    g.endsAt += 50;
+    if (now() >= g.meeting.endsAt) finishMeeting(room);
+    return;
+  }
   const dt = 0.05;
   const fl = MAPS.floors;
   const R = 13;
@@ -1483,9 +1671,13 @@ io.on('connection', (socket) => {
     const room = roomOfUser(u.id);
     if (room) {
       socket.join('room:' + room.code);
-      socket.emit('room', roomView(room));
+      socket.emit('room', roomView(room, u.id));
       socket.emit('lobby', lobbyView(room));
       if (room.game && room.game.players[u.id]) socket.emit('role', { role: room.game.players[u.id].role });
+      if (room.game && room.game.meeting) {
+        const v = u; const blocked = Array.isArray(v.blocked) ? v.blocked : [];
+        socket.emit('meetinglog', { chat: (room.game.meeting.chat || []).filter(m => !blocked.includes(m.from)) });
+      }
       if (room.game) broadcastGame(room, true);
     }
   });
@@ -1498,13 +1690,13 @@ io.on('connection', (socket) => {
   const inRoom = (u) => roomOfUser(u.id);
 
   socket.on('room:create', withUser((u) => {
-    if (inRoom(u)) { socket.emit('room', roomView(inRoom(u))); return; }
+    if (inRoom(u)) { socket.emit('room', roomView(inRoom(u), u.id)); return; }
     const room = createRoom(u.id);
     joinRoom(room, u, socket);
   }));
 
   socket.on('room:quick', withUser((u) => {
-    if (inRoom(u)) { socket.emit('room', roomView(inRoom(u))); return; }
+    if (inRoom(u)) { socket.emit('room', roomView(inRoom(u), u.id)); return; }
     // 1) Arkadaşımın odası
     for (const f of u.friends) {
       const fr = roomOfUser(f.userId);
@@ -1525,7 +1717,7 @@ io.on('connection', (socket) => {
     if (!room) { socket.emit('toast', { error: 'NO_ROOM' }); return; }
     const cur = inRoom(u);
     if (cur) {
-      if (cur.code === code) { socket.emit('room', roomView(cur)); return; }
+      if (cur.code === code) { socket.emit('room', roomView(cur, u.id)); return; }
       leaveRoom(u.id);
     }
     joinRoom(room, u, socket);
@@ -1625,6 +1817,7 @@ io.on('connection', (socket) => {
   socket.on('game:input', withUser((u, data) => {
     const room = inRoom(u);
     if (!room || !room.game || room.game.state !== 'playing') return;
+    if (room.game.meeting) return;
     if (!room.game.players[u.id]) return;
     const prev = room.inputs[u.id] || {};
     const next = {
@@ -1632,6 +1825,41 @@ io.on('connection', (socket) => {
       action: prev.action || !!data.action
     };
     room.inputs[u.id] = next;
+  }));
+
+  socket.on('game:report', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room || !room.game || room.game.state !== 'playing') return;
+    startMeeting(room, u.id, data.bodyId);
+  }));
+
+  socket.on('meeting:vote', withUser((u, data) => {
+    const room = inRoom(u);
+    const g = room && room.game;
+    const m = g && g.meeting;
+    if (!m) return;
+    const p = g.players[u.id];
+    if (!p || !p.alive) return;
+    const target = String(data.targetId || 'skip');
+    if (target !== 'skip') {
+      const tp = g.players[target];
+      if (!tp || !tp.alive || target === u.id) return;
+    }
+    m.votes[u.id] = target;
+    socket.emit('meetingvoted', { targetId: target });
+  }));
+
+  socket.on('meeting:chat', withUser((u, data) => {
+    const room = inRoom(u);
+    const g = room && room.game;
+    const m = g && g.meeting;
+    if (!m) return;
+    const text = cleanText(data.text, 200);
+    if (!text) return;
+    const msg = { from: u.id, name: u.name, text, ts: now() };
+    m.chat.push(msg);
+    if (m.chat.length > 80) m.chat.shift();
+    io.to('room:' + room.code).emit('meetingchat', msg);
   }));
 
   socket.on('disconnect', () => {

@@ -154,6 +154,7 @@
         break;
       case 'like': F.toast(t('n_like', { name: fromName }), 'info'); break;
       case 'postlike': F.toast(t('n_postlike', { name: fromName }), 'info'); break;
+      case 'storylike': F.toast(t('n_storylike', { name: fromName }), 'info'); break;
       case 'comment': F.toast(t('n_comment', { name: fromName, text: n.text }), 'info'); break;
       case 'invite': showInvite(n); break;
       case 'proposal': F.showProposal(n); break;

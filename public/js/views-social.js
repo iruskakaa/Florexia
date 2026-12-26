@@ -50,6 +50,18 @@
   function statBox(label, value, sub) {
     return '<div class="stat"><span class="stat-label">' + E(label) + '</span><b class="stat-val">' + value + '</b>' + (sub ? '<span class="muted small">' + sub + '</span>' : '') + '</div>';
   }
+  function postPreviewHTML() {
+    const list = Array.isArray(F.postMedias) ? F.postMedias : [];
+    return list.map((src, i) => {
+      const isVideo = /^data:video|\.(mp4|webm)(\?|$)/i.test(src);
+      const inner = isVideo ? '<video src="' + E(src) + '" muted playsinline></video>' : '<img src="' + E(src) + '" alt="">';
+      return '<div class="pp-item">' + inner + '<button type="button" class="pp-remove" data-act="post-remove-media" data-i="' + i + '" title="' + E(t('delete')) + '">×</button></div>';
+    }).join('');
+  }
+  function refreshPostPreview(root) {
+    const pv = root && root.querySelector('#postPreview');
+    if (pv) pv.innerHTML = postPreviewHTML();
+  }
 
   /* ============================ PROFİL ============================ */
   F.views.profile = async () => {
@@ -272,9 +284,10 @@
     /* Gönderiler */
     h += '<section class="card"><h3>' + F.icon('image') + ' ' + E(t('posts')) + ' <span class="muted small">' + (u.posts || []).length + '</span></h3>';
     if (isMe) {
+      if (!Array.isArray(F.postMedias)) F.postMedias = [];
       h += '<div class="composer"><textarea id="postCaption" rows="2" placeholder="' + E(t('postPlaceholder')) + '"></textarea>' +
-        '<div id="postPreview" class="post-preview">' + (F.postMedia ? '<img src="' + E(F.postMedia) + '">' : '') + '</div>' +
-        '<div class="row gap wrap"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + ' (GIF ' + E(t('gifSupported')) + ')<input type="file" accept="image/*" id="postFile"></label>' +
+        '<div id="postPreview" class="post-preview">' + postPreviewHTML() + '</div>' +
+        '<div class="row gap wrap"><label class="btn ghost small file-btn">' + F.icon('camera') + ' ' + E(t('upload')) + ' (GIF ' + E(t('gifSupported')) + ')<input type="file" accept="image/*" multiple id="postFile"></label>' +
         '<button class="btn ghost small" data-act="post-url">' + F.icon('link') + ' ' + E(t('orUrl')) + '</button>' +
         '<button class="btn primary small" data-act="post-share">' + E(t('sharePost')) + '</button></div></div>';
     }
@@ -283,12 +296,15 @@
     (u.posts || []).forEach(p => {
       const liked = p.likes.includes(F.me.id);
       const open = F.openComments && F.openComments.has(p.id);
-      const isVideo = /^data:video|\.(mp4|webm)(\?|$)/i.test(p.media);
-      const media = isVideo ? '<video src="' + E(p.media) + '" controls playsinline></video>' : '<img src="' + E(p.media) + '" alt="">';
+      const mediaList = Array.isArray(p.medias) && p.medias.length ? p.medias : (p.media ? [p.media] : []);
+      const media = mediaList.map(src => {
+        const isVideo = /^data:video|\.(mp4|webm)(\?|$)/i.test(src);
+        return isVideo ? '<video src="' + E(src) + '" controls playsinline></video>' : '<img src="' + E(src) + '" alt="">';
+      }).join('');
       h += '<article class="post" data-post="' + E(p.id) + '">' +
         '<header>' + F.avatar(meMini, 36) + '<div class="post-meta"><b>' + E(u.name) + '</b><span class="muted small">' + E(F.timeAgo(p.ts)) + '</span></div>' +
         (isMe ? '<button class="icon-btn" data-act="del-post" data-post="' + E(p.id) + '" title="' + E(t('delete')) + '">' + F.icon('trash') + '</button>' : '') + '</header>' +
-        '<div class="post-media">' + media + '</div>' +
+        '<div class="post-media' + (mediaList.length > 1 ? ' multi' : '') + '">' + media + '</div>' +
         (p.caption ? '<p class="post-cap">' + E(p.caption) + '</p>' : '') +
         '<div class="post-bar"><button class="pill-btn ' + (liked ? 'liked' : '') + '" data-act="like-post" data-post="' + E(p.id) + '">' + (liked ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + p.likes.length + '</button>' +
         '<button class="pill-btn" data-act="comment-toggle" data-post="' + E(p.id) + '">' + F.icon('messages') + ' ' + p.comments.length + '</button></div>' +
@@ -309,16 +325,21 @@
 
     const fileInput = root.querySelector('#postFile');
     if (fileInput) fileInput.addEventListener('change', async (e) => {
-      const f = e.target.files[0];
+      const files = Array.from(e.target.files || []);
       e.target.value = '';
-      if (!f) return;
+      if (!files.length) return;
+      if (!Array.isArray(F.postMedias)) F.postMedias = [];
       F.postMediaLoading = true;
       try {
-        F.postMedia = await F.readImage(f, 1000);
-        const pv = root.querySelector('#postPreview');
-        if (pv) pv.innerHTML = '<img src="' + E(F.postMedia) + '">';
-      } catch (err) { F.toastErr(err); }
+        for (const f of files) {
+          if (F.postMedias.length >= 10) break;
+          const src = await F.readImage(f, 1000);
+          F.postMedias.push(src);
+          refreshPostPreview(root);
+        }
+      } catch (err) { F.toastErr(typeof err === 'string' ? err : 'BAD_IMAGE'); }
       F.postMediaLoading = false;
+      refreshPostPreview(root);
     });
 
     F.viewClick(root, async (e) => {
@@ -444,34 +465,41 @@
           F.views.profile();
           return;
         }
+        if (act === 'post-remove-media') {
+          const idx = Number(el.dataset.i);
+          if (Array.isArray(F.postMedias) && idx >= 0) { F.postMedias.splice(idx, 1); refreshPostPreview(root); }
+          return;
+        }
         if (act === 'post-url') {
-          const url = await F.prompt(t('orUrl'), 'https://...', F.postMedia || '');
+          const url = await F.prompt(t('orUrl'), 'https://...', '');
           if (url === null) return;
-          F.postMedia = url.trim() || null;
-          const pv = root.querySelector('#postPreview');
-          if (pv) pv.innerHTML = F.postMedia ? '<img src="' + E(F.postMedia) + '">' : '';
+          const clean = url.trim();
+          if (!clean) return;
+          if (!Array.isArray(F.postMedias)) F.postMedias = [];
+          if (F.postMedias.length >= 10) return;
+          F.postMedias.push(clean);
+          refreshPostPreview(root);
           return;
         }
         if (act === 'post-share') {
           if (F.postBusy) return;
           if (F.postMediaLoading) return F.toast(t('postPreparing'));
-          if (!F.postMedia) return F.toastErr('NO_MEDIA');
+          if (!Array.isArray(F.postMedias) || !F.postMedias.length) return F.toastErr('NO_MEDIA');
           const cap = (root.querySelector('#postCaption') || {}).value || '';
           F.postBusy = true;
           el.disabled = true;
           el.textContent = t('postSending');
           let r;
           try {
-            r = await F.api('/posts', 'POST', { media: F.postMedia, caption: cap });
+            r = await F.api('/posts', 'POST', { media: F.postMedias.slice(), caption: cap });
           } finally {
             F.postBusy = false;
             el.disabled = false;
             el.textContent = t('sharePost');
           }
           if (!r.ok) return F.toastErr(r.error);
-          F.postMedia = null;
-          const pv = root.querySelector('#postPreview');
-          if (pv) pv.innerHTML = '';
+          F.postMedias = [];
+          refreshPostPreview(root);
           const ta = root.querySelector('#postCaption');
           if (ta) ta.value = '';
           F.toast(t('saved'), 'ok');
