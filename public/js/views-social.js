@@ -1156,6 +1156,12 @@
       '<section class="card"><h3>' + E(t('language')) + '</h3><div class="seg">' +
       '<button class="' + (lang === 'tr' ? 'active' : '') + '" data-setlang="tr">' + E(t('turkish')) + '</button>' +
       '<button class="' + (lang === 'en' ? 'active' : '') + '" data-setlang="en">' + E(t('english')) + '</button></div></section>' +
+      '<section class="card"><h3>' + E(t('birthday')) + '</h3>' +
+      '<p class="muted small">' + E(t('birthdayNoYear')) + '</p>' +
+      '<div class="bday-row">' +
+      '<select id="setBdayD"><option value="">' + E(t('birthdayDay')) + '</option>' + Array.from({ length: 31 }, (_, i) => '<option value="' + (i + 1) + '"' + (u.birthday && u.birthday.day === i + 1 ? ' selected' : '') + '>' + (i + 1) + '</option>').join('') + '</select>' +
+      '<select id="setBdayM"><option value="">' + E(t('birthdayMonth')) + '</option>' + Array.from({ length: 12 }, (_, i) => '<option value="' + (i + 1) + '"' + (u.birthday && u.birthday.month === i + 1 ? ' selected' : '') + '>' + E(t('month_' + (i + 1))) + '</option>').join('') + '</select>' +
+      '<button class="btn primary small" id="setBdaySave">' + E(t('save')) + '</button></div></section>' +
       '<section class="card"><h3>' + E(t('account')) + ' / ' + E(t('settingsTitle')) + '</h3>' +
       '<label class="switch-row"><div><b>' + E(t('readReceipts')) + '</b></div>' +
       '<input type="checkbox" id="setReceipts" ' + (u.settings.readReceipts ? 'checked' : '') + '></label>' +
@@ -1193,6 +1199,18 @@
         if (!r.ok) return F.toastErr(r.error);
         ta.value = '';
         F.toast(t('suggestionSent'), 'ok');
+        return;
+      }
+      if (e.target.closest('#setBdaySave')) {
+        const bdM = Number(root.querySelector('#setBdayM').value || 0);
+        const bdD = Number(root.querySelector('#setBdayD').value || 0);
+        if (!bdM || !bdD) return F.toastErr('BAD_BIRTHDAY');
+        const dim = new Date(2024, bdM, 0).getDate();
+        if (bdD > dim) return F.toastErr('BAD_BIRTHDAY');
+        const r = await F.api('/settings', 'PATCH', { birthday: { month: bdM, day: bdD } });
+        if (!r.ok) return F.toastErr(r.error);
+        if (r.data.user) F.setMe(r.data.user);
+        F.toast(t('saved'), 'ok');
         return;
       }
       if (e.target.closest('#logoutBtn')) {

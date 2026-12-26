@@ -226,7 +226,11 @@
       (tab === 'register'
         ? '<label class="field"><span>' + E(t('displayName')) + '</span><input id="auName" maxlength="24"></label>' +
           '<div class="field"><span>' + E(t('gender')) + '</span><div class="seg">' +
-          '<button type="button" class="active" data-gender="k">' + E(t('girl')) + '</button><button type="button" data-gender="e">' + E(t('boy')) + '</button></div>'
+          '<button type="button" class="active" data-gender="k">' + E(t('girl')) + '</button><button type="button" data-gender="e">' + E(t('boy')) + '</button></div></div>' +
+          '<div class="field"><span>' + E(t('birthday')) + '</span><div class="bday-row">' +
+          '<select id="auBdayD"><option value="">' + E(t('birthdayDay')) + '</option>' + Array.from({ length: 31 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('') + '</select>' +
+          '<select id="auBdayM"><option value="">' + E(t('birthdayMonth')) + '</option>' + Array.from({ length: 12 }, (_, i) => '<option value="' + (i + 1) + '">' + E(t('month_' + (i + 1))) + '</option>').join('') + '</select></div>' +
+          '<span class="muted small">' + E(t('birthdayNoYear')) + '</span></div>'
         : '') +
       '<button class="btn primary big full" type="submit">' + E(t(tab)) + '</button>' +
       '</form>' +
@@ -249,15 +253,22 @@
       if (authBusy) return;
       const username = scr.querySelector('#auUser').value.trim().toLowerCase();
       const password = scr.querySelector('#auPass').value;
+      let birthday = null;
       if (tab === 'register') {
         if (!/^[a-z0-9_]{3,16}$/.test(username)) return F.toastErr('BAD_USERNAME');
         if (password.length < 4) return F.toastErr('BAD_PASSWORD');
+        const bdM = Number(scr.querySelector('#auBdayM').value || 0);
+        const bdD = Number(scr.querySelector('#auBdayD').value || 0);
+        if (!bdM || !bdD) return F.toastErr('BAD_BIRTHDAY');
+        const dim = new Date(2024, bdM, 0).getDate();
+        if (bdD > dim) return F.toastErr('BAD_BIRTHDAY');
+        birthday = { month: bdM, day: bdD };
       } else if (!username || !password) return F.toastErr('BAD_LOGIN');
       authBusy = true;
       if (authBtn) authBtn.disabled = true;
       let r;
       if (tab === 'login') r = await F.api('/login', 'POST', { username, password });
-      else r = await F.api('/register', 'POST', { username, password, name: (scr.querySelector('#auName').value.trim() || username), gender });
+      else r = await F.api('/register', 'POST', { username, password, name: (scr.querySelector('#auName').value.trim() || username), gender, birthday });
       authBusy = false;
       if (authBtn) authBtn.disabled = false;
       if (!r.ok) {

@@ -815,3 +815,14 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
 .paper-media { margin: 10px 0 6px; border-radius: 10px; overflow: hidden; border: 2px solid #b39c78; background: #000; max-height: 420px; display: flex; justify-content: center; }
 .paper-media img, .paper-media video { max-height: 420px; width: auto; max-width: 100%; object-fit: contain; }
 .paper-cap { margin: 4px 0 0; font-size: 15px; color: #2a1a10; white-space: pre-wrap; word-break: break-word; }
+.paper-bdays { border: 2px solid #b39c78; border-radius: 12px; padding: 10px 12px; margin-bottom: 16px; background: rgba(179,156,120,0.12); }
+.paper-bday-title { margin: 0 0 8px; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 24px; color: #1c0f08; display: flex; align-items: center; gap: 6px; }
+.paper-bday-title .ic { width: 20px; height: 20px; }
+.paper-bday-list { display: flex; flex-direction: column; gap: 8px; }
+.paper-bday { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.paper-bday b { color: #1c0f08; }
+.paper-bday .muted { color: #6b5334; }
+.paper-bday-when { margin-left: auto; font-weight: 800; color: #553f26; font-size: 12px; text-align: right; }
+.paper-bday-when.today { color: #b3143d; }
+.bday-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.bday-row select { flex: 1 1 100px; min-width: 0; }

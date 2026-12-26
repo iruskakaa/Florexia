@@ -202,11 +202,13 @@ api.post('/register', (req, res) => {
   const password = String(req.body.password || '');
   const name = cleanText(req.body.name, 24) || username;
   const gender = req.body.gender === 'e' ? 'e' : (req.body.gender === 'k' ? 'k' : '');
+  const birthday = D.cleanBirthday(req.body.birthday);
   if (!/^[a-z0-9_]{3,16}$/.test(username)) return res.status(400).json({ error: 'BAD_USERNAME' });
   if (password.length < 4) return res.status(400).json({ error: 'BAD_PASSWORD' });
   if (!gender) return res.status(400).json({ error: 'BAD_GENDER' });
+  if (!birthday) return res.status(400).json({ error: 'BAD_BIRTHDAY' });
   if (D.findUserByUsername(username)) return res.status(400).json({ error: 'USERNAME_TAKEN' });
-  const u = D.createUser({ username, password, name, gender });
+  const u = D.createUser({ username, password, name, gender, birthday });
   res.json({ token: u.token, user: pub(u) });
 });
 
@@ -986,7 +988,16 @@ api.get('/newspaper', auth, (req, res) => {
   }
   posts.sort((a, b) => b.likes - a.likes || b.ts - a.ts);
   const topUsers = Array.from(topIds).map(id => getUser(id)).filter(Boolean).map(baseUser);
-  res.json({ weekKey: d.weekKey, weekStart: start, weekEnd: end, week: D.db.weekKey, posts: posts.slice(0, 12), topUsers });
+  // Doğum günü bugün olanlar ve önümüzdeki 7 gün içinde olanlar
+  const birthdays = [];
+  for (const u of Object.values(D.db.users)) {
+    if (!u.birthday) continue;
+    const days = D.birthdayDaysUntil(u.birthday, Date.now());
+    if (days == null || days > 7) continue;
+    birthdays.push({ ...baseUser(u), birthday: u.birthday, daysUntil: days });
+  }
+  birthdays.sort((a, b) => a.daysUntil - b.daysUntil || String(a.name).localeCompare(String(b.name)));
+  res.json({ weekKey: d.weekKey, weekStart: start, weekEnd: end, week: D.db.weekKey, posts: posts.slice(0, 12), topUsers, birthdays });
 });
 
 api.patch('/settings', auth, (req, res) => {
@@ -994,6 +1005,11 @@ api.patch('/settings', auth, (req, res) => {
   if (b.lang === 'tr' || b.lang === 'en') u.settings.lang = b.lang;
   if (b.readReceipts !== undefined) u.settings.readReceipts = !!b.readReceipts;
   if (b.showOnline !== undefined) u.settings.showOnline = !!b.showOnline;
+  if (b.birthday !== undefined) {
+    const bd = D.cleanBirthday(b.birthday);
+    if (!bd) return res.status(400).json({ error: 'BAD_BIRTHDAY' });
+    u.birthday = bd;
+  }
   D.save(); pushMe(u);
   res.json({ ok: true, user: pub(u) });
 });
@@ -1215,17 +1231,44 @@ function startGame(room) {
 
 function nameOf(id) { const u = getUser(id); return u ? u.name : '?'; }
 
-function broadcastGame(room, full) {
+function gamePayload(room, onlyFor) {
   const g = room.game;
-  if (!g) return;
+  if (!g) return null;
+  const all = Object.entries(g.players).map(([id, p]) => ({ id, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, f: p.f, a: p.alive }));
+  // Oyun sırasında ölü oyuncular (hayalet) kimseye gösterilmez; sadece kendisi kendini görür.
+  let players;
+  if (g.state === 'playing') players = onlyFor ? all.filter(p => p.a || p.id === onlyFor) : all.filter(p => p.a);
+  else players = all;
   const payload = {
     t: now(), state: g.state, result: g.result, reason: g.reason || '',
-    players: Object.entries(g.players).map(([id, p]) => ({ id, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, f: p.f, a: p.alive })),
+    players,
     guns: g.guns.map(gu => ({ x: gu.x, y: gu.y, f: gu.f })),
     timeLeft: Math.max(0, Math.round((g.endsAt - now()) / 1000))
   };
-  if (full && g.results) payload.results = g.results;
-  io.to('room:' + room.code).emit('game', payload);
+  if (onlyFor && g.results) payload.results = g.results;
+  return payload;
+}
+
+function broadcastGame(room, full) {
+  const g = room.game;
+  if (!g) return;
+  const roomName = 'room:' + room.code;
+  const memberSockets = io.sockets.adapter.rooms.get(roomName);
+  if (!memberSockets) return;
+  const deadIds = new Set();
+  if (g.state === 'playing') {
+    for (const [id, p] of Object.entries(g.players)) if (!p.alive) deadIds.add(id);
+  }
+  // Ölü oyuncu (hayalet) herkese canlı listesiyle gider; sadece kendi soketine kendisi de eklenir.
+  for (const sid of memberSockets) {
+    const s = io.sockets.sockets.get(sid);
+    if (!s) continue;
+    const uid = s.data && s.data.userId;
+    const payload = gamePayload(room, deadIds.has(uid) ? uid : null);
+    if (!payload) continue;
+    if (g.results) payload.results = g.results;
+    s.emit('game', payload);
+  }
 }
 
 function killPlayer(room, targetId, cause, actorId) {
@@ -1283,7 +1326,10 @@ function finishGame(room, winner, reason) {
   for (const [id, p] of Object.entries(g.players)) {
     const u = getUser(id);
     const won = winner === 'killers' ? p.role === 'killer' : p.role !== 'killer';
-    results[id] = { role: p.role, won };
+    // XP: kazanan 100, kaybeden 20, hayatta kalan masum ekstra +70
+    let xp = won ? 100 : 20;
+    if (p.alive && p.role !== 'killer') xp += 70;
+    results[id] = { role: p.role, won, alive: !!p.alive, xp };
     if (u) {
       progress(u, 'play_games', 1);
       if (won) {
@@ -1294,7 +1340,7 @@ function finishGame(room, winner, reason) {
         if (p.role === 'rescuer' && p.heroKilledKiller) { u.heroWins = (u.heroWins || 0) + 1; progress(u, 'win_hero', 1); }
         if (p.role === 'innocent' && p.alive) { u.innocentWins = (u.innocentWins || 0) + 1; }
       }
-      addXp(u, won ? 100 : 40);
+      addXp(u, xp);
       pushMe(u);
     }
   }
@@ -1568,16 +1614,23 @@ async function start() {
   try {
     if (await cloud.init()) {
       cloud.bind(D.db);
-      let remote = null;
-      try { remote = await cloud.pull(); } catch (e) { console.error('Bulut okunamadı:', e.message); }
-      if (remote && D.applyRemote(remote)) {
-        D.saveNow();
-        console.log('Veriler buluttan yüklendi');
-      } else {
-        await cloud.pushNow();
-        console.log('Veriler buluta kaydedildi');
+      let remote = null, pullOk = false;
+      for (let attempt = 0; attempt < 6 && !pullOk; attempt++) {
+        try { remote = await cloud.pull(); pullOk = true; }
+        catch (e) { console.error('Bulut okunamadı (' + (attempt + 1) + '):', e.message); if (attempt < 5) await new Promise((r) => setTimeout(r, 2000)); }
       }
-      D.setOnChange(() => cloud.push());
+      if (!pullOk) {
+        // Bulut okunamadıysa eski yerel kopyayı bulutun üzerine yazma (veri kaybını önle).
+        console.error('Bulut kaydı bu açılışta kapalı: veri kaybını önlemek için bulutun üzerine yazılmayacak.');
+      } else {
+        if (remote && D.applyRemote(remote)) {
+          D.saveNow();
+          console.log('Veriler buluttan yüklendi');
+        } else {
+          await cloud.pushNow();
+          console.log('Veriler buluta kaydedildi');
+        }
+        D.setOnChange(() => cloud.push());
       // Tek seferlik veri düzeltmesi: bachiraa seviyesini sıfırla, tun_big3 hesabını sil.
       if (!D.db._fixusersDone) {
         const bach = Object.values(D.db.users).find(u => u.username.toLowerCase() === 'bachiraa');
@@ -1619,6 +1672,7 @@ async function start() {
         try { await cloud.pushNow(); } catch (e) {}
         console.log('reset all levels applied');
       }
+      }
     }
   } catch (e) { console.error('Bulut başlatılamadı:', e.message); }
   server.listen(PORT, '0.0.0.0', () => console.log('Florexia sunucusu ' + PORT + ' portunda çalışıyor'));
@@ -1627,7 +1681,7 @@ start();
 
 function shutdown() {
   D.saveNow();
-  Promise.race([cloud.flush(), new Promise((r) => setTimeout(r, 4000))]).finally(() => process.exit(0));
+  Promise.race([cloud.flush(), new Promise((r) => setTimeout(r, 10000))]).finally(() => process.exit(0));
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

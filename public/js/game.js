@@ -334,7 +334,7 @@
     el.innerHTML = '<div class="result-card ' + winner + '">' +
       '<div class="result-banner">' + (winner === 'killers' ? F.icon('knife') + ' ' + E(t('killerWin')) : F.icon('innocent') + ' ' + E(t('innocentWin'))) + '</div>' +
       '<p class="center muted">' + E(reasonText) + '</p>' +
-      (meRes ? '<div class="result-reward ' + (meRes.won ? 'won' : 'lost') + '">' + E(meRes.won ? t('youWon', { xp: 100 }) : t('youLost', { xp: 40 })) + '</div>' : '') +
+      (meRes ? '<div class="result-reward ' + (meRes.won ? 'won' : 'lost') + '">' + E(meRes.won ? t('youWon', { xp: meRes.xp != null ? meRes.xp : 100 }) : t('youLost', { xp: meRes.xp != null ? meRes.xp : 20 })) + '</div>' : '') +
       '<div class="result-list">' + rows + '</div>' +
       '<div class="center muted small" id="resultCount"></div></div>';
     el.classList.remove('hidden');

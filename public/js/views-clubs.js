@@ -181,12 +181,23 @@
     root.innerHTML = '<div class="loading">' + E(t('loading')) + '</div>';
     const r = await F.api('/newspaper');
     if (!r.ok) { root.innerHTML = '<div class="empty">' + E(F.err(r.error)) + '</div>'; return; }
-    const d = r.data, posts = d.posts || [];
+    const d = r.data, posts = d.posts || [], bdays = d.birthdays || [];
     const range = F.fmtDate(d.weekStart) + ' – ' + F.fmtDate((d.weekEnd || 0) - 1);
     let h = '<div class="page"><div class="paper"><header class="paper-head">' +
       '<div class="paper-top">' + E(t('newspaperKicker')) + '</div>' +
       '<h1 class="paper-title">' + E(t('newspaperTitle')) + '</h1>' +
       '<div class="paper-sub">' + E(range) + '</div></header>';
+    if (bdays.length) {
+      h += '<section class="paper-bdays"><h2 class="paper-bday-title">' + F.icon('heart') + ' ' + E(t('newspaperBirthdays')) + '</h2><div class="paper-bday-list">';
+      bdays.forEach(u => {
+        const bd = u.birthday || {};
+        const when = u.daysUntil === 0 ? t('birthdayToday') : t('birthdayIn', { n: u.daysUntil });
+        h += '<div class="paper-bday" data-paper-user="' + E(u.id) + '">' + F.avatar(u, 42) +
+          '<div class="pcard-main"><b>' + E(u.name) + '</b><span class="muted small">' + E(bd.day + ' ' + t('month_' + bd.month)) + '</span></div>' +
+          '<span class="paper-bday-when' + (u.daysUntil === 0 ? ' today' : '') + '">' + E(when) + '</span></div>';
+      });
+      h += '</div></section>';
+    }
     if (!posts.length) {
       h += '<div class="paper-empty">' + E(t('newspaperEmpty')) + '</div>';
     } else {
