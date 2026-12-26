@@ -459,7 +459,7 @@
     if (im) {
       const H = o.height || SPRITE_H, sc = H / im.height, w = im.width * sc;
       const t = o.t || 0, moving = !!o.moving, walk = o.walk || 0;
-      const bob = moving ? -Math.abs(Math.sin(walk * 2)) * 3 : Math.sin(t / 800) * 0.9;
+      const bob = moving ? -Math.abs(Math.sin(walk * 2)) * 2 : Math.sin(t / 800) * 0.9;
       const lean = moving ? Math.sin(walk * 2) * 0.05 : 0;
       c.save();
       c.translate(o.x, o.y);

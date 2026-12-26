@@ -652,12 +652,12 @@
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
     if (room && !room.playing) {
-      const rk = Math.min(1, dt * 14);
+      const rk = Math.min(1, dt * 20);
       (room.players || []).forEach(p => {
         const cur = pos[p.id];
         if (!cur || p.id === meId) return;
         const d = Math.hypot(cur.tx - cur.x, cur.ty - cur.y);
-        moving[p.id] = d > 1.2;
+        moving[p.id] = d > 1.5;
         cur.x += (cur.tx - cur.x) * rk;
         cur.y += (cur.ty - cur.y) * rk;
         if (moving[p.id]) walk[p.id] = (walk[p.id] || 0) + dt * 12;
@@ -674,15 +674,14 @@
           if (!hitsWall(my.x, ny, 13)) my.y = ny;
         }
         const err = Math.hypot(my.tx - my.x, my.ty - my.y);
-        if (err > 100) { my.x = my.tx; my.y = my.ty; }
-        else if (!hasInput && err > 2) {
-          const fk = Math.min(1, dt * 12);
+        if (err > 140) { my.x = my.tx; my.y = my.ty; walk[meId] = 0; }
+        else if (!hasInput && err > 22) {
+          const fk = Math.min(1, dt * 6);
           my.x += (my.tx - my.x) * fk;
           my.y += (my.ty - my.y) * fk;
         }
-        moving[meId] = hasInput || err > 2;
+        moving[meId] = hasInput;
         if (moving[meId]) walk[meId] = (walk[meId] || 0) + dt * 12;
-        else walk[meId] = walk[meId] || 0;
       }
       draw(ts);
     }
@@ -703,7 +702,7 @@
         if (!cur) pos[p.id] = { x: p.x, y: p.y, tx: p.x, ty: p.y };
         else {
           const err = Math.hypot(p.x - cur.x, p.y - cur.y);
-          if (err > 100) { cur.x = p.x; cur.y = p.y; cur.tx = p.x; cur.ty = p.y; walk[p.id] = 0; }
+          if (err > 140) { cur.x = p.x; cur.y = p.y; cur.tx = p.x; cur.ty = p.y; walk[p.id] = 0; }
           else { cur.tx = p.x; cur.ty = p.y; }
         }
       } else if (!cur || Math.hypot(p.x - cur.x, p.y - cur.y) > 80) {
@@ -760,7 +759,7 @@
     gJoy = joy;
     if (!joy || joy._gBound) return;
     joy._gBound = true;
-    const DEAD = 0.06;
+    const DEAD = 0.18;
     let maxR = () => joy.getBoundingClientRect().width * 0.34;
     const getCenter = () => { const r = joy.getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height/2 }; };
     const applyJoy = (cx, cy) => {
