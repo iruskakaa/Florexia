@@ -450,6 +450,16 @@
       keys = { up: false, down: false, left: false, right: false };
       sendInput(false);
     });
+    document.addEventListener('visibilitychange', () => {
+      if (!F.gameVisible()) return;
+      if (document.hidden) {
+        if (F.resetJoy) F.resetJoy();
+        else { keys = { up: false, down: false, left: false, right: false }; sendInput(false); }
+        lastTs = 0;
+      } else {
+        lastTs = 0;
+      }
+    });
     const el = gameEl();
     if (!el) return;
     const joy = el.querySelector('#joystick');

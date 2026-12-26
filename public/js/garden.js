@@ -959,6 +959,11 @@
       window.addEventListener('keydown', onKeyDown);
       window.addEventListener('keyup', onKeyUp);
       window.addEventListener('resize', resize);
+      window.addEventListener('blur', () => { if (running) resetKeys(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { if (running) { resetKeys(); lastTs = 0; } }
+        else { lastTs = 0; }
+      });
     }
     const joy = document.getElementById('gardenJoy');
     gKnob = document.getElementById('gardenKnob');
