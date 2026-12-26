@@ -112,7 +112,7 @@
       bgHtml = '<div class="profile-bg profile-bg-default"></div>';
     }
     let topBar = '';
-    if (F._profileFromRoom) topBar = '<div class="row" style="margin-bottom:8px;"><button class="btn primary small" data-act="back-to-room">Odaya dön</button></div>';
+    if (F._profileFromRoom) topBar = '<button class="btn primary" data-act="back-to-room" style="position:fixed;left:12px;top:72px;z-index:9999;border-radius:999px;padding:8px 14px;">➫ Odaya dön</button>';
     let h = topBar + bgHtml + '<div class="profile-fx"></div><div class="profile">';
 
     /* Banner + başlık */
