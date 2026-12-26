@@ -7,7 +7,7 @@
     ['lobby', 'lobby', 'nav_lobby'], ['profile', 'profile', 'nav_profile'], ['friends', 'friends', 'nav_friends'],
     ['messages', 'messages', 'nav_messages'], ['leaderboard', 'leaderboard', 'nav_leaderboard'], ['wardrobe', 'wardrobe', 'nav_wardrobe'],
     ['shop', 'shop', 'nav_shop'], ['quests', 'quests', 'nav_quests'], ['clubs', 'clubs', 'nav_clubs'],
-    ['newspaper', 'news', 'nav_newspaper'], ['settings', 'settings', 'nav_settings']
+    ['newspaper', 'news', 'nav_newspaper'], ['confessions', 'confession', 'nav_confessions'], ['settings', 'settings', 'nav_settings']
   ];
   F.view = 'lobby';
   F.catalog = null;
@@ -30,7 +30,11 @@
     }
     F.renderChrome();
   };
-  F.refreshMe = async () => { const r = await F.api('/me'); if (r.ok && r.data.user) F.setMe(r.data.user); return F.me; };
+  F.refreshMe = async () => { const r = await F.api('/me'); if (r.ok && r.data.user) { F.setMe(r.data.user); if (Array.isArray(r.data.levelRewards)) r.data.levelRewards.forEach(showLevelReward); } return F.me; };
+  function showLevelReward(r) {
+    if (!r) return;
+    F.toast(t(r.frame ? 'n_levelreward_frame' : 'n_levelreward', { level: r.level, diamonds: r.diamonds }), 'ok');
+  }
   F.ensureCatalog = async () => {
     if (F.catalog) return F.catalog;
     const r = await F.api('/catalog');
@@ -162,6 +166,7 @@
       case 'married_no': F.toast(t('n_married_no', { name: fromName }), 'info'); F.refreshMe(); break;
       case 'divorced': F.toast(t('n_divorced', { name: fromName }), 'info'); F.refreshMe(); break;
       case 'levelup': F.toast(t('n_levelup', { level: n.level, diamonds: n.diamonds }), 'ok'); break;
+      case 'levelreward': showLevelReward(n); break;
       default: break;
     }
   }
@@ -185,6 +190,7 @@
     const s = F.socket = window.FLOREXIA_API ? window.io(window.FLOREXIA_API, { forceNew: true }) : window.io({ forceNew: true });
     s.on('connect', () => s.emit('hello', { token: F.token }));
     s.on('authfail', () => { F.logoutLocal(); window.showAuth(); });
+    s.on('banned', () => { F.logoutLocal(); window.showAuth(); F.toast(F.err('BANNED'), 'error'); });
     s.on('me', (u) => F.setMe(u));
     s.on('presence', (d) => {
       F.presence = new Set((d && d.ids) || []);
@@ -324,7 +330,7 @@
         r = await F.api('/me');
       }
       if (r.ok && r.data.user) { enterApp(F.token, r.data.user); return; }
-      if (r.status !== 401) {
+      if (r.status !== 401 && r.status !== 403) {
         const cached = F.cachedMe();
         if (cached) { enterApp(F.token, cached); return; }
       }

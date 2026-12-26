@@ -138,6 +138,19 @@ function emitUser(userId, event, data) {
 }
 function pushMe(u) { if (u) { D.refreshBadges(u); D.save(); } emitUser(u.id, 'me', pub(u)); }
 function notify(userId, payload) { emitUser(userId, 'notify', payload); }
+function clientIp(req) {
+  return String((req.headers['x-forwarded-for'] || '').split(',')[0] || req.ip || '').trim();
+}
+function banUser(t, reason) {
+  if (!t || t.banned) return false;
+  t.banned = true; t.bannedAt = now(); t.bannedReason = reason || '';
+  for (const [tok, uid] of Object.entries(D.db.sessions || {})) if (uid === t.id) delete D.db.sessions[tok];
+  const set = sockets.get(t.id);
+  if (set) { for (const s of set) { try { s.emit('banned'); s.disconnect(true); } catch (e) { /* yok */ } } }
+  sockets.delete(t.id); onlineSet.delete(t.id);
+  D.save();
+  return true;
+}
 function broadcastPresence() {
   const map = {};
   for (const r of rooms.values()) for (const p of r.players) map[p.userId] = r.code;
@@ -157,10 +170,29 @@ function addXp(u, amount) {
   u.xp += amount;
   const nl = D.levelFromXp(u.xp);
   if (nl > u.level) {
-    const diff = nl - u.level;
     u.level = nl;
     notify(u.id, { type: 'levelup', level: nl, diamonds: 0 });
+    grantLevelRewards(u);
   }
+}
+/* Her 5 seviyede bir elmas; 50/100/150/200. seviyelerde ayrıca çerçeve. Bir kez verilir. */
+function grantLevelRewards(u) {
+  if (!u) return [];
+  if (!Array.isArray(u.claimedLevelRewards)) u.claimedLevelRewards = [];
+  const given = [];
+  const top = Math.min(D.MAX_LEVEL, D.LEVEL_REWARD_MAX, u.level || 1);
+  for (let lvl = 5; lvl <= top; lvl += 5) {
+    if (u.claimedLevelRewards.includes(lvl)) continue;
+    const r = D.levelRewardFor(lvl);
+    if (!r) continue;
+    u.claimedLevelRewards.push(lvl);
+    u.diamonds = (u.diamonds || 0) + r.diamonds;
+    u.maxDiamonds = Math.max(u.maxDiamonds || 0, u.diamonds);
+    if (r.frame && u.inventory && Array.isArray(u.inventory.frames) && !u.inventory.frames.includes(r.frame)) u.inventory.frames.push(r.frame);
+    given.push(r);
+    notify(u.id, { type: 'levelreward', level: r.level, diamonds: r.diamonds, frame: r.frame || '' });
+  }
+  return given;
 }
 function addFame(u, amount) {
   if (!u || !amount) return;
@@ -208,6 +240,7 @@ const api = express.Router();
 function auth(req, res, next) {
   const u = D.userByToken(req.headers['x-token']);
   if (!u) return res.status(401).json({ error: 'AUTH' });
+  if (u.banned) return res.status(403).json({ error: 'BANNED' });
   req.user = u;
   next();
 }
@@ -234,13 +267,14 @@ api.post('/login', (req, res) => {
   const password = String(req.body.password || '');
   const u = D.findUserByUsername(username);
   if (!u || u.passwordHash !== D.hashPassword(password)) return res.status(400).json({ error: 'BAD_LOGIN' });
+  if (u.banned) return res.status(403).json({ error: 'BANNED' });
   if (!u.token) { u.token = crypto.randomBytes(16).toString('hex'); D.db.sessions[u.token] = u.id; }
   D.db.sessions[u.token] = u.id;
   D.save();
   res.json({ token: u.token, user: pub(u) });
 });
 
-api.get('/me', auth, (req, res) => { ensureBadgeVotePeriod('drama'); ensureBadgeVotePeriod('it'); D.refreshBadges(req.user); D.save(); res.json({ user: pub(req.user) }); });
+api.get('/me', auth, (req, res) => { ensureBadgeVotePeriod('drama'); ensureBadgeVotePeriod('it'); D.refreshBadges(req.user); const levelRewards = grantLevelRewards(req.user); D.save(); res.json({ user: pub(req.user), levelRewards }); });
 
 api.patch('/profile', auth, (req, res) => {
   const u = req.user, b = req.body;
@@ -631,10 +665,19 @@ api.post('/unblock', auth, (req, res) => {
 api.post('/report', auth, (req, res) => {
   const u = req.user, t = getUser(req.body.userId);
   if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (t.id === u.id) return res.status(400).json({ error: 'BAD' });
+  const ip = clientIp(req);
+  // Aynı kişi veya aynı cihaz (IP) aynı kullanıcıyı birden fazla kez şikayet edemez.
+  const dup = (D.db.reports || []).some(r => r && r.target === t.id && (r.by === u.id || (ip && r.ip === ip)));
+  if (dup) return res.status(400).json({ error: 'ALREADY_REPORTED' });
   t.reportedCount = (t.reportedCount || 0) + 1;
-  D.db.reports.push({ id: crypto.randomBytes(5).toString('hex'), by: u.id, byName: u.username, target: t.id, targetName: t.username, reason: cleanText(req.body.reason, 300), context: cleanText(req.body.context, 100), ts: now() });
+  D.db.reports.push({ id: crypto.randomBytes(5).toString('hex'), by: u.id, byName: u.username, ip, target: t.id, targetName: t.username, reason: cleanText(req.body.reason, 300), context: cleanText(req.body.context, 100), ts: now() });
+  // 15 farklı kişiden şikayet alan hesap banlanır.
+  const distinct = new Set((D.db.reports || []).filter(r => r && r.target === t.id).map(r => r.by)).size;
+  let banned = false;
+  if (distinct >= 15 && !t.banned) banned = banUser(t, 'reports');
   D.save();
-  res.json({ ok: true });
+  res.json({ ok: true, banned });
 });
 
 api.post('/bestfriend', auth, (req, res) => {
@@ -1154,8 +1197,36 @@ api.post('/users/batch', auth, (req, res) => {
   res.json({ users });
 });
 
+/* ----- Anonim itiraflar ----- */
+api.get('/confessions', auth, (req, res) => {
+  const list = (D.db.confessions || []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 100).map(c => ({ id: c.id, text: c.text, ts: c.ts }));
+  res.json({ confessions: list });
+});
+api.post('/confessions', auth, (req, res) => {
+  const u = req.user;
+  const ip = clientIp(req);
+  const text = cleanText(req.body.text, 280).replace(/\s+/g, ' ');
+  if (text.length < 5) return res.status(400).json({ error: 'CONF_SHORT' });
+  if (/https?:\/\/|www\.|t\.me\//i.test(text)) return res.status(400).json({ error: 'CONF_LINK' });
+  if (/(.)\1{9,}/.test(text)) return res.status(400).json({ error: 'CONF_SPAM' });
+  const all = D.db.confessions;
+  const nowTs = now();
+  const mine = all.filter(c => c && c.by === u.id);
+  const last = mine.reduce((m, c) => Math.max(m, c.ts || 0), 0);
+  if (nowTs - last < 60 * 1000) return res.status(400).json({ error: 'CONF_COOLDOWN' });
+  if (mine.filter(c => nowTs - (c.ts || 0) < 3600 * 1000).length >= 5) return res.status(400).json({ error: 'CONF_LIMIT' });
+  if (ip && all.filter(c => c && c.ip === ip && nowTs - (c.ts || 0) < 3600 * 1000).length >= 10) return res.status(400).json({ error: 'CONF_LIMIT' });
+  const norm = text.toLocaleLowerCase('tr');
+  if (all.some(c => c && nowTs - (c.ts || 0) < 24 * 3600 * 1000 && String(c.text).toLocaleLowerCase('tr') === norm)) return res.status(400).json({ error: 'CONF_DUP' });
+  const c = { id: crypto.randomBytes(6).toString('hex'), text, ts: nowTs, by: u.id, ip };
+  all.push(c);
+  if (all.length > 2000) all.splice(0, all.length - 2000);
+  D.save();
+  res.json({ ok: true, confession: { id: c.id, text: c.text, ts: c.ts } });
+});
+
 api.get('/catalog', auth, (req, res) => {
-  res.json({ shop: D.SHOP, frames: D.FRAMES, gifts: D.GIFTS, hats: D.HATS, shoes: D.SHOES, skins: D.SKINS, colors: D.COLORS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL, badges: D.BADGES });
+  res.json({ shop: D.SHOP, frames: D.FRAMES, gifts: D.GIFTS, hats: D.HATS, shoes: D.SHOES, skins: D.SKINS, colors: D.COLORS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL.concat(D.MILESTONE_QUESTS), badges: D.BADGES });
 });
 
 app.use('/api', api);
@@ -1658,7 +1729,7 @@ setInterval(() => {
 io.on('connection', (socket) => {
   socket.on('hello', (data) => {
     const u = D.userByToken(data && data.token);
-    if (!u) { socket.emit('authfail'); return; }
+    if (!u || u.banned) { socket.emit('authfail'); return; }
     socket.data.userId = u.id;
     if (!sockets.has(u.id)) sockets.set(u.id, new Set());
     sockets.get(u.id).add(socket);

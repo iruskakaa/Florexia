@@ -63,7 +63,7 @@
     const root = $('#view');
     const filter = ['all', 'frame', 'hat', 'shoe', 'ring'].includes(F.shopFilter) ? F.shopFilter : 'all';
     const cats = [['all', 'catAll'], ['frame', 'catFrame'], ['hat', 'catHats'], ['shoe', 'catShoes'], ['ring', 'catRing']];
-    let items = F.catalog.shop.filter(it => ['frame', 'hat', 'shoe', 'ring'].includes(F.catOf(it.id)));
+    let items = F.catalog.shop.filter(it => ['frame', 'hat', 'shoe', 'ring'].includes(F.catOf(it.id)) && !it.questOnly);
     if (filter !== 'all') items = items.filter(it => F.catOf(it.id) === filter);
 
     let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('shop', 'h-ic') + '<span>' + E(t('shopTitle')) + '</span></h2><span class="badge lv">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</span></div>' +
@@ -189,7 +189,24 @@
           : '<span class="muted small">' + F.icon('hourglass') + ' ' + E(t('inProgress')) + '</span>') +
         '</div></div>';
     });
-    h += '</div></div>';
+    const ms = (F.catalog.quests || []).filter(q => q.milestone);
+    if (ms.length) {
+      const wins = { win_sheriff: F.me.sheriffWins || 0, win_killer: F.me.killerWins || 0 };
+      h += '</div><h2 class="mt-16">' + F.icon('crown', 'h-ic') + '<span>' + E(t('milestoneTitle')) + '</span></h2><div class="cards-list">';
+      ms.forEach(def => {
+        const cur = Math.min(def.target, wins[def.type] || 0);
+        const pct = Math.min(100, Math.round((cur / def.target) * 100));
+        const fid = def.reward && def.reward.frame;
+        const owned = fid && (F.me.inventory.frames || []).includes(fid);
+        h += '<div class="card quest ' + (owned ? 'done' : '') + '">' +
+          '<div class="row between wrap"><b>' + E(lname(def.text)) + '</b><span class="badge lv">' + F.icon('image') + ' ' + E(t('rewardFrame')) + '</span></div>' +
+          '<div class="progress"><div class="progress-bar" style="width:' + pct + '%"></div></div>' +
+          '<div class="row between"><span class="muted small">' + F.fmt(cur) + ' / ' + F.fmt(def.target) + '</span>' +
+          (owned ? '<span class="badge on">' + F.icon('check') + ' ' + E(t('milestoneEarned')) + '</span>' : '<span class="muted small">' + F.icon('hourglass') + ' ' + E(t('inProgress')) + '</span>') +
+          '</div></div>';
+      });
+    }
+    h += '</div><div class="card mt-16"><b>' + E(t('levelRewardsTitle')) + '</b><p class="muted small">' + E(t('levelRewardsNote')) + '</p></div></div>';
     root.innerHTML = h;
     root.querySelectorAll('[data-claim]').forEach(b => b.addEventListener('click', async () => {
       const r = await F.api('/quests/claim', 'POST', { questId: b.dataset.claim });
