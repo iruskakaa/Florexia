@@ -156,6 +156,8 @@
     });
   }
 
+  F.openStoryViewer = openStoryViewer;
+
   /* ============================ ODA ============================ */
   const scr = () => document.getElementById('roomScreen');
 

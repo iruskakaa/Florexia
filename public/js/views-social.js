@@ -70,10 +70,12 @@
     if (!targetId) return;
     root.innerHTML = '<div class="loading">' + E(t('loading')) + '</div>';
     if (!F.catalog) await F.ensureCatalog();
-    const r = await F.api('/user/' + targetId);
+    const [r, storyRes] = await Promise.all([F.api('/user/' + targetId), F.api('/stories')]);
     if (!r.ok) { root.innerHTML = '<div class="empty">' + E(F.err(r.error)) + '</div>'; return; }
     const u = r.data.user, rel = r.data.relation;
     const uClubs = r.data.clubs || [];
+    const storyGroups = (storyRes.ok && storyRes.data && storyRes.data.stories) || [];
+    const storyGroup = storyGroups.find(g => g.userId === targetId) || null;
     const ids = [];
     (u.marriages || []).forEach(m => ids.push(m.partnerId));
     (u.exMarriages || []).forEach(m => ids.push(m.partnerId));
@@ -81,12 +83,14 @@
     (u.bestFriends || []).forEach(b => ids.push(b.userId));
     (u.gifts || []).slice(0, 12).forEach(g => ids.push(g.from));
     const map = await F.fetchUsers(ids);
-    renderProfile(root, u, rel, map, uClubs);
+    renderProfile(root, u, rel, map, uClubs, storyGroup);
   };
 
-  function actionButtons(u, rel) {
+  function actionButtons(u, rel, storyGroup) {
+    const watchBtn = storyGroup ? '<button class="btn primary small" data-act="watch-story">' + F.icon('play') + ' ' + E(t(rel.isMe ? 'watchMyStory' : 'watchStory')) + '</button>' : '';
     if (rel.isMe) {
-      return '<button class="btn primary small" data-act="edit">' + F.icon('edit') + ' ' + E(t('editProfile')) + '</button>' +
+      return watchBtn +
+        '<button class="btn primary small" data-act="edit">' + F.icon('edit') + ' ' + E(t('editProfile')) + '</button>' +
         '<button class="btn ghost small" data-act="change-username">@ ' + E(t('changeUsername')) + '</button>' +
         '<button class="btn ghost small" data-act="new-post">' + F.icon('camera') + ' ' + E(t('newPost')) + '</button>';
     }
@@ -95,6 +99,7 @@
       return '<button class="btn ghost small" data-act="unblock">' + E(t('unblock')) + '</button>' +
         '<button class="btn ghost small danger" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button>';
     }
+    h += watchBtn;
     h += '<button class="btn small ' + (rel.likedByMe ? 'liked' : 'ghost') + '" data-act="like">' + (rel.likedByMe ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + E(t('likeProfile')) + '</button>';
     if (rel.isFriend) h += '<button class="btn ghost small" data-act="remove-friend">' + E(t('removeFriend')) + '</button>';
     else if (rel.incoming) {
@@ -111,7 +116,7 @@
     return h;
   }
 
-  function renderProfile(root, u, rel, map, uClubs) {
+  function renderProfile(root, u, rel, map, uClubs, storyGroup) {
     const isMe = rel.isMe;
     uClubs = uClubs || [];
     const now = Date.now();
@@ -135,7 +140,7 @@
 
     /* Banner + başlık */
     h += '<div class="p-banner ' + (u.banner ? 'has-img' : '') + '">' + (u.banner ? '<img src="' + E(u.banner) + '" alt="">' : '<div class="p-banner-art"></div>') + '</div>';
-    h += '<div class="card p-head"><div class="p-head-top">' + F.avatar(u, 112, 'p-av') +
+    h += '<div class="card p-head"><div class="p-head-top">' + F.avatar(u, 86, 'p-av') +
       '<div class="p-id"><div class="p-name">' + E(u.name) + '</div>' +
       '<div class="p-user">@' + E(u.username) + '</div>' +
       '<div class="p-meta"><span class="badge lv">' + E(t('level')) + ' ' + u.level + '</span>' + F.badgeChips(u) +
@@ -144,7 +149,7 @@
       (u.birthday ? '<div class="p-bday-line">' + F.icon('cake') + ' ' + E(t('birthday')) + ': ' + E(u.birthday.day + ' ' + t('month_' + u.birthday.month)) + '</div>' : '') +
       '</div></div>' +
       '<div class="p-bio">' + (u.bio ? E(u.bio) : '<span class="muted">' + E(t('noBio')) + '</span>') + '</div>' +
-      '<div class="p-actions">' + actionButtons(u, rel) + '</div></div>';
+      '<div class="p-actions">' + actionButtons(u, rel, storyGroup) + '</div></div>';
 
     /* İstatistikler */
     h += '<div class="stats-grid">' +
@@ -296,6 +301,7 @@
     (u.posts || []).forEach(p => {
       const liked = p.likes.includes(F.me.id);
       const open = F.openComments && F.openComments.has(p.id);
+      const cm = Array.isArray(p.comments) ? p.comments : [];
       const mediaList = Array.isArray(p.medias) && p.medias.length ? p.medias : (p.media ? [p.media] : []);
       const media = mediaList.map(src => {
         const isVideo = /^data:video|\.(mp4|webm)(\?|$)/i.test(src);
@@ -307,19 +313,27 @@
         '<div class="post-media' + (mediaList.length > 1 ? ' multi' : '') + '">' + media + '</div>' +
         (p.caption ? '<p class="post-cap">' + E(p.caption) + '</p>' : '') +
         '<div class="post-bar"><button class="pill-btn ' + (liked ? 'liked' : '') + '" data-act="like-post" data-post="' + E(p.id) + '">' + (liked ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + p.likes.length + '</button>' +
-        '<button class="pill-btn" data-act="comment-toggle" data-post="' + E(p.id) + '">' + F.icon('messages') + ' ' + p.comments.length + '</button></div>' +
+        '<button class="pill-btn" data-act="comment-toggle" data-post="' + E(p.id) + '">' + F.icon('messages') + ' ' + cm.length + '</button></div>' +
         '<div class="comments ' + (open ? '' : 'hidden') + '">' +
-        p.comments.map(c => '<div class="comment">' + F.avatar({ name: c.name, avatar: c.avatar }, 24) + '<div><b>' + E(c.name) + '</b> <span class="muted small">' + E(F.timeAgo(c.ts)) + '</span><div>' + E(c.text) + '</div></div></div>').join('') +
+        '<div class="comment-list">' + commentListHTML(cm) + '</div>' +
         '<div class="comment-input"><input class="cm-input" data-post="' + E(p.id) + '" maxlength="200" placeholder="' + E(t('commentPlaceholder')) + '"><button class="btn small primary" data-act="comment-send" data-post="' + E(p.id) + '">' + E(t('send')) + '</button></div>' +
         '</div></article>';
     });
     h += '</section></div>';
 
     root.innerHTML = h;
-    bindProfile(root, u, rel);
+    bindProfile(root, u, rel, storyGroup);
   }
 
-  function bindProfile(root, u, rel) {
+  function commentHTML(c) {
+    return '<div class="comment">' + F.avatar({ name: c.name, avatar: c.avatar }, 24) + '<div><b>' + E(c.name) + '</b> <span class="muted small">' + E(F.timeAgo(c.ts)) + '</span><div>' + E(c.text) + '</div></div></div>';
+  }
+  function commentListHTML(comments) {
+    if (!comments || !comments.length) return '<p class="muted small comment-empty">' + E(t('noComments')) + '</p>';
+    return comments.map(commentHTML).join('');
+  }
+
+  function bindProfile(root, u, rel, storyGroup) {
     const isMe = rel.isMe;
     const reload = () => { if (isMe) return F.refreshMe().then(() => F.views.profile()); F.views.profile(); };
 
@@ -350,6 +364,7 @@
       const id = el.dataset.id || el.dataset.post;
       try {
         if (act === 'view') { F.openUserProfile(id); return; }
+        if (act === 'watch-story') { if (storyGroup && F.openStoryViewer) F.openStoryViewer([storyGroup], 0, 0); return; }
         if (act === 'open-club') { if (F.openClub) F.openClub(id); return; }
         if (act === 'edit') { openEditProfile(root, u); return; }
         if (act === 'change-username') { openChangeUsername(); return; }
@@ -521,17 +536,25 @@
         }
         if (act === 'comment-toggle') {
           F.openComments = F.openComments || new Set();
-          if (F.openComments.has(id)) F.openComments.delete(id); else F.openComments.add(id);
-          F.views.profile();
+          const postEl = el.closest('.post');
+          const box = postEl && postEl.querySelector('.comments');
+          if (F.openComments.has(id)) { F.openComments.delete(id); if (box) box.classList.add('hidden'); }
+          else { F.openComments.add(id); if (box) box.classList.remove('hidden'); }
           return;
         }
         if (act === 'comment-send') {
+          const postEl = el.closest('.post');
           const inp = root.querySelector('.cm-input[data-post="' + id + '"]');
           const text = inp ? inp.value.trim() : '';
           if (!text) return;
           const r = await F.api('/posts/' + id + '/comment', 'POST', { ownerId: u.id, text });
           if (!r.ok) return F.toastErr(r.error);
-          F.views.profile();
+          const comments = (r.data && r.data.comments) || [];
+          const list = postEl && postEl.querySelector('.comment-list');
+          if (list) list.innerHTML = commentListHTML(comments);
+          const btn = postEl && postEl.querySelector('[data-act="comment-toggle"]');
+          if (btn) btn.innerHTML = F.icon('messages') + ' ' + comments.length;
+          if (inp) inp.value = '';
           return;
         }
       } catch (err) { F.toastErr(typeof err === 'string' ? err : 'BAD'); }
