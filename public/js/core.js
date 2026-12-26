@@ -169,7 +169,7 @@
     const g = (u && u.gender) === 'e' ? 'g-m' : 'g-f';
     const hasFrame = F.FRAME_IDS.includes(frame);
     const isSvgFrame = F.FRAME_SVG.has(frame);
-    const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + (isSvgFrame ? '.svg?v=3' : '.png?v=3') + '" alt="">' : '';
+    const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + (isSvgFrame ? '.svg?v=4' : '.png?v=3') + '" alt="">' : '';
     return '<div class="av f-' + F.esc(frame) + ' ' + g + ' ' + (isSvgFrame ? 'svg-frame ' : '') + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px">' + frameImg + '<div class="av-core">' + inner + '</div></div>';
   };
 

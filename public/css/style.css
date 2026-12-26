@@ -121,17 +121,17 @@ a { color: var(--pink); }
 .av.f-frame_flowers .av-frame { width: 149%; height: 149%; filter: drop-shadow(0 0 3px rgba(255,255,255,0.32)); }
 .av.f-frame_net .av-frame { width: 144%; height: 144%; animation: frameSpin 34s linear infinite reverse; }
 .av.f-frame_gothic .av-frame { width: 139%; height: 139%; filter: drop-shadow(0 0 3px rgba(255,255,255,0.28)); }
-.av.f-frame_flag .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
-.av.f-frame_snow .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
-.av.f-frame_bow .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
-.av.f-frame_ribbon .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
-.av.f-frame_lily .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
-.av.f-frame_master .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
-.av.f-frame_pearl .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
-.av.f-frame_gothic2 .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
-/* Yeni SVG çerçeveler: çember avatari kaplamaz, profil dairesinin dışında durur */
+.av.f-frame_flag .av-frame { width: 145%; height: 145%; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+.av.f-frame_snow .av-frame { width: 145%; height: 145%; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+.av.f-frame_bow .av-frame { width: 145%; height: 145%; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+.av.f-frame_ribbon .av-frame { width: 141.8%; height: 141.8%; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
+.av.f-frame_lily .av-frame { width: 142.2%; height: 142.2%; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
+.av.f-frame_master .av-frame { width: 145.9%; height: 145.9%; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+.av.f-frame_pearl .av-frame { width: 146.9%; height: 146.9%; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
+.av.f-frame_gothic2 .av-frame { width: 145%; height: 145%; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+/* Yeni SVG çerçeveler: çember tam avatar kenarına oturur, süsler dışarıda kalır */
 .av.svg-frame { padding: 0; background: none; align-items: center; justify-content: center; }
-.av.svg-frame .av-core { width: 97.5%; height: 97.5%; }
+.av.svg-frame .av-core { width: 100%; height: 100%; }
 @keyframes frameSpin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 @keyframes frameFloat { 0%, 100% { transform: translate(-50%, -50%) rotate(-2.5deg) scale(1); } 50% { transform: translate(-50%, -50%) rotate(2.5deg) scale(1.03); } }
 @keyframes framePulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 3px rgba(255,60,90,0.55)); } 50% { transform: translate(-50%, -50%) scale(1.06); filter: drop-shadow(0 0 10px rgba(255,60,90,0.95)); } }
