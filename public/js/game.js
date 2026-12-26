@@ -124,6 +124,123 @@
     c.closePath();
   }
 
+  /* ---------- mobilya / dekor ---------- */
+  function drawFurniture(fl) {
+    fl.rooms.forEach(r => {
+      const x = r.x, y = r.y, w = r.w, h = r.h, cx = x + w / 2, cy = y + h / 2;
+      const box = (bx, by, bw, bh, color, rad) => { ctx.fillStyle = color; rr(ctx, bx, by, bw, bh, rad || 6); ctx.fill(); };
+      switch (r.key) {
+        case 'living':
+          ctx.fillStyle = 'rgba(120,40,60,0.22)'; rr(ctx, x + 40, y + 40, w - 80, h - 80, 16); ctx.fill();
+          box(x + 60, y + 70, w - 120, 70, '#7a3b4a', 12);
+          box(x + 60, y + 70, w - 120, 24, '#9a4b5a', 12);
+          box(cx - 45, cy - 20, 90, 50, '#8b5a3a', 8);
+          box(x + 80, y + h - 90, w - 160, 40, '#4a3028', 8);
+          box(x + 120, y + h - 150, w - 240, 70, '#2a1a14', 6);
+          break;
+        case 'kitchen':
+          box(x + 30, y + 60, 60, h - 120, '#e8e0d0', 8);
+          box(x + 30, y + 70, 55, 95, '#f2f2f2', 6);
+          box(x + 35, y + 95, 8, 2, '#999', 1);
+          box(x + 30, y + 180, 55, 60, '#333', 6);
+          box(x + w - 90, y + 60, 60, h - 120, '#e8e0d0', 8);
+          box(cx - 60, cy - 40, 120, 80, '#8b5a3a', 10);
+          box(cx - 75, cy - 30, 20, 40, '#5a3a2a', 6);
+          box(cx + 55, cy - 30, 20, 40, '#5a3a2a', 6);
+          break;
+        case 'bath':
+          box(x + 60, y + 80, w - 120, 110, '#f0f6fb', 16);
+          box(x + 70, y + 90, w - 140, 90, '#dceaf5', 12);
+          box(x + 60, y + h - 120, 90, 60, '#f0f6fb', 10);
+          box(x + w - 150, y + h - 130, 70, 80, '#f0f6fb', 10);
+          break;
+        case 'wc':
+          box(x + w / 2 - 35, y + h / 2 - 40, 70, 80, '#f0f6fb', 10);
+          box(x + 40, y + 40, 80, 40, '#f0f6fb', 8);
+          break;
+        case 'bed1': case 'bed2': case 'bed3': case 'bed4': case 'bed5':
+          box(x + 60, y + 60, w - 120, 120, '#f2e6ea', 10);
+          box(x + 70, y + 70, w - 140, 100, '#ffffff', 8);
+          box(x + 80, y + 75, 60, 30, '#e8d8e0', 6);
+          box(x + 60, y + h - 90, 50, 50, '#8b5a3a', 6);
+          box(x + w - 110, y + 60, 80, h - 120, '#6b4a3a', 8);
+          break;
+        case 'master':
+          box(x + 50, y + 70, w - 100, 150, '#f2e6ea', 12);
+          box(x + 60, y + 80, w - 120, 130, '#ffffff', 10);
+          box(x + 70, y + 85, 70, 35, '#e8d8e0', 6);
+          box(x + w - 120, y + 70, 90, h - 140, '#6b4a3a', 8);
+          box(x + 60, y + h - 90, 70, 60, '#8b5a3a', 6);
+          break;
+        case 'library':
+          box(x + 20, y + 40, 40, h - 80, '#6b4a3a', 6);
+          box(x + w - 60, y + 40, 40, h - 80, '#6b4a3a', 6);
+          box(x + 80, y + 40, w - 160, 30, '#8b5a3a', 6);
+          box(cx - 70, cy - 30, 140, 60, '#8b5a3a', 8);
+          box(cx - 85, cy - 20, 20, 40, '#5a3a2a', 6);
+          box(cx + 65, cy - 20, 20, 40, '#5a3a2a', 6);
+          ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(cx, cy - 60, 8, 0, 7); ctx.fill();
+          break;
+        case 'visitors':
+          box(x + 60, y + h - 120, w - 120, 60, '#8b5a3a', 8);
+          box(cx - 40, y + h - 170, 80, 50, '#2a2a33', 6);
+          box(cx - 30, y + h - 160, 60, 30, '#4fc3f7', 4);
+          box(cx - 90, y + h - 105, 30, 40, '#5a3a2a', 6);
+          box(cx + 60, y + h - 105, 30, 40, '#5a3a2a', 6);
+          box(x + 40, y + 40, w - 80, 90, '#f0f6fb', 8);
+          ctx.fillStyle = '#999'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('ZİYARETÇİLER', cx, y + 85);
+          break;
+        case 'gifts':
+          for (let i = 0; i < 3; i++) box(x + 50, y + 50 + i * 70, w - 100, 40, '#8b5a3a', 6);
+          const gcols = ['#ff8fb8', '#ffd166', '#c79bff', '#ff9d6c'];
+          for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) {
+            ctx.fillStyle = gcols[(i + j) % gcols.length];
+            rr(ctx, x + 70 + j * 95, y + 55 + i * 70, 26, 26, 4); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.6)'; rr(ctx, x + 78 + j * 95, y + 58 + i * 70, 10, 10, 2); ctx.fill();
+          }
+          box(cx - 50, cy + 40, 100, 50, '#8b5a3a', 8);
+          break;
+        case 'cinema':
+          box(x + 60, y + 40, w - 120, 24, '#2a2a33', 6);
+          box(x + 80, y + 44, w - 160, 16, '#4fc3f7', 4);
+          for (let row = 0; row < 3; row++) {
+            for (let col = 0; col < 5; col++) {
+              box(x + 70 + col * 85, y + 110 + row * 60, 60, 40, '#5a2a3a', 6);
+              box(x + 75 + col * 85, y + 115 + row * 60, 50, 25, '#7a3a4a', 4);
+            }
+          }
+          break;
+        case 'terrace':
+          ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          rr(ctx, x + 10, y + 10, w - 20, h - 20, 8); ctx.stroke();
+          ctx.setLineDash([]);
+          box(cx - 40, cy - 30, 80, 60, '#8b5a3a', 8);
+          box(cx - 60, cy - 20, 20, 40, '#5a3a2a', 6);
+          box(cx + 40, cy - 20, 20, 40, '#5a3a2a', 6);
+          ctx.fillStyle = '#43a047'; ctx.beginPath(); ctx.arc(x + 60, y + 50, 18, 0, 7); ctx.fill();
+          ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.arc(x + w - 60, y + h - 50, 16, 0, 7); ctx.fill();
+          break;
+        case 'bodrum': case 'bodrum2':
+          box(x + 60, y + 60, 90, 70, '#8b7355', 6);
+          box(x + 180, y + 80, 70, 60, '#7a6345', 6);
+          box(x + 60, y + h - 140, 120, 80, '#6b5335', 6);
+          box(x + w - 140, y + 60, 100, h - 120, '#5a4325', 6);
+          for (let i = 0; i < 5; i++) { ctx.fillStyle = '#8b7355'; rr(ctx, x + w - 130, y + 70 + i * 60, 80, 8, 2); ctx.fill(); }
+          ctx.fillStyle = '#999'; ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, 45, 0, 7); ctx.fill();
+          ctx.fillStyle = '#666'; ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, 30, 0, 7); ctx.fill();
+          break;
+        case 'lounge':
+          box(x + 60, y + 60, w - 120, 80, '#7a3b4a', 12);
+          box(cx - 40, cy - 20, 80, 60, '#8b5a3a', 8);
+          box(x + 80, y + h - 80, w - 160, 30, '#4a3028', 6);
+          break;
+        default:
+          ctx.fillStyle = 'rgba(255,255,255,0.08)'; rr(ctx, x + 40, y + 40, w - 80, h - 80, 12); ctx.fill();
+      }
+    });
+  }
+
   /* ---------- çizim ---------- */
   function drawFloor(flIdx) {
     const fl = MAPS.floors[flIdx];
@@ -138,6 +255,8 @@
       ctx.lineWidth = 3;
       rr(ctx, r.x + 14, r.y + 14, r.w - 28, r.h - 28, 10); ctx.stroke();
     });
+    // mobilya / dekor
+    drawFurniture(fl);
     // halı / dekor noktaları
     fl.rooms.forEach(r => {
       if (r.key === 'hall') return;
