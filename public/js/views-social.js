@@ -61,13 +61,15 @@
     const r = await F.api('/user/' + targetId);
     if (!r.ok) { root.innerHTML = '<div class="empty">' + E(F.err(r.error)) + '</div>'; return; }
     const u = r.data.user, rel = r.data.relation;
+    const uClubs = r.data.clubs || [];
     const ids = [];
     (u.marriages || []).forEach(m => ids.push(m.partnerId));
     (u.exMarriages || []).forEach(m => ids.push(m.partnerId));
     (u.friends || []).forEach(f => ids.push(f.userId));
     (u.bestFriends || []).forEach(b => ids.push(b.userId));
+    (u.gifts || []).slice(0, 12).forEach(g => ids.push(g.from));
     const map = await F.fetchUsers(ids);
-    renderProfile(root, u, rel, map);
+    renderProfile(root, u, rel, map, uClubs);
   };
 
   function actionButtons(u, rel) {
@@ -103,8 +105,9 @@
     return h;
   }
 
-  function renderProfile(root, u, rel, map) {
+  function renderProfile(root, u, rel, map, uClubs) {
     const isMe = rel.isMe;
+    uClubs = uClubs || [];
     const now = Date.now();
     const ms = u.marriageSlots || 1;
     const bg = (u && u.profileBg) || null;
@@ -153,6 +156,17 @@
     h += '<section class="card" id="visitors"><h3>' + F.icon('eye') + ' ' + E(t('profileVisitors')) + ' <span class="muted small">' + F.fmt(u.profileViews || 0) + '</span></h3>' +
       '<p class="muted">' + E(t('profileVisitorsText', { n: F.fmt(u.profileViews || 0) })) + '</p></section>';
 
+    /* Kulüpler */
+    h += '<section class="card" id="profile-clubs"><h3>' + F.icon('clubs') + ' ' + E(t('clubsTitle')) + ' <span class="muted small">' + uClubs.length + '</span></h3>';
+    if (uClubs.length) {
+      h += '<div class="cards-list">' + uClubs.map(c =>
+        '<div class="pcard" data-act="open-club" data-id="' + E(c.id) + '">' + F.clubAvatar(c, 40) +
+        '<div class="pcard-main"><b>' + E(c.name) + '</b><span class="muted small">' + E(t('clubMembersShort', { n: c.memberCount })) +
+        (c.role === 'owner' ? ' • ' + E(t('clubRoleOwner')) : c.role === 'admin' ? ' • ' + E(t('clubRoleAdmin')) : '') + '</span></div></div>'
+      ).join('') + '</div>';
+    } else h += '<p class="muted">' + E(t('noClubsProfile')) + '</p>';
+    h += '</section>';
+
     /* Rozetler */
     const badgeDefs = (F.catalog && F.catalog.badges) || [];
     const badgeMap = {};
@@ -179,13 +193,16 @@
 
     /* Hediyeler: profilde gorunur, hediyeler buradan gonderilir */
     const giftDefs = (F.catalog && F.catalog.gifts) || [];
-    const received = (u.gifts || []).slice(0, 16);
+    const received = (u.gifts || []).slice(0, 12);
     const canGift = !isMe && !rel.blockedByMe && !rel.blockedMe;
-    h += '<section class="card" id="gifts"><h3>' + F.icon('gift') + ' ' + E(t('giftsTitle')) + ' <span class="muted small">' + (u.gifts || []).length + '</span></h3>';
+    h += '<section class="card" id="gifts"><h3>' + F.icon('gift') + ' ' + E(t('latestGifts')) + ' <span class="muted small">' + (u.gifts || []).length + '</span></h3>';
     if (received.length) {
-      h += '<div class="gift-received">' + received.map(g => {
-        const gd = F.giftItem(g.id) || { icon: 'gift' };
-        return '<span class="gr-item" title="' + E((g.fromName || '') + ' — ' + lname(gd.name)) + '">' + F.icon(gd.icon) + '</span>';
+      h += '<div class="gift-list">' + received.map(g => {
+        const gd = F.giftItem(g.id) || { icon: 'gift', name: { tr: t('gift'), en: t('gift') } };
+        const from = map[g.from] || { id: g.from, name: g.fromName || '?' };
+        return '<div class="gl-row" data-act="view" data-id="' + E(g.from || '') + '">' + F.avatar(from, 34) +
+          '<div class="gl-mid"><b>' + E(from.name || g.fromName || '?') + '</b><span class="muted small">' + E(lname(gd.name)) + ' • ' + E(F.fmtDate(g.ts, true)) + '</span></div>' +
+          '<span class="gl-ic">' + F.icon(gd.icon) + '</span></div>';
       }).join('') + '</div>';
     } else {
       h += '<p class="muted">' + E(t('noGifts')) + '</p>';
@@ -340,6 +357,7 @@
       const id = el.dataset.id || el.dataset.post;
       try {
         if (act === 'view') { F.openUserProfile(id); return; }
+        if (act === 'open-club') { if (F.openClub) F.openClub(id); return; }
         if (act === 'edit') { openEditProfile(root, u); return; }
         if (act === 'change-username') { openChangeUsername(); return; }
         if (act === 'new-post') {

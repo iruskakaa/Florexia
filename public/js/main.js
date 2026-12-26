@@ -6,7 +6,8 @@
   const NAV = [
     ['lobby', 'lobby', 'nav_lobby'], ['profile', 'profile', 'nav_profile'], ['friends', 'friends', 'nav_friends'],
     ['messages', 'messages', 'nav_messages'], ['leaderboard', 'leaderboard', 'nav_leaderboard'], ['wardrobe', 'wardrobe', 'nav_wardrobe'],
-    ['shop', 'shop', 'nav_shop'], ['quests', 'quests', 'nav_quests'], ['settings', 'settings', 'nav_settings']
+    ['shop', 'shop', 'nav_shop'], ['quests', 'quests', 'nav_quests'], ['clubs', 'clubs', 'nav_clubs'],
+    ['newspaper', 'news', 'nav_newspaper'], ['settings', 'settings', 'nav_settings']
   ];
   F.view = 'lobby';
   F.catalog = null;
@@ -68,6 +69,7 @@
     }).join('');
     nav.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.nav === 'messages') F.activeConv = null;
+      if (b.dataset.nav === 'clubs') F.clubId = null;
       F.showView(b.dataset.nav);
     }));
   };
@@ -77,6 +79,7 @@
     if (!F.me) return;
     if (typeof F.views[name] !== 'function') name = 'lobby';
     if (name !== 'profile') F.profileUserId = null;
+    if (name !== 'clubs') F.clubId = null;
     if (name !== 'messages' || !opts.keepConv) {
       if (name !== 'messages') { F.activeConv = null; F.chatRedraw = null; F.activeConvData = null; }
     }
@@ -143,6 +146,10 @@
       case 'gift':
         F.toast(t('n_gift', { name: fromName, gift: lname(n.gift.name) }), 'ok');
         F.giftAnim(n.from, n.gift, F.miniMe());
+        break;
+      case 'club_admin':
+        F.toast(t(n.admin ? 'n_club_admin_yes' : 'n_club_admin_no', { club: n.club, name: fromName }), 'info');
+        if (F.view === 'clubs') F.views.clubs();
         break;
       case 'like': F.toast(t('n_like', { name: fromName }), 'info'); break;
       case 'postlike': F.toast(t('n_postlike', { name: fromName }), 'info'); break;

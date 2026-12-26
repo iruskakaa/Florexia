@@ -285,7 +285,8 @@ api.get('/user/:id', auth, (req, res) => {
     incomingMarriage: t.marriages.some(m => m.partnerId === u.id),
     bestFriend: u.bestFriends.some(b => b.userId === t.id)
   };
-  res.json({ user: pub(t), relation });
+  const clubs = Object.values(D.db.clubs).filter(c => c.members.some(m => m.userId === t.id)).map(c => clubBrief(c, u.id));
+  res.json({ user: pub(t), relation, clubs });
 });
 
 api.post('/like/:id', auth, (req, res) => {
@@ -779,11 +780,150 @@ api.post('/conversations/:id/leave', auth, (req, res) => {
   res.json({ ok: true });
 });
 
+/* ----- Kulüpler ----- */
+function clubRole(c, userId) {
+  if (c.owners.includes(userId)) return 'owner';
+  if (c.admins.includes(userId)) return 'admin';
+  if (c.members.some(m => m.userId === userId)) return 'member';
+  return '';
+}
+function clubBrief(c, userId) {
+  return {
+    id: c.id, name: c.name, bio: c.bio || '', avatar: c.avatar || '', createdAt: c.createdAt,
+    memberCount: c.members.length, max: D.CLUB_MAX, role: userId ? clubRole(c, userId) : '', owners: c.owners
+  };
+}
+function cleanClubBody(b) {
+  const out = {};
+  if (b.name !== undefined) out.name = cleanText(b.name, 30);
+  if (b.bio !== undefined) out.bio = cleanText(b.bio, 300);
+  if (b.avatar !== undefined) out.avatar = cleanMedia(b.avatar);
+  return out;
+}
+function addUserClubRef(u, clubId) { if (u && Array.isArray(u.clubs) && !u.clubs.includes(clubId)) u.clubs.push(clubId); }
+function removeUserClubRef(u, clubId) { if (u && Array.isArray(u.clubs)) u.clubs = u.clubs.filter(id => id !== clubId); }
+
+api.get('/clubs', auth, (req, res) => {
+  const u = req.user;
+  const list = Object.values(D.db.clubs).map(c => clubBrief(c, u.id));
+  list.sort((a, b) => b.memberCount - a.memberCount || a.createdAt - b.createdAt);
+  res.json({ clubs: list, mine: list.filter(c => c.role).map(c => c.id) });
+});
+
+api.get('/clubs/:id', auth, (req, res) => {
+  const u = req.user, c = D.db.clubs[req.params.id];
+  if (!c) return res.status(404).json({ error: 'NO_CLUB' });
+  const rank = { owner: 0, admin: 1, member: 2 };
+  const members = c.members.map(m => {
+    const mu = getUser(m.userId);
+    if (!mu) return null;
+    return { ...miniUser(mu), joinedAt: m.joinedAt, role: clubRole(c, m.userId) };
+  }).filter(Boolean);
+  members.sort((a, b) => rank[a.role] - rank[b.role] || a.joinedAt - b.joinedAt);
+  res.json({ club: clubBrief(c, u.id), members });
+});
+
+api.post('/clubs', auth, (req, res) => {
+  const u = req.user, b = cleanClubBody(req.body || {});
+  const name = b.name || '';
+  if (name.length < 2) return res.status(400).json({ error: 'BAD_NAME' });
+  const owned = Object.values(D.db.clubs).filter(c => c.owners.includes(u.id)).length;
+  if (owned >= 10) return res.status(400).json({ error: 'CLUB_LIMIT' });
+  const id = 'club_' + crypto.randomBytes(5).toString('hex');
+  const c = { id, name, bio: b.bio || '', avatar: b.avatar || '', owners: [u.id], admins: [], members: [{ userId: u.id, joinedAt: now() }], createdAt: now() };
+  D.db.clubs[id] = c;
+  addUserClubRef(u, id);
+  D.save(); pushMe(u);
+  res.json({ ok: true, club: clubBrief(c, u.id) });
+});
+
+api.patch('/clubs/:id', auth, (req, res) => {
+  const u = req.user, c = D.db.clubs[req.params.id];
+  if (!c) return res.status(404).json({ error: 'NO_CLUB' });
+  const role = clubRole(c, u.id);
+  if (role !== 'owner' && role !== 'admin') return res.status(400).json({ error: 'NOT_ALLOWED' });
+  const b = cleanClubBody(req.body || {});
+  if (b.name !== undefined) { if (b.name.length < 2) return res.status(400).json({ error: 'BAD_NAME' }); c.name = b.name; }
+  if (b.bio !== undefined) c.bio = b.bio;
+  if (b.avatar !== undefined) c.avatar = b.avatar;
+  D.save();
+  res.json({ ok: true, club: clubBrief(c, u.id) });
+});
+
+api.post('/clubs/:id/join', auth, (req, res) => {
+  const u = req.user, c = D.db.clubs[req.params.id];
+  if (!c) return res.status(404).json({ error: 'NO_CLUB' });
+  if (clubRole(c, u.id)) return res.status(400).json({ error: 'ALREADY_MEMBER' });
+  if (c.members.length >= D.CLUB_MAX) return res.status(400).json({ error: 'CLUB_FULL' });
+  c.members.push({ userId: u.id, joinedAt: now() });
+  addUserClubRef(u, c.id);
+  D.save(); pushMe(u);
+  res.json({ ok: true, club: clubBrief(c, u.id) });
+});
+
+api.post('/clubs/:id/leave', auth, (req, res) => {
+  const u = req.user, c = D.db.clubs[req.params.id];
+  if (!c) return res.status(404).json({ error: 'NO_CLUB' });
+  const role = clubRole(c, u.id);
+  if (!role) return res.status(400).json({ error: 'NOT_MEMBER' });
+  if (role === 'owner') return res.status(400).json({ error: 'CLUB_OWNER' });
+  c.members = c.members.filter(m => m.userId !== u.id);
+  c.admins = c.admins.filter(id => id !== u.id);
+  removeUserClubRef(u, c.id);
+  D.save(); pushMe(u);
+  res.json({ ok: true });
+});
+
+api.post('/clubs/:id/kick', auth, (req, res) => {
+  const u = req.user, c = D.db.clubs[req.params.id];
+  if (!c) return res.status(404).json({ error: 'NO_CLUB' });
+  const role = clubRole(c, u.id);
+  if (role !== 'owner' && role !== 'admin') return res.status(400).json({ error: 'NOT_ALLOWED' });
+  const t = getUser(req.body.userId);
+  if (!t || !c.members.some(m => m.userId === t.id)) return res.status(400).json({ error: 'NOT_MEMBER' });
+  if (t.id === u.id) return res.status(400).json({ error: 'BAD' });
+  const tr = clubRole(c, t.id);
+  if (tr === 'owner' || (tr === 'admin' && role !== 'owner')) return res.status(400).json({ error: 'NOT_ALLOWED' });
+  c.members = c.members.filter(m => m.userId !== t.id);
+  c.admins = c.admins.filter(id => id !== t.id);
+  removeUserClubRef(t, c.id);
+  D.save(); pushMe(t); pushMe(u);
+  res.json({ ok: true });
+});
+
+api.post('/clubs/:id/admin', auth, (req, res) => {
+  const u = req.user, c = D.db.clubs[req.params.id];
+  if (!c) return res.status(404).json({ error: 'NO_CLUB' });
+  if (clubRole(c, u.id) !== 'owner') return res.status(400).json({ error: 'NOT_ALLOWED' });
+  const t = getUser(req.body.userId);
+  if (!t || !c.members.some(m => m.userId === t.id)) return res.status(400).json({ error: 'NOT_MEMBER' });
+  if (clubRole(c, t.id) === 'owner') return res.status(400).json({ error: 'BAD' });
+  const make = req.body.admin !== false;
+  if (make) { if (!c.admins.includes(t.id)) c.admins.push(t.id); }
+  else c.admins = c.admins.filter(id => id !== t.id);
+  D.save();
+  notify(t.id, { type: 'club_admin', club: c.name, admin: make, by: miniUser(u) });
+  res.json({ ok: true, admins: c.admins });
+});
+
+api.delete('/clubs/:id', auth, (req, res) => {
+  const u = req.user, c = D.db.clubs[req.params.id];
+  if (!c) return res.status(404).json({ error: 'NO_CLUB' });
+  if (clubRole(c, u.id) !== 'owner') return res.status(400).json({ error: 'NOT_ALLOWED' });
+  for (const m of c.members) { const mu = getUser(m.userId); if (mu) removeUserClubRef(mu, c.id); }
+  delete D.db.clubs[c.id];
+  D.save(); pushMe(u);
+  res.json({ ok: true });
+});
+
 /* ----- Liderlik, ayarlar, öneri ----- */
-api.get('/leaderboard', auth, (req, res) => {
+function baseUser(u) {
+  return { id: u.id, name: u.name, username: u.username, avatar: u.avatar, frame: u.equipped.frame, gender: u.gender, level: u.level };
+}
+function leaderboardData() {
   touchWeek();
   const users = Object.values(D.db.users);
-  const base = (u) => ({ id: u.id, name: u.name, username: u.username, avatar: u.avatar, frame: u.equipped.frame, gender: u.gender, level: u.level });
+  const base = baseUser;
   const fame = users.filter(u => u.weeklyFame > 0).sort((a, b) => b.weeklyFame - a.weeklyFame).slice(0, 100).map(u => ({ ...base(u), value: u.weeklyFame }));
   const likes = users.filter(u => u.weeklyLikes > 0).sort((a, b) => b.weeklyLikes - a.weeklyLikes).slice(0, 100).map(u => ({ ...base(u), value: u.weeklyLikes }));
 
@@ -817,7 +957,36 @@ api.get('/leaderboard', auth, (req, res) => {
   const innocent = users.filter(u => (u.innocentWins || 0) > 0).sort((a, b) => (b.innocentWins || 0) - (a.innocentWins || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.innocentWins || 0 }));
   const level = users.slice().sort((a, b) => (b.level || 0) - (a.level || 0) || (b.xp || 0) - (a.xp || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.level || 1, xp: u.xp || 0 }));
 
-  res.json({ fame, likes, marriages: marriages.slice(0, 100), bestFriends: bf.slice(0, 100), sheriff, killer, hero, innocent, level, weekKey: D.db.weekKey });
+  return { fame, likes, marriages: marriages.slice(0, 100), bestFriends: bf.slice(0, 100), sheriff, killer, hero, innocent, level, weekKey: D.db.weekKey };
+}
+api.get('/leaderboard', auth, (req, res) => res.json(leaderboardData()));
+
+/* ----- Gazete: liderlik tablolarında ilk 10'daki kişilerin hafta içindeki en çok beğenilen gönderileri ----- */
+api.get('/newspaper', auth, (req, res) => {
+  const d = leaderboardData();
+  const topIds = new Set();
+  for (const k of ['fame', 'likes', 'sheriff', 'killer', 'hero', 'innocent', 'level']) {
+    for (const x of (d[k] || []).slice(0, 10)) topIds.add(x.id);
+  }
+  for (const k of ['marriages', 'bestFriends']) {
+    for (const x of (d[k] || []).slice(0, 10)) { topIds.add(x.a.id); topIds.add(x.b.id); }
+  }
+  const start = D.weekStartTs(), end = start + 7 * DAY;
+  const posts = [];
+  for (const id of topIds) {
+    const u = getUser(id);
+    if (!u) continue;
+    for (const p of (u.posts || [])) {
+      if (!p || !(p.ts >= start && p.ts < end)) continue;
+      posts.push({
+        id: p.id, author: baseUser(u), media: p.media, caption: p.caption || '', ts: p.ts,
+        likes: (p.likes || []).length, comments: (p.comments || []).length
+      });
+    }
+  }
+  posts.sort((a, b) => b.likes - a.likes || b.ts - a.ts);
+  const topUsers = Array.from(topIds).map(id => getUser(id)).filter(Boolean).map(baseUser);
+  res.json({ weekKey: d.weekKey, weekStart: start, weekEnd: end, week: D.db.weekKey, posts: posts.slice(0, 12), topUsers });
 });
 
 api.patch('/settings', auth, (req, res) => {

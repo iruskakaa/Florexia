@@ -51,6 +51,14 @@
   };
   F.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   F.fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
+  F.fmtDate = (ts, withTime) => {
+    if (!ts) return '';
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    const opt = { day: '2-digit', month: 'short', year: 'numeric' };
+    if (withTime) { opt.hour = '2-digit'; opt.minute = '2-digit'; }
+    try { return d.toLocaleDateString(F.lang === 'en' ? 'en-GB' : 'tr-TR', opt); } catch (e) { return d.toLocaleDateString(); }
+  };
   F.days = (n) => n + ' ' + t('daysUnit');
   // İlk gün 1. gün: takvim günü farkı + 1 (UTC+3)
   F.dayCount = (since, nowTs) => {
@@ -156,8 +164,8 @@
   });
 
   /* ---- Avatar / çerçeve ---- */
-  F.FRAME_IDS = ['frame_lace', 'frame_ornate', 'frame_birds', 'frame_text', 'frame_heart', 'frame_flowers', 'frame_net', 'frame_gothic', 'frame_flag', 'frame_snow', 'frame_bow', 'frame_ribbon', 'frame_lily', 'frame_master', 'frame_pearl', 'frame_gothic2'];
-  F.FRAME_SVG = new Set(['frame_flag', 'frame_snow', 'frame_bow', 'frame_ribbon', 'frame_lily', 'frame_master', 'frame_pearl', 'frame_gothic2']);
+  F.FRAME_IDS = ['frame_lace', 'frame_ornate', 'frame_birds', 'frame_text', 'frame_heart', 'frame_flowers', 'frame_net', 'frame_gothic', 'frame_flag', 'frame_snow', 'frame_bow', 'frame_ribbon', 'frame_lily', 'frame_master', 'frame_pearl', 'frame_gothic2', 'frame_lacebow', 'frame_smoke', 'frame_snake', 'frame_floral', 'frame_heartlace', 'frame_wings', 'frame_music', 'frame_piano'];
+  F.FRAME_SVG = new Set(['frame_flag', 'frame_snow', 'frame_bow', 'frame_ribbon', 'frame_lily', 'frame_master', 'frame_pearl', 'frame_gothic2', 'frame_lacebow', 'frame_smoke', 'frame_snake', 'frame_floral', 'frame_heartlace', 'frame_wings', 'frame_music', 'frame_piano']);
   F.avatar = (u, size, extra) => {
     size = size || 56;
     const frame = (u && u.frame) || 'frame_default';
@@ -169,8 +177,18 @@
     const g = (u && u.gender) === 'e' ? 'g-m' : 'g-f';
     const hasFrame = F.FRAME_IDS.includes(frame);
     const isSvgFrame = F.FRAME_SVG.has(frame);
-    const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + (isSvgFrame ? '.svg?v=4' : '.png?v=3') + '" alt="">' : '';
+    const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + (isSvgFrame ? '.svg?v=5' : '.png?v=3') + '" alt="">' : '';
     return '<div class="av f-' + F.esc(frame) + ' ' + g + ' ' + (isSvgFrame ? 'svg-frame ' : '') + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px">' + frameImg + '<div class="av-core">' + inner + '</div></div>';
+  };
+
+  /* ---- Kulüp avatarı ---- */
+  F.clubAvatar = (c, size) => {
+    size = size || 48;
+    const name = (c && c.name) || '?';
+    const inner = c && c.avatar
+      ? '<img src="' + F.esc(c.avatar) + '" alt="">'
+      : '<span class="av-letter">' + F.esc((Array.from(String(name))[0] || '?').toUpperCase()) + '</span>';
+    return '<div class="av club-av" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px"><div class="av-core">' + inner + '</div></div>';
   };
 
   /* ---- Dosya -> dataURL ---- */
