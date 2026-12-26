@@ -163,6 +163,52 @@
       c.beginPath(); c.moveTo(-15, -3); c.quadraticCurveTo(-16, -19, -8, -19); c.quadraticCurveTo(0, -12, 8, -19); c.quadraticCurveTo(16, -19, 15, -3); c.closePath();
       c.fillStyle = g; c.fill();
       c.fillStyle = col; rr(c, -15, -8, 30, 5, 1.5); c.fill();
+    } else if (hat === 'hat_furbucket') {
+      c.fillStyle = '#111116';
+      c.beginPath(); c.ellipse(0, -2, 24, 5.5, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#0a0a0d';
+      c.beginPath(); c.ellipse(0, -14, 17, 13, 0, Math.PI, Math.PI * 2); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.ellipse(-4, -16, 6, 4, -0.3, 0, Math.PI * 2); c.fill();
+    } else if (hat === 'hat_earmuffs') {
+      c.strokeStyle = '#1a1a1f'; c.lineWidth = 3;
+      c.beginPath(); c.arc(0, -18, 18, Math.PI, 0); c.stroke();
+      c.fillStyle = '#0f0f13';
+      c.beginPath(); c.ellipse(-18, -4, 7, 9, 0.3, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(18, -4, 7, 9, -0.3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.ellipse(-18, -6, 3, 4, 0.3, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(18, -6, 3, 4, -0.3, 0, Math.PI * 2); c.fill();
+    } else if (hat === 'hat_fedora') {
+      c.fillStyle = '#17151b';
+      c.beginPath(); c.ellipse(0, -2, 26, 5, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#1a1a1f';
+      c.beginPath(); c.ellipse(0, -12, 16, 11, 0, Math.PI, Math.PI * 2); c.closePath(); c.fill();
+      c.fillStyle = '#f5f5f5'; rr(c, -16, -9, 32, 4, 1); c.fill();
+    } else if (hat === 'hat_cowboyskull') {
+      c.fillStyle = '#1a1a1f';
+      c.beginPath(); c.ellipse(0, -2, 29, 6.5, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#2a2a30';
+      c.beginPath(); c.moveTo(-15, -3); c.quadraticCurveTo(-16, -19, -8, -19); c.quadraticCurveTo(0, -12, 8, -19); c.quadraticCurveTo(16, -19, 15, -3); c.closePath(); c.fill();
+      c.fillStyle = '#6b4226'; rr(c, -15, -8, 30, 5, 1.5); c.fill();
+      c.fillStyle = '#e8e8e8'; c.beginPath(); c.arc(0, -6, 3, 0, Math.PI * 2); c.fill();
+    } else if (hat === 'hat_cowboywhite') {
+      c.fillStyle = '#d9d2c2';
+      c.beginPath(); c.ellipse(0, -2, 29, 6.5, 0, 0, Math.PI * 2); c.fill();
+      const g2 = c.createLinearGradient(0, -20, 0, 0);
+      g2.addColorStop(0, '#f0eadc'); g2.addColorStop(1, '#c9c0ae');
+      c.fillStyle = g2;
+      c.beginPath(); c.moveTo(-15, -3); c.quadraticCurveTo(-16, -19, -8, -19); c.quadraticCurveTo(0, -12, 8, -19); c.quadraticCurveTo(16, -19, 15, -3); c.closePath(); c.fill();
+      c.fillStyle = '#6b4226'; rr(c, -15, -8, 30, 4, 1.5); c.fill();
+      c.fillStyle = '#c0c0c0';
+      for (let i = -12; i <= 12; i += 6) { c.beginPath(); c.arc(i, -6, 1.2, 0, Math.PI * 2); c.fill(); }
+    } else if (hat === 'hat_crownrich' || hat === 'hat_crownrichman' || hat === 'hat_grandcrown') {
+      const g3 = c.createLinearGradient(-18, -26, 18, -2);
+      g3.addColorStop(0, '#f5f5f5'); g3.addColorStop(0.5, '#c0c0c8'); g3.addColorStop(1, '#8a8a94');
+      c.beginPath(); c.moveTo(-18, -2); c.lineTo(-19, -21); c.lineTo(-9, -12); c.lineTo(0, -26); c.lineTo(9, -12); c.lineTo(19, -21); c.lineTo(18, -2); c.closePath();
+      c.fillStyle = g3; c.fill();
+      c.fillStyle = '#9a9aa4'; rr(c, -18, -8, 36, 6, 2); c.fill();
+      c.fillStyle = '#e0355c'; c.beginPath(); c.arc(0, -4.8, 2.3, 0, Math.PI * 2); c.fill();
     }
     c.restore();
   }

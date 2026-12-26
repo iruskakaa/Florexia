@@ -344,8 +344,8 @@ api.get('/user/:id', auth, (req, res) => {
   const u = req.user, t = getUser(req.params.id);
   if (t) {
     if (t.id !== u.id) {
-      t.profileViewers = Array.isArray(t.profileViewers) ? t.profileViewers : [];
-      if (!t.profileViewers.includes(u.id)) { t.profileViewers.push(u.id); D.save(); }
+      t.profileViews = (typeof t.profileViews === 'number' ? t.profileViews : 0) + 1;
+      D.save();
     }
     D.refreshBadges(t); D.save();
   }
@@ -1178,7 +1178,12 @@ function leaderboardData() {
   const innocent = users.filter(u => (u.innocentWins || 0) > 0).sort((a, b) => (b.innocentWins || 0) - (a.innocentWins || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.innocentWins || 0 }));
   const level = users.slice().sort((a, b) => (b.level || 0) - (a.level || 0) || (b.xp || 0) - (a.xp || 0)).slice(0, 100).map(u => ({ ...base(u), value: u.level || 1, xp: u.xp || 0 }));
 
-  return { fame, likes, marriages: marriages.slice(0, 100), bestFriends: bf.slice(0, 100), sheriff, killer, hero, innocent, level, weekKey: D.db.weekKey };
+  const clubs = Object.values(D.db.clubs || {}).map(c => {
+    const totalWins = (c.members || []).reduce((s, m) => s + (getUser(m.userId) ? (getUser(m.userId).gameWins || 0) : 0), 0);
+    return { id: c.id, name: c.name, avatar: c.avatar || '', memberCount: (c.members || []).length, max: D.CLUB_MAX, totalWins };
+  }).sort((a, b) => b.totalWins - a.totalWins).slice(0, 100);
+
+  return { fame, likes, marriages: marriages.slice(0, 100), bestFriends: bf.slice(0, 100), sheriff, killer, hero, innocent, level, clubs, weekKey: D.db.weekKey };
 }
 function badgeVotePayload(u) {
   ensureBadgeVotePeriod('drama'); ensureBadgeVotePeriod('it');

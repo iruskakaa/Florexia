@@ -206,7 +206,7 @@
           '</div></div>';
       });
     }
-    h += '</div><div class="card mt-16"><b>' + E(t('levelRewardsTitle')) + '</b><p class="muted small">' + E(t('levelRewardsNote')) + '</p></div></div>';
+    h += '</div></div>';
     root.innerHTML = h;
     root.querySelectorAll('[data-claim]').forEach(b => b.addEventListener('click', async () => {
       const r = await F.api('/quests/claim', 'POST', { questId: b.dataset.claim });

@@ -192,6 +192,14 @@
     const giftDefs = (F.catalog && F.catalog.gifts) || [];
     const received = (u.gifts || []).slice(0, 12);
     const canGift = !isMeReal && !rel.blockedByMe && !rel.blockedMe;
+    const giverMap = {};
+    (u.gifts || []).forEach(g => {
+      const gd = F.giftItem(g.id) || {};
+      const fame = gd.fame || 0;
+      if (!giverMap[g.from]) giverMap[g.from] = { name: (map[g.from] && map[g.from].name) || g.fromName || '?', fame: 0 };
+      giverMap[g.from].fame += fame;
+    });
+    const topGiver = Object.values(giverMap).sort((a, b) => b.fame - a.fame)[0] || null;
     h += '<section class="card" id="gifts"><h3>' + F.icon('gift') + ' ' + E(t('latestGifts')) + ' <span class="muted small">' + (u.gifts || []).length + '</span></h3>';
     if (received.length) {
       h += '<div class="gift-list">' + received.map(g => {
@@ -204,6 +212,7 @@
     } else {
       h += '<p class="muted">' + E(t('noGifts')) + '</p>';
     }
+    if (topGiver) h += '<p class="muted small">' + F.icon('fame') + ' ' + E(t('topPopularityGiver')) + ': <b>' + E(topGiver.name) + '</b> (' + F.fmt(topGiver.fame) + ')</p>';
     if (canGift) {
       h += '<p class="muted small">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + ' • ' + E(t('giftSendHint')) + '</p>' +
         '<div class="gift-grid">' + giftDefs.map(g =>
@@ -1286,12 +1295,20 @@
     if (!r.ok) { root.innerHTML = '<div class="empty">' + E(F.err(r.error)) + '</div>'; return; }
     const d = r.data;
     const tab = F.lbTab || 'fame';
-    const tabs = [['fame', 'fame', t('lbFame')], ['likes', 'heart', t('lbLikes')], ['sheriff', 'gun', t('lbSheriff')], ['killer', 'knife', t('lbKiller')], ['hero', 'shield', t('lbHero')], ['innocent', 'innocent', t('lbInnocent')], ['level', 'star', t('lbLevel')], ['marriages', 'ring', t('lbMarriages')], ['bestFriends', 'heart', t('lbBestFriends')]];
+    const tabs = [['fame', 'fame', t('lbFame')], ['likes', 'heart', t('lbLikes')], ['sheriff', 'gun', t('lbSheriff')], ['killer', 'knife', t('lbKiller')], ['hero', 'shield', t('lbHero')], ['innocent', 'innocent', t('lbInnocent')], ['level', 'star', t('lbLevel')], ['marriages', 'ring', t('lbMarriages')], ['bestFriends', 'heart', t('lbBestFriends')], ['clubs', 'clubs', t('lbClubs')]];
     let h = '<div class="page"><h2>' + F.icon('leaderboard', 'h-ic') + '<span>' + E(t('nav_leaderboard')) + '</span></h2><div class="tabs">' +
       tabs.map(([k, ic, label]) => '<button class="tab ' + (tab === k ? 'active' : '') + '" data-lb="' + k + '">' + F.icon(ic) + ' ' + E(label) + '</button>').join('') + '</div>';
     h += '<div class="card lb-card">';
     const singleTabs = ['fame', 'likes', 'sheriff', 'killer', 'hero', 'innocent', 'level'];
-    if (singleTabs.includes(tab)) {
+    if (tab === 'clubs') {
+      const list = d.clubs || [];
+      if (!list.length) h += '<p class="muted center">' + E(t('noData')) + '</p>';
+      list.forEach((c, i) => {
+        h += '<div class="lb-row" data-act="open-club" data-id="' + E(c.id) + '"><div class="lb-rank ' + (i < 3 ? 'r' + (i + 1) : '') + '">' + (i + 1) + '</div>' +
+          F.clubAvatar({ name: c.name, avatar: c.avatar }, 40) + '<div class="lb-name"><b>' + E(c.name) + '</b><span class="muted small">' + E(t('clubMembersShort', { n: c.memberCount })) + '</span></div>' +
+          '<div class="lb-val">' + F.icon('gun') + ' ' + F.fmt(c.totalWins) + '</div></div>';
+      });
+    } else if (singleTabs.includes(tab)) {
       const list = d[tab] || [];
       if (!list.length) h += '<p class="muted center">' + E(t('noData')) + '</p>';
       list.forEach((u, i) => {
@@ -1325,6 +1342,8 @@
       if (tEl) { F.lbTab = tEl.dataset.lb; F.views.leaderboard(); return; }
       const v = e.target.closest('[data-act="view"]');
       if (v) F.openUserProfile(v.dataset.id);
+      const oc = e.target.closest('[data-act="open-club"]');
+      if (oc) { F.openClub(oc.dataset.id); return; }
     });
   };
 
