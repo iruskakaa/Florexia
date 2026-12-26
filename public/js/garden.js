@@ -883,6 +883,7 @@
   /* ---------- döngü ---------- */
   function frame(ts) {
     if (!running) return;
+    if (document.hidden) { raf = requestAnimationFrame(frame); return; }
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
     if (room && !room.playing) {
@@ -900,20 +901,21 @@
       if (my) {
         const dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
         const dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
-        if (dx || dy) {
+        const hasInput = !!(dx || dy);
+        if (hasInput) {
           const l = Math.hypot(dx, dy) || 1;
           const nx = my.x + (dx / l) * 210 * dt, ny = my.y + (dy / l) * 210 * dt;
           if (!hitsWall(nx, my.y, 13)) my.x = nx;
           if (!hitsWall(my.x, ny, 13)) my.y = ny;
         }
         const err = Math.hypot(my.tx - my.x, my.ty - my.y);
-        if (err > 60) { my.x = my.tx; my.y = my.ty; }
-        else {
-          const fk = Math.min(1, dt * 4);
+        if (err > 100) { my.x = my.tx; my.y = my.ty; }
+        else if (!hasInput && err > 2) {
+          const fk = Math.min(1, dt * 8);
           my.x += (my.tx - my.x) * fk;
           my.y += (my.ty - my.y) * fk;
         }
-        moving[meId] = !!(dx || dy) || Math.hypot(my.tx - my.x, my.ty - my.y) > 2.5;
+        moving[meId] = hasInput || err > 2;
         if (moving[meId]) walk[meId] = (walk[meId] || 0) + dt * 12;
         else walk[meId] = walk[meId] || 0;
       }
@@ -928,9 +930,18 @@
     d.players.forEach(p => {
       seen.add(p.id);
       const cur = pos[p.id];
+      const isMe = p.id === meId;
       if (snapPending) {
         pos[p.id] = { x: p.x, y: p.y, tx: p.x, ty: p.y };
         walk[p.id] = 0; moving[p.id] = false;
+      } else if (isMe) {
+        // Kendi karakterimiz istemci tarafında hareket eder; sunucu yalnızca büyük sapmalarda konumu düzeltir.
+        if (!cur) pos[p.id] = { x: p.x, y: p.y, tx: p.x, ty: p.y };
+        else {
+          const err = Math.hypot(p.x - cur.x, p.y - cur.y);
+          if (err > 100) { cur.x = p.x; cur.y = p.y; cur.tx = p.x; cur.ty = p.y; walk[p.id] = 0; }
+          else { cur.tx = p.x; cur.ty = p.y; }
+        }
       } else if (!cur || Math.hypot(p.x - cur.x, p.y - cur.y) > 80) {
         pos[p.id] = { x: p.x, y: p.y, tx: p.x, ty: p.y };
       } else {
@@ -986,15 +997,13 @@
     if (!joy || joy._gBound) return;
     joy._gBound = true;
     const DEAD = 0.12;
-    const MAXR = () => joy.getBoundingClientRect().width * 0.34;
-    const moveJoy = (e) => {
-      const r = joy.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      let dx = e.clientX - cx, dy = e.clientY - cy;
-      // touch fallback
-      if (e.touches && e.touches.length) { dx = e.touches[0].clientX - cx; dy = e.touches[0].clientY - cy; }
+    let maxR = () => joy.getBoundingClientRect().width * 0.34;
+    const getCenter = () => { const r = joy.getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height/2 }; };
+    const applyJoy = (cx, cy) => {
+      const c = getCenter();
+      let dx = cx - c.x, dy = cy - c.y;
       const dist = Math.hypot(dx, dy);
-      const max = MAXR();
+      const max = maxR();
       const k = dist ? Math.min(1, dist / max) : 0;
       const nx = dist ? dx / dist : 0, ny = dist ? dy / dist : 0;
       const px = nx * k * max, py = ny * k * max;
@@ -1009,23 +1018,38 @@
     const startJoy = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      gJoyId = e.pointerId != null ? e.pointerId : (e.changedTouches ? e.changedTouches[0].identifier : 0);
-      try { joy.setPointerCapture(gJoyId); } catch (err) { /* yok */ }
-      moveJoy(e);
+      const pid = (e.pointerId != null) ? e.pointerId : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0].identifier : 0);
+      gJoyId = pid;
+      try { joy.setPointerCapture(pid); } catch (err) { /* yok */ }
+      const cx = (e.touches && e.touches.length) ? e.touches[0].clientX : e.clientX;
+      const cy = (e.touches && e.touches.length) ? e.touches[0].clientY : e.clientY;
+      applyJoy(cx, cy);
     };
-    const moveHandler = (e) => { if (gJoyId === null) return; if (e.pointerId != null && e.pointerId !== gJoyId) return; e.preventDefault(); moveJoy(e); };
-    const endHandler = (e) => {
+    const moveJoy = (e) => {
       if (gJoyId === null) return;
       if (e.pointerId != null && e.pointerId !== gJoyId) return;
+      e.preventDefault();
+      const cx = (e.touches && e.touches.length) ? e.touches[0].clientX : e.clientX;
+      const cy = (e.touches && e.touches.length) ? e.touches[0].clientY : e.clientY;
+      applyJoy(cx, cy);
+    };
+    const endJoy = (e) => {
+      if (gJoyId === null) return;
+      if (e && e.pointerId != null && e.pointerId !== gJoyId) return;
       resetKeys();
     };
-    joy.addEventListener('pointerdown', startJoy);
-    joy.addEventListener('pointermove', moveHandler);
-    joy.addEventListener('pointerup', endHandler);
-    joy.addEventListener('pointercancel', endHandler);
-    joy.addEventListener('lostpointercapture', endHandler);
-    // fallback: release anywhere
+    joy.addEventListener('pointerdown', startJoy, { passive: false });
+    joy.addEventListener('pointermove', moveJoy, { passive: false });
+    joy.addEventListener('pointerup', endJoy);
+    joy.addEventListener('pointercancel', endJoy);
+    joy.addEventListener('lostpointercapture', endJoy);
+    // Touch fallback (some mobile browsers)
+    joy.addEventListener('touchstart', startJoy, { passive: false });
+    joy.addEventListener('touchmove', moveJoy, { passive: false });
+    joy.addEventListener('touchend', endJoy, { passive: false });
+    joy.addEventListener('touchcancel', endJoy, { passive: false });
     window.addEventListener('pointerup', (e) => { if (gJoyId !== null && (e.pointerId == null || e.pointerId === gJoyId)) resetKeys(); });
+    window.addEventListener('touchend', () => { if (gJoyId !== null) resetKeys(); });
   }
 
   /* ---------- dışa açık API ---------- */

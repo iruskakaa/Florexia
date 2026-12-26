@@ -344,6 +344,7 @@
   /* ---------- döngü ---------- */
   function frame(ts) {
     if (!running) return;
+    if (document.hidden) { rafId = requestAnimationFrame(frame); return; }
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
     if (localCd > 0) localCd = Math.max(0, localCd - dt);
@@ -476,13 +477,13 @@
           sendInput(false);
         }
       };
-      const moveJoy = (e) => {
-        const r = joy.getBoundingClientRect();
-        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        let dx = e.clientX - cx, dy = e.clientY - cy;
-        if (e.touches && e.touches.length) { dx = e.touches[0].clientX - cx; dy = e.touches[0].clientY - cy; }
+      const getCenter = () => { const r = joy.getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height/2 }; };
+      const maxR = () => joy.getBoundingClientRect().width * 0.34;
+      const applyJoy = (cx, cy) => {
+        const c = getCenter();
+        let dx = cx - c.x, dy = cy - c.y;
         const dist = Math.hypot(dx, dy);
-        const max = r.width * 0.34;
+        const max = maxR();
         const k = dist ? Math.min(1, dist / max) : 0;
         const nx = dist ? dx / dist : 0, ny = dist ? dy / dist : 0;
         const px = nx * k * max, py = ny * k * max;
@@ -497,27 +498,36 @@
       const startJoy = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        joyId = e.pointerId != null ? e.pointerId : 0;
+        joyId = (e.pointerId != null) ? e.pointerId : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0].identifier : 0);
         try { joy.setPointerCapture(joyId); } catch (err) { /* yok */ }
-        moveJoy(e);
+        const cx = (e.touches && e.touches.length) ? e.touches[0].clientX : e.clientX;
+        const cy = (e.touches && e.touches.length) ? e.touches[0].clientY : e.clientY;
+        applyJoy(cx, cy);
       };
-      const moveHandler = (e) => {
+      const moveJoy = (e) => {
         if (joyId === null) return;
         if (e.pointerId != null && e.pointerId !== joyId) return;
         e.preventDefault();
-        moveJoy(e);
+        const cx = (e.touches && e.touches.length) ? e.touches[0].clientX : e.clientX;
+        const cy = (e.touches && e.touches.length) ? e.touches[0].clientY : e.clientY;
+        applyJoy(cx, cy);
       };
-      const endHandler = (e) => {
+      const endJoy = (e) => {
         if (joyId === null) return;
-        if (e.pointerId != null && e.pointerId !== joyId) return;
+        if (e && e.pointerId != null && e.pointerId !== joyId) return;
         F.resetJoy();
       };
-      joy.addEventListener('pointerdown', startJoy);
-      joy.addEventListener('pointermove', moveHandler);
-      joy.addEventListener('pointerup', endHandler);
-      joy.addEventListener('pointercancel', endHandler);
-      joy.addEventListener('lostpointercapture', endHandler);
+      joy.addEventListener('pointerdown', startJoy, { passive: false });
+      joy.addEventListener('pointermove', moveJoy, { passive: false });
+      joy.addEventListener('pointerup', endJoy);
+      joy.addEventListener('pointercancel', endJoy);
+      joy.addEventListener('lostpointercapture', endJoy);
+      joy.addEventListener('touchstart', startJoy, { passive: false });
+      joy.addEventListener('touchmove', moveJoy, { passive: false });
+      joy.addEventListener('touchend', endJoy, { passive: false });
+      joy.addEventListener('touchcancel', endJoy, { passive: false });
       window.addEventListener('pointerup', (e) => { if (joyId !== null && (e.pointerId == null || e.pointerId === joyId)) F.resetJoy(); });
+      window.addEventListener('touchend', () => { if (joyId !== null) F.resetJoy(); });
     }
     const act = el.querySelector('#hudAction');
     if (act) act.addEventListener('pointerdown', (e) => { e.preventDefault(); doAction(); });

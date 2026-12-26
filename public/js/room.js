@@ -276,7 +276,7 @@
       (marr || '<p class="muted small">' + E(t('noMarriageOther')) + '</p>') +
       '<div class="row center gap wrap">' +
       (p.id !== F.me.id ? '<button class="btn primary small" data-pact="gift">' + F.icon('gift') + ' ' + E(t('gift')) + '</button>' : '') +
-      (p.id !== F.me.id ? '<button class="btn ghost small" data-pact="profile">' + F.icon('profile') + ' ' + E(t('viewProfile')) + '</button>' : '') +
+      '<button class="btn ghost small" data-pact="profile">' + F.icon('profile') + ' ' + E(t('viewProfile')) + '</button>' +
       (iAmHost && !isHost ? '<button class="btn ghost small" data-pact="host">' + F.icon('crown') + ' ' + E(t('makeHost')) + '</button>' : '') +
       (iAmHost && !isHost ? '<button class="btn danger small" data-pact="kick">' + F.icon('cross') + ' ' + E(t('kick')) + '</button>' : '') +
       '</div><div class="row end"><button class="btn ghost" data-close>' + E(t('close')) + '</button></div>');
