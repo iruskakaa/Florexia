@@ -167,11 +167,109 @@
     c.restore();
   }
 
+  /* Ayakkabı stilleri: karakterin ayağına çizilir ve mağaza görselleriyle aynı renkte */
+  const SHOE_STYLES = {
+    shoe_none: { kind: 'basic', base: '#3b3b44', accent: '#2a2a33' },
+    shoe_bunny: { kind: 'slipper', base: '#ffffff', accent: '#f2a7c3', motif: 'bunny' },
+    shoe_cat_black: { kind: 'slipper', base: '#1b1b20', accent: '#ffffff', motif: 'cat' },
+    shoe_skull_black: { kind: 'slipper', base: '#16161a', accent: '#e8e8e8', motif: 'skull' },
+    shoe_grey_boot: { kind: 'boot', base: '#8a8d95', accent: '#5a5d64' },
+    shoe_cowboy: { kind: 'cowboy', base: '#7a4a2a', accent: '#d9b56b' },
+    shoe_black_heel: { kind: 'heel', base: '#111116', accent: '#2a2a33' },
+    shoe_black_heelboot: { kind: 'heelboot', base: '#111116', accent: '#2a2a33' },
+    shoe_white_heel: { kind: 'heel', base: '#ffffff', accent: '#e3d7dc' },
+    shoe_pink_slipper: { kind: 'slipper', base: '#ffb3d1', accent: '#ffd9e8', motif: '' },
+    shoe_cat_tri: { kind: 'slipper', base: '#8a5a3a', accent: '#f2e6d8', motif: 'cat3' },
+    shoe_deer: { kind: 'slipper', base: '#b98a5a', accent: '#ffffff', motif: 'deer' },
+    shoe_pink_bow: { kind: 'slipper', base: '#ff9cc4', accent: '#ffffff', motif: 'bow' },
+    shoe_pink_heart: { kind: 'slipper', base: '#ffb6d0', accent: '#ff4d88', motif: 'heart' },
+    shoe_black_boot: { kind: 'boot', base: '#141418', accent: '#2a2a33' },
+    shoe_black_sneaker: { kind: 'sneaker', base: '#16161a', accent: '#ffffff' }
+  };
+  function shoeStyle(id) {
+    if (typeof id === 'string' && id.charAt(0) === '#') return { kind: 'basic', base: id, accent: '#2a2a33' };
+    return SHOE_STYLES[id] || SHOE_STYLES.shoe_none;
+  }
+  function drawOneShoe(c, shoeId, side, dead, scale) {
+    const st = shoeStyle(shoeId);
+    const base = dead ? '#aeb4cf' : st.base;
+    const acc = dead ? '#cfd4ea' : st.accent;
+    const s = side;
+    c.save();
+    if (scale && scale !== 1) c.scale(scale, scale);
+    if (st.kind === 'heel' || st.kind === 'heelboot') {
+      if (st.kind === 'heelboot') { c.fillStyle = base; rr(c, s * 1 - 6.5, -17, 13, 16, 4); c.fill(); }
+      c.fillStyle = base;
+      c.beginPath(); c.moveTo(s * 1 - 8, -5); c.quadraticCurveTo(s * 1 - 10, 2, s * 1 - 4, 4); c.lineTo(s * 1 + 6, 4); c.quadraticCurveTo(s * 1 + 11, 1, s * 1 + 5, -6); c.closePath(); c.fill();
+      c.fillStyle = acc;
+      c.beginPath(); c.moveTo(s * 1 - 5, 3); c.lineTo(s * 1 - 6, 11); c.lineTo(s * 1 - 3.5, 11); c.lineTo(s * 1 - 2.5, 3); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.4)'; c.beginPath(); c.ellipse(s * 1, -3, 4, 1.7, -0.2 * s, 0, Math.PI * 2); c.fill();
+    } else if (st.kind === 'boot' || st.kind === 'cowboy') {
+      c.fillStyle = base; rr(c, s * 1 - 7, -19, 14, 20, 4); c.fill();
+      c.beginPath(); c.moveTo(s * 1 - 8, -3); c.lineTo(s * 1 + 8, -3); c.quadraticCurveTo(s * 1 + 13, 0, s * 1 + 11, 5); c.lineTo(s * 1 - 9, 5); c.quadraticCurveTo(s * 1 - 10, 1, s * 1 - 8, -3); c.closePath(); c.fill();
+      c.fillStyle = acc; rr(c, s * 1 - 9, 4, 20, 3.4, 1.6); c.fill();
+      if (st.kind === 'cowboy') {
+        rr(c, s * 1 - 9, -1.5, 8, 2.2, 1); c.fill();
+        rr(c, s * 1 - 6.5, -16, 13, 3, 1.2); c.fill();
+      }
+      c.fillStyle = 'rgba(255,255,255,0.22)'; rr(c, s * 1 - 4.5, -16, 3, 9, 1.5); c.fill();
+    } else if (st.kind === 'sneaker') {
+      c.fillStyle = base;
+      c.beginPath(); c.moveTo(s * 1 - 10, -5); c.quadraticCurveTo(s * 1 - 10, -13, s * 1 - 3, -13); c.lineTo(s * 1 + 2, -8); c.quadraticCurveTo(s * 1 + 10, -6, s * 1 + 11, 2); c.lineTo(s * 1 - 10, 2); c.closePath(); c.fill();
+      c.fillStyle = acc; rr(c, s * 1 - 10, 0.5, 22, 4.5, 2.2); c.fill();
+      c.strokeStyle = acc; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(s * 1 - 1, -9); c.lineTo(s * 1 + 4, -1); c.moveTo(s * 1 + 2, -10); c.lineTo(s * 1 + 7, -2); c.stroke();
+    } else if (st.kind === 'slipper') {
+      c.fillStyle = base;
+      c.beginPath(); c.ellipse(s * 1 + 1, 2, 12, 8.5, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(s * 1 - 1, -5, 8.5, 8, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.ellipse(s * 1 - 3, -3, 4, 2, -0.4, 0, Math.PI * 2); c.fill();
+      const mx = s * 1 + 4, my = 2;
+      if (st.motif === 'bunny') {
+        c.fillStyle = acc; c.beginPath(); c.ellipse(mx - 2.5, my - 6, 1.9, 4.2, -0.25, 0, Math.PI * 2); c.ellipse(mx + 2, my - 6, 1.9, 4.2, 0.25, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(mx, my, 3.6, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#2b2b33'; c.beginPath(); c.arc(mx - 1.3, my - 0.5, 0.65, 0, Math.PI * 2); c.arc(mx + 1.3, my - 0.5, 0.65, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ff8fb8'; c.beginPath(); c.arc(mx, my + 1.1, 0.8, 0, Math.PI * 2); c.fill();
+      } else if (st.motif === 'cat' || st.motif === 'cat3') {
+        c.fillStyle = st.motif === 'cat3' ? '#8a5a3a' : '#2b2b33';
+        c.beginPath(); c.moveTo(mx - 4, my - 2); c.lineTo(mx - 3.4, my - 6.5); c.lineTo(mx - 1, my - 3.8); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(mx + 4, my - 2); c.lineTo(mx + 3.4, my - 6.5); c.lineTo(mx + 1, my - 3.8); c.closePath(); c.fill();
+        c.fillStyle = st.motif === 'cat3' ? '#f2e6d8' : '#3a3a42'; c.beginPath(); c.arc(mx, my, 3.7, 0, Math.PI * 2); c.fill();
+        if (st.motif === 'cat3') { c.fillStyle = '#222'; c.beginPath(); c.arc(mx - 1.4, my - 0.4, 0.6, 0, Math.PI * 2); c.arc(mx + 1.4, my - 0.4, 0.6, 0, Math.PI * 2); c.fill(); }
+        else { c.fillStyle = '#f6e36b'; c.beginPath(); c.arc(mx - 1.4, my - 0.4, 0.7, 0, Math.PI * 2); c.arc(mx + 1.4, my - 0.4, 0.7, 0, Math.PI * 2); c.fill(); }
+      } else if (st.motif === 'skull') {
+        c.fillStyle = acc; c.beginPath(); c.arc(mx, my - 1, 4, 0, Math.PI * 2); c.fill();
+        rr(c, mx - 2.2, my + 1, 4.4, 3, 1); c.fill();
+        c.fillStyle = '#15151a'; c.beginPath(); c.arc(mx - 1.5, my - 1.2, 0.9, 0, Math.PI * 2); c.arc(mx + 1.5, my - 1.2, 0.9, 0, Math.PI * 2); c.fill();
+      } else if (st.motif === 'deer') {
+        c.strokeStyle = '#6b4226'; c.lineWidth = 1.3;
+        c.beginPath(); c.moveTo(mx - 2.2, my - 3); c.lineTo(mx - 4, my - 7); c.moveTo(mx - 3.3, my - 5); c.lineTo(mx - 5.2, my - 5.6); c.moveTo(mx + 2.2, my - 3); c.lineTo(mx + 4, my - 7); c.moveTo(mx + 3.3, my - 5); c.lineTo(mx + 5.2, my - 5.6); c.stroke();
+        c.fillStyle = acc; c.beginPath(); c.arc(mx, my, 3.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#2b2b33'; c.beginPath(); c.arc(mx - 1.3, my - 0.3, 0.65, 0, Math.PI * 2); c.arc(mx + 1.3, my - 0.3, 0.65, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#d9405a'; c.beginPath(); c.arc(mx, my + 1.4, 0.9, 0, Math.PI * 2); c.fill();
+      } else if (st.motif === 'bow') {
+        c.fillStyle = acc;
+        c.beginPath(); c.moveTo(mx, my - 1); c.lineTo(mx - 5, my - 4); c.lineTo(mx - 5, my + 2); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(mx, my - 1); c.lineTo(mx + 5, my - 4); c.lineTo(mx + 5, my + 2); c.closePath(); c.fill();
+        c.beginPath(); c.arc(mx, my - 1, 1.8, 0, Math.PI * 2); c.fill();
+      } else if (st.motif === 'heart') {
+        c.fillStyle = acc;
+        c.beginPath(); c.moveTo(mx, my + 3); c.bezierCurveTo(mx - 6, my - 1, mx - 3.5, my - 5.5, mx, my - 2); c.bezierCurveTo(mx + 3.5, my - 5.5, mx + 6, my - 1, mx, my + 3); c.fill();
+      }
+    } else {
+      c.fillStyle = base;
+      c.beginPath(); c.ellipse(s * 1, 0, 10.5, 7, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.ellipse(s * 1 - 2, -2.5, 4.5, 2.2, -0.3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(s * 1, 3.5, 9.5, 3.2, 0, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
   function drawVector(c, o) {
     const dead = !!o.dead;
     const body = dead ? '#cfd4ea' : (o.body || '#ff7fb0');
     const head = dead ? '#e4e8f6' : (o.head || '#ffe0bd');
-    const shoes = dead ? '#aeb4cf' : (o.shoes || '#3b3b44');
+    const shoes = o.shoes || 'shoe_none';
     const t = o.t || 0;
     const moving = !!o.moving;
     const walk = o.walk || 0;
@@ -202,12 +300,7 @@
     lg.addColorStop(0, lighten(legCol, 0.3)); lg.addColorStop(0.55, legCol); lg.addColorStop(1, darken(legCol, 0.35));
     c.fillStyle = lg; c.fill();
     // ayakkabı
-    c.fillStyle = shoes;
-    c.beginPath(); c.ellipse(-1, 20, 10.5, 7, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(255,255,255,0.35)';
-    c.beginPath(); c.ellipse(-4, 17.5, 4.5, 2.2, -0.3, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(0,0,0,0.25)';
-    c.beginPath(); c.ellipse(-1, 23.5, 9.5, 3.2, 0, 0, Math.PI * 2); c.fill();
+    c.save(); c.translate(-1, 20); drawOneShoe(c, shoes, -1, dead, 1); c.restore();
     c.restore();
 
     c.save(); c.translate(11 - swing * 0.45, -20); c.rotate(moving ? -swing * 0.02 : 0);
@@ -215,12 +308,7 @@
     lg = c.createLinearGradient(-7, 0, 7, 0);
     lg.addColorStop(0, lighten(legCol, 0.3)); lg.addColorStop(0.55, legCol); lg.addColorStop(1, darken(legCol, 0.35));
     c.fillStyle = lg; c.fill();
-    c.fillStyle = shoes;
-    c.beginPath(); c.ellipse(1, 20, 10.5, 7, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(255,255,255,0.35)';
-    c.beginPath(); c.ellipse(-2, 17.5, 4.5, 2.2, -0.3, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(0,0,0,0.25)';
-    c.beginPath(); c.ellipse(1, 23.5, 9.5, 3.2, 0, 0, Math.PI * 2); c.fill();
+    c.save(); c.translate(1, 20); drawOneShoe(c, shoes, 1, dead, 1); c.restore();
     c.restore();
 
     // --- kollar (gövdenin arkasında başlar, yanda biter) ---
@@ -344,6 +432,10 @@
       }
       c.drawImage(im, -w / 2, -H + 1, w, H);
       if ('filter' in c) c.filter = 'none';
+      // ayakkabılar (karakterin ayaklarına oturur)
+      [-1, 1].forEach(side => {
+        c.save(); c.translate(side * w * 0.17, -H * 0.052); drawOneShoe(c, o.shoes || 'shoe_none', side, dead, (H / 98) * 0.95); c.restore();
+      });
       if (!dead) drawHat(c, o.hat, -H * 0.82, o.body, o.head, H / 98);
       // elde silah
       if (o.weapon && !dead) {

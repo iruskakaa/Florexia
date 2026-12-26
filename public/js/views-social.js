@@ -95,7 +95,7 @@
     h += '<button class="btn ghost small" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button>';
     h += '<button class="btn ghost small danger" data-act="block">' + F.icon('ban') + ' ' + E(t('block')) + '</button>';
     h += '<button class="btn ghost small" data-act="vote-drama">' + F.icon('fire') + ' Drama</button>';
-    const ageDays = Math.floor((Date.now() - (u.createdAt || Date.now())) / 86400000) + 1;
+    const ageDays = F.dayCount(u.createdAt, Date.now());
     const bfCount = (u.bestFriends || []).length;
     if ((u.friends || []).length >= 200 && bfCount >= 10 && ageDays >= 100) {
       h += '<button class="btn ghost small" data-act="vote-it">' + F.icon('sparkle') + ' IT</button>';
@@ -141,12 +141,17 @@
       statBox(t('fame'), F.icon('fame') + ' ' + F.fmt(u.fame), '+' + F.fmt(u.weeklyFame) + ' ' + t('week').toLowerCase()) +
       statBox(t('likeLevel'), F.icon('heart') + ' ' + F.fmt(u.likeCount)) +
       statBox(t('profLikes'), F.fmt((u.profileLikes || []).length)) +
+      statBox(t('profileVisitors'), F.icon('eye') + ' ' + F.fmt(u.profileViews || 0)) +
       statBox(t('posts'), F.fmt((u.posts || []).length)) +
       statBox(t('lbSheriff'), F.fmt(u.sheriffWins || 0)) +
       statBox(t('lbKiller'), F.fmt(u.killerWins || 0)) +
       statBox(t('lbInnocent'), F.fmt(u.innocentWins || 0)) +
       statBox(t('lbHero'), F.fmt(u.heroWins || 0)) +
       '</div>';
+
+    /* Profil ziyaretçileri: sadece sayı görünür, kimlerin baktığı görünmez */
+    h += '<section class="card" id="visitors"><h3>' + F.icon('eye') + ' ' + E(t('profileVisitors')) + ' <span class="muted small">' + F.fmt(u.profileViews || 0) + '</span></h3>' +
+      '<p class="muted">' + E(t('profileVisitorsText', { n: F.fmt(u.profileViews || 0) })) + '</p></section>';
 
     /* Rozetler */
     const badgeDefs = (F.catalog && F.catalog.badges) || [];
@@ -200,7 +205,7 @@
     h += '<div class="cards-list">';
     (u.marriages || []).forEach(m => {
       const p = map[m.partnerId];
-      const days = Math.floor((now - m.since) / DAY) + 1;
+      const days = F.dayCount(m.since, now);
       const sub = F.ringStars(m.ringId) + ' ' + E(F.ringName(m.ringId)) + ' • ' + E(t('marriedDays', { n: days }));
       h += personCard(p, sub, isMe ? '<button class="btn small danger" data-act="divorce" data-id="' + E(m.partnerId) + '">' + E(t('divorce')) + '</button>' : '', 'view', m.partnerId);
     });
@@ -216,7 +221,7 @@
     const bestMap = new Map();
     (u.bestFriends || []).forEach(b => bestMap.set(b.userId, { since: b.since, manual: true }));
     (u.friends || []).forEach(f => {
-      const fd = Math.floor((now - f.since) / DAY) + 1;
+      const fd = F.dayCount(f.since, now);
       if (fd >= 100) {
         const cur = bestMap.get(f.userId);
         if (!cur) bestMap.set(f.userId, { since: f.since, manual: false });
@@ -227,7 +232,7 @@
     h += '<section class="card"><h3>' + F.icon('heart') + ' ' + E(t('bestFriends')) + ' <span class="muted small">' + bestList.length + '</span></h3>' +
       '<div class="cards-list">';
     bestList.forEach(([id, info]) => {
-      const days = Math.floor((now - info.since) / DAY) + 1;
+      const days = F.dayCount(info.since, now);
       const sub = E(F.days(days)) + (info.manual ? ' • ' + F.icon('fame') : ' • 100+');
       const act = (isMe && info.manual) ? '<button class="btn small ghost" data-act="remove-best" data-id="' + E(id) + '">' + E(t('bestRemove')) + '</button>' : '';
       h += personCard(map[id], sub, act, 'view', id);
@@ -253,7 +258,7 @@
     if (!friends.length) h += '<p class="muted">' + E(isMe ? t('noFriends') : t('noFriendsOther')) + '</p>';
     friends.forEach(f => {
       const p = map[f.userId];
-      const days = Math.floor((now - f.since) / DAY) + 1;
+      const days = F.dayCount(f.since, now);
       const isBest = bestMap.has(f.userId);
       const act = isMe ? (isBest && bestMap.get(f.userId).manual
         ? '<button class="btn small ghost" data-act="remove-best" data-id="' + E(f.userId) + '">' + E(t('bestRemove')) + '</button>'
@@ -630,7 +635,7 @@
       '<h3>' + F.icon('fame') + ' ' + E(t('bestAdd')) + '</h3>' +
       (list.length ? '<div class="cards-list">' + list.map(f => {
         const p = map[f.userId];
-        return personCard(p, E(t('friendSince', { n: Math.floor((Date.now() - f.since) / DAY) + 1 })), '<button class="btn small primary" data-bf="' + E(f.userId) + '">' + E(t('add')) + '</button>');
+        return personCard(p, E(t('friendSince', { n: F.dayCount(f.since) })), '<button class="btn small primary" data-bf="' + E(f.userId) + '">' + E(t('add')) + '</button>');
       }).join('') + '</div>' : '<p class="muted">' + E(t('noFriendsToPick')) + '</p>') +
       '<div class="row end"><button class="btn ghost" data-close>' + E(t('close')) + '</button></div>'
     );
@@ -757,7 +762,7 @@
     if (!friends.length) h += '<p class="muted">' + E(t('noFriends')) + '</p>';
     friends.forEach(f => {
       const p = map[f.userId];
-      const days = Math.floor((now - f.since) / DAY) + 1;
+      const days = F.dayCount(f.since, now);
       const act = '<div class="card-actions">' +
         '<button class="btn small ghost" data-fr="message" data-id="' + E(f.userId) + '">' + F.icon('messages') + '</button>' +
         '<button class="btn small ghost" data-fr="best" data-id="' + E(f.userId) + '">' + (bestIds.has(f.userId) ? F.icon('fame') : F.icon('fame', 'off')) + '</button>' +

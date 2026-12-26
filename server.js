@@ -31,14 +31,13 @@ const DAY = 86400000;
 function bestFriendBadgeCountServer(u, nowTs) {
   const set = new Set((u.bestFriends || []).map(b => b.userId));
   for (const f of (u.friends || [])) {
-    const days = Math.floor((nowTs - f.since) / DAY) + 1;
-    if (days >= 100) set.add(f.userId);
+    if (D.dayCount(f.since, nowTs) >= 100) set.add(f.userId);
   }
   return set.size;
 }
 function eligibleForIt(u) {
   if (!u) return false;
-  const ageDays = Math.floor((Date.now() - (u.createdAt || Date.now())) / DAY) + 1;
+  const ageDays = D.dayCount(u.createdAt, Date.now());
   return (u.friends || []).length >= 200 && bestFriendBadgeCountServer(u, Date.now()) >= 10 && ageDays >= 100;
 }
 function closeBadgeVotePeriod(type, p) {
@@ -168,7 +167,7 @@ const isBlocked = (u, otherId) => u.blocked.includes(otherId);
 const blockedEither = (a, b) => isBlocked(a, b) || isBlocked(b, a);
 const friendDays = (u, otherId) => {
   const f = u.friends.find(f => f.userId === otherId);
-  return f ? Math.floor((now() - f.since) / DAY) + 1 : 0;
+  return f ? D.dayCount(f.since) : 0;
 };
 function cleanText(v, max) {
   if (typeof v !== 'string') return '';
@@ -266,7 +265,13 @@ api.post('/username', auth, (req, res) => {
 
 api.get('/user/:id', auth, (req, res) => {
   const u = req.user, t = getUser(req.params.id);
-  if (t) { D.refreshBadges(t); D.save(); }
+  if (t) {
+    if (t.id !== u.id) {
+      t.profileViewers = Array.isArray(t.profileViewers) ? t.profileViewers : [];
+      if (!t.profileViewers.includes(u.id)) { t.profileViewers.push(u.id); D.save(); }
+    }
+    D.refreshBadges(t); D.save();
+  }
   if (!t) return res.status(404).json({ error: 'NOT_FOUND' });
   const relation = {
     isMe: t.id === u.id,
@@ -388,7 +393,7 @@ api.post('/shop/buy', auth, (req, res) => {
     u.diamonds -= item.price; u.extraMarriageSlot = true;
   } else {
     const cat = D.catOf(item.id);
-    const listKey = cat === 'frame' ? 'frames' : cat === 'hat' ? 'hats' : cat === 'ring' ? 'rings' : null;
+    const listKey = cat === 'frame' ? 'frames' : cat === 'hat' ? 'hats' : cat === 'shoe' ? 'shoes' : cat === 'ring' ? 'rings' : null;
     if (!listKey) return res.status(400).json({ error: 'BAD_ITEM' });
     const owned = cat === 'ring' ? false : u.inventory[listKey].includes(item.id);
     if (owned) return res.status(400).json({ error: 'OWNED' });
@@ -417,6 +422,10 @@ api.post('/equip', auth, (req, res) => {
   } else if (slot === 'frame') {
     if (!u.inventory.frames.includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });
     u.equipped.frame = id;
+  } else if (slot === 'shoe') {
+    if (!D.SHOES.some(s => s.id === id)) return res.status(400).json({ error: 'BAD_ITEM' });
+    if (!(u.inventory.shoes || []).includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });
+    u.equipped.shoes = id;
   } else if (slot === 'badge') {
     if (id !== '' && !(u.badges || []).includes(id)) return res.status(400).json({ error: 'NOT_OWNED' });
     u.equipped.badge = id || '';
@@ -635,7 +644,7 @@ api.post('/divorce', auth, (req, res) => {
   if (!p) return res.status(404).json({ error: 'NOT_FOUND' });
   const m = u.marriages.find(m => m.partnerId === p.id);
   if (!m) return res.status(400).json({ error: 'NOT_MARRIED' });
-  const t = now(), days = Math.floor((t - m.since) / DAY) + 1;
+  const t = now(), days = D.dayCount(m.since, t);
   u.marriages = u.marriages.filter(x => x.partnerId !== p.id);
   p.marriages = p.marriages.filter(x => x.partnerId !== u.id);
   u.divorceCount = (u.divorceCount || 0) + 1;
@@ -783,7 +792,7 @@ api.get('/leaderboard', auth, (req, res) => {
     const p = getUser(m.partnerId); if (!p) continue;
     const key = [u.id, p.id].sort().join('|');
     if (seenM.has(key)) continue; seenM.add(key);
-    marriages.push({ a: base(u), b: base(p), value: Math.floor((now() - m.since) / DAY) + 1, ringId: m.ringId });
+    marriages.push({ a: base(u), b: base(p), value: D.dayCount(m.since), ringId: m.ringId });
   }
   marriages.sort((x, y) => y.value - x.value);
 
@@ -794,9 +803,9 @@ api.get('/leaderboard', auth, (req, res) => {
     const a = u.bestFriends.find(x => x.userId === p.id);
     const b = p.bestFriends.find(x => x.userId === u.id);
     let days = 0, isBest = false;
-    if (a) { days = Math.max(days, Math.floor((now() - a.since) / DAY) + 1); isBest = true; }
-    if (b) { days = Math.max(days, Math.floor((now() - b.since) / DAY) + 1); isBest = true; }
-    const fd = Math.floor((now() - f.since) / DAY) + 1;
+    if (a) { days = Math.max(days, D.dayCount(a.since)); isBest = true; }
+    if (b) { days = Math.max(days, D.dayCount(b.since)); isBest = true; }
+    const fd = D.dayCount(f.since);
     if (fd >= 100) { days = Math.max(days, fd); isBest = true; }
     if (isBest) bf.push({ a: base(u), b: base(p), value: days });
   }
@@ -841,7 +850,7 @@ api.post('/users/batch', auth, (req, res) => {
 });
 
 api.get('/catalog', auth, (req, res) => {
-  res.json({ shop: D.SHOP, gifts: D.GIFTS, hats: D.HATS, skins: D.SKINS, colors: D.COLORS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL, badges: D.BADGES });
+  res.json({ shop: D.SHOP, frames: D.FRAMES, gifts: D.GIFTS, hats: D.HATS, shoes: D.SHOES, skins: D.SKINS, colors: D.COLORS, tracks: D.MUSIC_TRACKS, quests: D.QUEST_POOL, badges: D.BADGES });
 });
 
 app.use('/api', api);

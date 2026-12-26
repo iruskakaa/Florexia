@@ -200,7 +200,7 @@
       body: F.colorHex(eq.color),
       head: skinColor(eq.skin),
       hat: eq.hat || 'hat_none',
-      shoes: SHOE[eq.shoes] || '#3b3b44',
+      shoes: eq.shoes || 'shoe_none',
       dead,
       walk: view.walk[p.id] || 0,
       moving: !!view.moving[p.id],

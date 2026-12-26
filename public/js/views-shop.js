@@ -4,7 +4,7 @@
   const E = F.esc;
   const $ = F.$;
 
-  F.catOf = (id) => id.startsWith('frame_') ? 'frame' : id.startsWith('hat_') ? 'hat' : id.startsWith('ring_') ? 'ring' : id.startsWith('gift_') ? 'gift' : id.startsWith('upgrade_') ? 'upgrade' : 'other';
+  F.catOf = (id) => id.startsWith('frame_') ? 'frame' : id.startsWith('hat_') ? 'hat' : id.startsWith('shoe_') ? 'shoe' : id.startsWith('ring_') ? 'ring' : id.startsWith('gift_') ? 'gift' : id.startsWith('upgrade_') ? 'upgrade' : 'other';
 
   function avPreview(frameId) {
     const m = F.me;
@@ -25,6 +25,7 @@
     if (cat === 'gift') return '<div class="gi-big">' + F.icon(it.icon || 'gift') + '</div>';
     if (cat === 'ring') return '<div class="gi-big ring-big">' + F.ringStars(it.id) + '</div>';
     if (cat === 'hat') return hatPreview(it.id);
+    if (cat === 'shoe') return '<img class="shoe-pv" src="/img/shoes/' + E(it.id) + '.svg?v=1" alt="">';
     if (cat === 'color') return '<div class="skin-dot" style="background:' + E(it.color) + '"></div>';
     if (cat === 'skin') return '<div class="skin-dot" style="background:' + E(it.color) + '"></div>';
     return '<div class="gi-big">' + F.icon('sparkle') + '</div>';
@@ -34,6 +35,7 @@
     const inv = F.me.inventory || {};
     if (cat === 'frame') return (inv.frames || []).includes(it.id);
     if (cat === 'hat') return (inv.hats || []).includes(it.id);
+    if (cat === 'shoe') return (inv.shoes || []).includes(it.id);
     return false;
   }
 
@@ -41,9 +43,9 @@
   F.views.shop = async () => {
     if (!F.catalog || !F.catalog.shop) await F.ensureCatalog();
     const root = $('#view');
-    const filter = ['all', 'frame', 'hat', 'ring'].includes(F.shopFilter) ? F.shopFilter : 'all';
-    const cats = [['all', 'catAll'], ['frame', 'catFrame'], ['hat', 'catHats'], ['ring', 'catRing']];
-    let items = F.catalog.shop.filter(it => ['frame', 'hat', 'ring'].includes(F.catOf(it.id)));
+    const filter = ['all', 'frame', 'hat', 'shoe', 'ring'].includes(F.shopFilter) ? F.shopFilter : 'all';
+    const cats = [['all', 'catAll'], ['frame', 'catFrame'], ['hat', 'catHats'], ['shoe', 'catShoes'], ['ring', 'catRing']];
+    let items = F.catalog.shop.filter(it => ['frame', 'hat', 'shoe', 'ring'].includes(F.catOf(it.id)));
     if (filter !== 'all') items = items.filter(it => F.catOf(it.id) === filter);
 
     let h = '<div class="page"><div class="row between wrap"><h2>' + F.icon('shop', 'h-ic') + '<span>' + E(t('shopTitle')) + '</span></h2><span class="badge lv">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</span></div>' +
@@ -89,7 +91,7 @@
   F.views.wardrobe = async () => {
     if (!F.catalog || !F.catalog.shop) await F.ensureCatalog();
     const root = $('#view');
-    const cats = [['colors', 'catColors', 'color'], ['frames', 'catFrames', 'frame'], ['hats', 'catHats', 'hat']];
+    const cats = [['colors', 'catColors', 'color'], ['frames', 'catFrames', 'frame'], ['hats', 'catHats', 'hat'], ['shoes', 'catShoes', 'shoe']];
     const cat = cats.some(c => c[0] === F.wardrobeCat) ? F.wardrobeCat : 'colors';
     const cur = cats.find(c => c[0] === cat) || cats[0];
     const slot = cur[2];
@@ -102,9 +104,13 @@
       items = (F.catalog.colors || F.COLORS.map(c => ({ id: c.id, color: c.color, name: { tr: c.id, en: c.id } })));
     } else if (slot === 'hat') {
       items = (F.catalog.hats || []).filter(hh => (F.me.inventory.hats || []).includes(hh.id)).map(hh => ({ id: hh.id, name: hh.name }));
+    } else if (slot === 'shoe') {
+      items = [{ id: 'shoe_none' }].concat(
+        (F.catalog.shoes || []).filter(sh => sh.id !== 'shoe_none' && (F.me.inventory.shoes || []).includes(sh.id))
+      );
     } else {
       items = [{ id: 'frame_default', name: { tr: 'Çerçevesiz', en: 'No Frame' } }].concat(
-        F.catalog.shop.filter(it => F.catOf(it.id) === 'frame' && isOwned(it))
+        (F.catalog.frames || []).filter(it => (F.me.inventory.frames || []).includes(it.id))
       );
     }
 

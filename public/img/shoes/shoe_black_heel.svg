@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><ellipse cx="128" cy="218" rx="92" ry="14" fill="rgba(0,0,0,.3)"/><g stroke-linejoin="round" stroke-linecap="round">
+<g filter="drop-shadow(0 4px 5px rgba(0,0,0,.35))">
+
+<path d="M46 178 Q50 146 96 132 Q136 120 162 108 L190 108 Q202 136 194 172 L180 182 L172 212 L154 212 L158 182 Q114 188 78 192 Q52 194 46 178 Z" fill="#121218" stroke="#000" stroke-width="7"/>
+<path d="M62 178 Q104 166 150 152" stroke="#3a3a48" stroke-width="5" fill="none" opacity=".6"/>
+<path d="M52 180 Q80 172 104 174" stroke="#fff" stroke-width="5" fill="none" opacity=".45"/>
+
+</g></g></svg>

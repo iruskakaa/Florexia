@@ -822,7 +822,7 @@
         body: F.colorHex(eq.color),
         head: skinColor(eq.skin),
         hat: eq.hat || 'hat_none',
-        shoes: SHOE[eq.shoes] || '#3b3b44',
+        shoes: eq.shoes || 'shoe_none',
         walk: walk[p.id] || 0, moving: !!moving[p.id], t: ts
       });
       const label = Array.from(String(p.name || '?')).slice(0, 22).join('') + (isMe ? ' (' + t('you') + ')' : '');

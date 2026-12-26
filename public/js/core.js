@@ -52,6 +52,15 @@
   F.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   F.fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
   F.days = (n) => n + ' ' + t('daysUnit');
+  // İlk gün 1. gün: takvim günü farkı + 1 (UTC+3)
+  F.dayCount = (since, nowTs) => {
+    const s = Number(since);
+    if (!s || !Number.isFinite(s)) return 1;
+    const tz = 3 * 3600000;
+    const a = Math.floor((s + tz) / 86400000);
+    const b = Math.floor(((nowTs == null ? Date.now() : nowTs) + tz) / 86400000);
+    return Math.max(1, b - a + 1);
+  };
   F.err = (code) => t('err_' + (code || 'BAD'));
   F.icon = (name, cls) => {
     if (!name) return '';
@@ -147,7 +156,8 @@
   });
 
   /* ---- Avatar / çerçeve ---- */
-  F.FRAME_IDS = ['frame_lace', 'frame_ornate', 'frame_birds', 'frame_text', 'frame_heart', 'frame_flowers', 'frame_net', 'frame_gothic'];
+  F.FRAME_IDS = ['frame_lace', 'frame_ornate', 'frame_birds', 'frame_text', 'frame_heart', 'frame_flowers', 'frame_net', 'frame_gothic', 'frame_flag', 'frame_snow', 'frame_bow', 'frame_ribbon', 'frame_lily', 'frame_master', 'frame_pearl', 'frame_gothic2'];
+  F.FRAME_SVG = new Set(['frame_flag', 'frame_snow', 'frame_bow', 'frame_ribbon', 'frame_lily', 'frame_master', 'frame_pearl', 'frame_gothic2']);
   F.avatar = (u, size, extra) => {
     size = size || 56;
     const frame = (u && u.frame) || 'frame_default';
@@ -158,7 +168,7 @@
       : '<span class="av-letter">' + F.esc((Array.from(String(name))[0] || '?').toUpperCase()) + '</span>';
     const g = (u && u.gender) === 'e' ? 'g-m' : 'g-f';
     const hasFrame = F.FRAME_IDS.includes(frame);
-    const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + '.png?v=3" alt="">' : '';;
+    const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + (F.FRAME_SVG.has(frame) ? '.svg?v=1' : '.png?v=3') + '" alt="">' : '';
     return '<div class="av f-' + F.esc(frame) + ' ' + g + ' ' + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px">' + frameImg + '<div class="av-core">' + inner + '</div></div>';
   };
 
