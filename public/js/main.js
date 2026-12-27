@@ -51,12 +51,14 @@
     const xp = me.xp || 0;
     const xpPrev = (me.xpForCurrent != null) ? me.xpForCurrent : (5 * lvl * (lvl - 1));
     const xpNext = (me.xpForNext != null) ? me.xpForNext : (5 * (lvl + 1) * lvl);
-    const xpPct = Math.max(0, Math.min(100, Math.round(((xp - xpPrev) / Math.max(1, xpNext - xpPrev)) * 100)));
+    const xpNeeded = Math.max(1, xpNext - xpPrev);
+    const xpProgress = Math.max(0, Math.min(xpNeeded, xp - xpPrev));
+    const xpPct = Math.max(0, Math.min(100, Math.round((xpProgress / xpNeeded) * 100)));
     tb.innerHTML = '<button class="brand" id="brandBtn"><img class="brand-cat" src="/img/splash/cat-sit.svg" alt=""><span>Florexia</span></button>' +
       '<div class="hud-xp">' +
       '<span class="lv-badge" title="' + E(t('level')) + '">' + F.fmt(lvl) + '</span>' +
       F.badgeChips(me) +
-      '<div class="xp-wrap"><div class="xp-top"><span>' + E(me.name) + '</span><span>' + F.fmt(xp) + ' / ' + F.fmt(xpNext) + ' XP</span></div>' +
+      '<div class="xp-wrap"><div class="xp-top"><span>' + E(me.name) + '</span><span>' + F.fmt(xpProgress) + ' / ' + F.fmt(xpNeeded) + ' XP</span></div>' +
       '<div class="xp-bar"><i style="width:' + xpPct + '%"></i></div></div></div>' +
       '<div class="tb-right">' +
       '<span class="chip coin" title="' + E(t('diamonds')) + '">' + F.icon('diamond') + ' <b>' + F.fmt(me.diamonds) + '</b></span>' +
