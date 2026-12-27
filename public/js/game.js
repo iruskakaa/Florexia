@@ -2,6 +2,8 @@
 (function () {
   const F = window.F;
   const MAPS = window.FLOREX_MAPS;
+  const WALL = MAPS.WALL;
+  const DOOR = MAPS.DOOR;
   const E = F.esc;
   const ICO = {};
   function icoImg(name) { if (!ICO[name]) { const im = new Image(); im.src = '/img/icons/' + name + '.svg?v=1'; ICO[name] = im; } return ICO[name]; }
