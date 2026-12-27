@@ -450,7 +450,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       const d = Math.hypot(p.x - cur.x, p.y - cur.y);
       if (d > 90) { cur.x = p.x; cur.y = p.y; view.moving[p.id] = false; return; }
       view.moving[p.id] = d > 1.2;
-      if (d > 1.2) view.walk[p.id] = (view.walk[p.id] || 0) + dt * 16;
+      if (d > 1.2) view.walk[p.id] = (view.walk[p.id] || 0) + dt * 11;
       cur.x += (p.x - cur.x) * k;
       cur.y += (p.y - cur.y) * k;
     });

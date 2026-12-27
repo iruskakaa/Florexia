@@ -1569,7 +1569,7 @@ function broadcastLobby(room) {
   if (room) io.to('room:' + room.code).emit('lobby', lobbyView(room));
 }
 function stepLobby(room) {
-  const dt = 0.05, R = 13, sp = 230 * dt;
+  const dt = 0.05, R = 13, sp = 150 * dt;
   if (!room.lobby) return;
   for (const [id, p] of Object.entries(room.lobby)) {
     const inp = room.inputs[id];
@@ -1882,7 +1882,7 @@ function stepGame(room) {
     }
     if (dx || dy) {
       const len = Math.hypot(dx, dy) || 1;
-      const sp = (p.alive ? 205 : 250) * dt;
+      const sp = (p.alive ? 145 : 175) * dt;
       const nx = p.x + (dx / len) * sp;
       const ny = p.y + (dy / len) * sp;
       if (!hitsWall(fl[p.f], nx, p.y, R)) p.x = nx;

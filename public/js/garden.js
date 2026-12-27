@@ -660,7 +660,7 @@
         moving[p.id] = d > 1.5;
         cur.x += (cur.tx - cur.x) * rk;
         cur.y += (cur.ty - cur.y) * rk;
-        if (moving[p.id]) walk[p.id] = (walk[p.id] || 0) + dt * 12;
+        if (moving[p.id]) walk[p.id] = (walk[p.id] || 0) + dt * 8;
       });
       const my = pos[meId];
       if (my) {
@@ -669,7 +669,7 @@
         const hasInput = !!(dx || dy);
         if (hasInput) {
           const l = Math.hypot(dx, dy) || 1;
-          const nx = my.x + (dx / l) * 230 * dt, ny = my.y + (dy / l) * 230 * dt;
+          const nx = my.x + (dx / l) * 150 * dt, ny = my.y + (dy / l) * 150 * dt;
           if (!hitsWall(nx, my.y, 13)) my.x = nx;
           if (!hitsWall(my.x, ny, 13)) my.y = ny;
         }
@@ -681,7 +681,7 @@
           my.y += (my.ty - my.y) * fk;
         }
         moving[meId] = hasInput;
-        if (moving[meId]) walk[meId] = (walk[meId] || 0) + dt * 12;
+        if (moving[meId]) walk[meId] = (walk[meId] || 0) + dt * 8;
       }
       draw(ts);
     }
