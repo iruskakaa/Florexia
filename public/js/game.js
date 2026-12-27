@@ -40,7 +40,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     modelQueue[name].push(cb);
     if (modelQueue[name].length > 1) return;
     const loader = new GLTFLoader();
-    loader.load('/models/furniture/' + name + '.gltf?v=20261228cu', (gltf) => {
+    loader.load('/models/furniture/' + name + '.gltf?v=20261228cv', (gltf) => {
       modelCache[name] = gltf.scene;
       const q = modelQueue[name]; delete modelQueue[name];
       if (q) q.forEach(c => c(gltf.scene));
@@ -463,10 +463,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     if (mePos) {
       const tx = mePos.x, tz = mePos.y;
       const dist = 150, height = 179; // pitch ~50 deg
-      camera.position.set(tx, height, tz - dist);
+      camera.position.set(tx, height, tz + dist);
       camera.lookAt(tx, 0, tz);
     } else {
-      camera.position.set(MAPS.W/2, 200, MAPS.H/2 - 150);
+      camera.position.set(MAPS.W/2, 200, MAPS.H/2 + 150);
       camera.lookAt(MAPS.W/2, 0, MAPS.H/2);
     }
     resize();
