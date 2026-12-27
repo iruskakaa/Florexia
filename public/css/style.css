@@ -1022,3 +1022,60 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
 .conf-reply-box { display: flex; gap: 6px; margin-top: 8px; }
 .conf-reply-box.hidden { display: none; }
 .conf-reply-input { flex: 1; min-width: 0; padding: 8px 10px; }
+
+/* ---------- Among Us tarzı oyun görünümü (yeni harita) ---------- */
+#gameScreen { background: #101524; }
+.hud-top { justify-content: flex-end; padding: 8px 56px 0 10px; gap: 6px; flex-wrap: nowrap; }
+.hud-role { order: 2; padding: 5px 10px; font-size: 12px; border-radius: 999px; background: rgba(10,14,28,.72); border: 2px solid rgba(255,255,255,.16); box-shadow: 0 3px 0 rgba(0,0,0,.35); gap: 5px; }
+.hud-role .role-ic { font-size: 16px; }
+.hud-mid { order: 1; gap: 5px; flex-wrap: nowrap; }
+.hud-chip { padding: 5px 9px; font-size: 11.5px; font-weight: 800; color: #fff; background: rgba(10,14,28,.72); border: 2px solid rgba(255,255,255,.14); box-shadow: 0 3px 0 rgba(0,0,0,.35); white-space: nowrap; }
+.hud-chip .ic { width: 13px; height: 13px; vertical-align: -2px; }
+.hud-full { top: 8px; right: 10px; width: 38px; height: 38px; border-radius: 12px; border: 2px solid rgba(255,255,255,.18); background: rgba(10,14,28,.72); color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.hud-progress { top: 8px; left: 10px; width: min(44%, 420px); }
+.hud-progress-bar { position: relative; height: 20px; border-radius: 6px; border: 3px solid #0a2a66; background: #0f1730; box-shadow: 0 3px 0 rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.06); overflow: hidden; }
+.hud-progress-bar i { background: linear-gradient(180deg, #4fb6ff, #1f7ae0); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.hud-progress-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.9); pointer-events: none; }
+.hud-tasks { top: 36px; left: 12px; max-width: min(260px, 40%); background: transparent; border-radius: 0; padding: 0; gap: 3px; }
+.hud-tasks-title { color: #ff3b4a; font-size: 12px; font-weight: 900; letter-spacing: .4px; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.8); text-transform: none; margin-bottom: 2px; }
+.hud-tasks-title .ht-fake { color: #fff; opacity: .75; font-weight: 700; }
+.hud-tasks-title .ic, .hud-task .ic { width: 13px; height: 13px; }
+.hud-task { font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.75); gap: 6px; }
+.hud-task .ht-prog { opacity: .9; font-weight: 700; }
+.hud-task.done { color: #7dff9b; text-decoration: none; opacity: 1; }
+.hud-feed { top: auto; bottom: 150px; left: 12px; max-width: 42%; }
+.feed-item { background: rgba(10,14,28,.72); border-left: 3px solid #4fb6ff; border-radius: 8px; }
+.hud-room { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); font-size: 17px; font-weight: 900; letter-spacing: .3px; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.6); white-space: nowrap; pointer-events: none; }
+.hud-hint { bottom: 50px; font-size: 10.5px; background: rgba(10,14,28,.5); color: rgba(255,255,255,.62); }
+.hud-controls { padding: 0 16px 22px; }
+.joystick { width: 126px; height: 126px; background: rgba(20,26,44,.32); border: 3px solid rgba(255,255,255,.55); box-shadow: 0 4px 10px rgba(0,0,0,.35); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.joystick::before { display: none; }
+.joy-arrow { display: none; }
+.joy-knob { width: 62px; height: 62px; margin: -31px 0 0 -31px; background: radial-gradient(circle at 40% 32%, #f2f4f8, #b9bfcc 60%, #8a92a4); border: 2px solid rgba(255,255,255,.85); box-shadow: 0 4px 10px rgba(0,0,0,.4), 0 0 0 rgba(0,0,0,0); }
+.joy-knob::after { display: none; }
+.action-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 88px; height: 84px; border-radius: 24px; border: 3px solid rgba(0,0,0,.55); font-size: 12.5px; font-weight: 900; letter-spacing: .4px; text-transform: uppercase; padding: 4px 8px; line-height: 1.05; text-align: center; }
+.action-btn .ic { width: 30px; height: 30px; }
+.action-btn.r-sheriff, .action-btn.r-rescuer { background: linear-gradient(180deg, #48a8ff, #1f6fd0); box-shadow: 0 5px 0 #0f3d7a, 0 10px 18px rgba(0,0,0,.45); }
+.action-btn.r-killer { background: linear-gradient(180deg, #e8445a, #a01a2e); box-shadow: 0 5px 0 #5a0d18, 0 10px 18px rgba(0,0,0,.45); }
+.action-btn.r-task { background: linear-gradient(180deg, #ffd23f, #e0a010); color: #3a2600; border-color: #5a3a00; box-shadow: 0 5px 0 #7a5200, 0 10px 18px rgba(0,0,0,.45); text-shadow: none; }
+.action-btn.r-emergency { background: linear-gradient(180deg, #ff4b55, #c41828); box-shadow: 0 5px 0 #5a0a12, 0 10px 18px rgba(0,0,0,.45); }
+.action-btn:active { transform: translateY(3px); }
+.report-btn { right: 18px; bottom: 122px; min-width: 84px; height: 84px; border-radius: 24px; border: 3px solid rgba(0,0,0,.55); background: linear-gradient(180deg, #f0a12c, #c06a10); box-shadow: 0 5px 0 #5a2e00, 0 10px 18px rgba(0,0,0,.45); flex-direction: column; font-size: 12px; font-weight: 900; gap: 3px; padding: 4px 8px; }
+.report-btn .ic { width: 30px; height: 30px; }
+.report-btn:active { transform: translateY(3px); }
+@media (max-height: 540px) {
+  .hud-progress { top: 6px; width: min(40%, 300px); }
+  .hud-progress-bar { height: 17px; }
+  .hud-progress-label { font-size: 9.5px; }
+  .hud-tasks { top: 29px; }
+  .hud-task, .hud-tasks-title { font-size: 10.5px; }
+  .hud-room { bottom: 14px; font-size: 14px; }
+  .hud-hint { display: none; }
+  .hud-controls { padding-bottom: 12px; }
+  .joystick { width: 104px; height: 104px; }
+  .joy-knob { width: 50px; height: 50px; margin: -25px 0 0 -25px; }
+  .action-btn { height: 72px; min-width: 76px; font-size: 11px; }
+  .action-btn .ic, .report-btn .ic { width: 26px; height: 26px; }
+  .report-btn { bottom: 100px; right: 14px; height: 64px; min-width: 72px; font-size: 10.5px; }
+  .hud-feed { bottom: 100px; }
+}

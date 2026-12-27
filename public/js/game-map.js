@@ -1,7 +1,7 @@
 /* Florexia haritaları: sunucu (çarpışma) ve istemci (çizim) aynı dosyayı kullanır */
 (function (global) {
   const __FURN = (typeof require === 'function') ? require('./furniture-layout.js') : (global.FLOREX_FURNITURE || { layoutRoom: function () { return []; }, RADIUS: {} });
-  const MAP_W = 1560, MAP_H = 920, WALL = 16, DOOR = 110;
+  const MAP_W = 1700, MAP_H = 1100, WALL = 12, DOOR = 110;
 
   function wallsForRoom(r) {
     const out = [];
@@ -37,35 +37,49 @@
       const items = __FURN.layoutRoom(r);
       for (let i = 0; i < items.length; i++) {
         const f = items[i];
-        const rad = __FURN.RADIUS[f.name];
-        if (rad) obs.push({ x: f.x, y: f.z, r: rad });
+        if (f.noCol) continue;
+        if (Array.isArray(f.cols)) {
+          for (const c of f.cols) obs.push({ x: f.x + c[0], y: f.z + c[1], r: c[2] });
+        } else {
+          const rad = f.r || __FURN.RADIUS[f.name];
+          if (rad) obs.push({ x: f.x, y: f.z, r: rad });
+        }
       }
     }
     return { ...def, walls, obstacles: obs };
   }
 
-  /* Oyun haritası: tek kat, Among Us tarzı odalar. Ortada kafeterya masası ve kırmızı buton. */
+  /* Oyun haritası: tek kat. Merkezde kafeterya (yuvarlak masa + kırmızı buton),
+     çevresinde referans görsellerdeki odalar (yatak odası, oturma odası, mutfak,
+     banyo, teras, oyun odası, yönetim, elektrik, depo, sinema). */
   const floors = [
     { // 0 - Köşk (tek kat)
       name: { tr: 'Köşk', en: 'Mansion' },
       rooms: [
-        { key: 'kitchen', name: { tr: 'Mutfak', en: 'Kitchen' }, x: 50, y: 60, w: 360, h: 250, color: '#f2cf9c', doors: { e: 0.5 } },
-        { key: 'electrical', name: { tr: 'Elektrik', en: 'Electrical' }, x: 50, y: 350, w: 360, h: 230, color: '#9aa3b5', doors: { e: 0.5 } },
-        { key: 'storage', name: { tr: 'Depo', en: 'Storage' }, x: 50, y: 620, w: 360, h: 250, color: '#b9926a', doors: { e: 0.5 } },
-        { key: 'hallW', name: { tr: 'Koridor', en: 'Hallway' }, x: 440, y: 50, w: 90, h: 820, color: '#c9ccd6', doors: { w: [0.165, 0.506, 0.847], e: [0.512] } },
-        { key: 'cafeteria', name: { tr: 'Kafeterya', en: 'Cafeteria' }, x: 560, y: 280, w: 530, h: 380, color: '#ee9f5c', checker: true, doors: { w: 0.5, e: 0.5 } },
-        { key: 'hallE', name: { tr: 'Koridor', en: 'Hallway' }, x: 1120, y: 50, w: 90, h: 820, color: '#c9ccd6', doors: { w: [0.512], e: [0.238, 0.756] } },
-        { key: 'rec', name: { tr: 'Dinlenme Odası', en: 'Recreation Room' }, x: 1240, y: 60, w: 270, h: 370, color: '#f0b27f', checker: true, doors: { w: 0.5 } },
-        { key: 'admin', name: { tr: 'Yönetim', en: 'Admin' }, x: 1240, y: 470, w: 270, h: 400, color: '#a9bfd0', doors: { w: 0.5 } }
+        { key: 'bedroom', name: { tr: 'Yatak Odası', en: 'Bedroom' }, x: 40, y: 40, w: 370, h: 260, floor: 'wood', floorColor: '#b98b6a', wall: '#e9d6ea', trim: '#8e5b9e', doors: { s: 0.5 } },
+        { key: 'living', name: { tr: 'Oturma Odası', en: 'Living Room' }, x: 440, y: 40, w: 390, h: 260, floor: 'wood', floorColor: '#c99a72', wall: '#f3dccf', trim: '#c96a5a', doors: { s: 0.5 } },
+        { key: 'kitchen', name: { tr: 'Mutfak', en: 'Kitchen' }, x: 860, y: 40, w: 370, h: 260, floor: 'checker', color: '#f0a45e', color2: '#e8944c', wall: '#f6dccb', trim: '#c9764f', doors: { s: 0.5 } },
+        { key: 'bath', name: { tr: 'Banyo', en: 'Bathroom' }, x: 1260, y: 40, w: 400, h: 260, floor: 'checker', color: '#a9d3f2', color2: '#8fc0e8', wall: '#cfe6f7', trim: '#4f8fc9', doors: { s: 0.5 } },
+        { key: 'hallTop', name: { tr: 'Koridor', en: 'Hallway' }, x: 40, y: 300, w: 1620, h: 80, floor: 'tile', floorColor: '#cfd4de', wall: '#dfe3ea', trim: '#9aa4b5', doors: { n: [0.114, 0.367, 0.620, 0.877], s: [0.136, 0.296, 0.5, 0.704] } },
+        { key: 'patio', name: { tr: 'Teras', en: 'Patio' }, x: 40, y: 380, w: 440, h: 340, floor: 'patio', floorColor: '#b8b2ba', wall: '#f4f1ec', trim: '#e7c463', doors: { n: 0.5, e: 0.5, s: 0.5 } },
+        { key: 'hallV1', name: { tr: 'Koridor', en: 'Hallway' }, x: 480, y: 380, w: 80, h: 340, floor: 'tile', floorColor: '#cfd4de', wall: '#dfe3ea', trim: '#9aa4b5', doors: { n: 0.5, s: 0.5, w: 0.5, e: 0.5 } },
+        { key: 'cafeteria', name: { tr: 'Kafeterya', en: 'Cafeteria' }, x: 560, y: 380, w: 580, h: 340, floor: 'checker', color: '#c7ccd8', color2: '#b6bccb', wall: '#4a4f6e', trim: '#9aa2c4', doors: { n: 0.5, s: 0.5, w: 0.5, e: 0.5 } },
+        { key: 'hallV2', name: { tr: 'Koridor', en: 'Hallway' }, x: 1140, y: 380, w: 80, h: 340, floor: 'tile', floorColor: '#cfd4de', wall: '#dfe3ea', trim: '#9aa4b5', doors: { n: 0.5, s: 0.5, w: 0.5, e: 0.5 } },
+        { key: 'rec', name: { tr: 'Dinlenme Odası', en: 'Recreation Room' }, x: 1220, y: 380, w: 440, h: 340, floor: 'checker', color: '#f2a25c', color2: '#e28c46', wall: '#f2d0c2', trim: '#c75a3d', doors: { w: 0.5, s: 0.5 } },
+        { key: 'hallBottom', name: { tr: 'Koridor', en: 'Hallway' }, x: 40, y: 720, w: 1620, h: 80, floor: 'tile', floorColor: '#cfd4de', wall: '#dfe3ea', trim: '#9aa4b5', doors: { n: [0.136, 0.296, 0.5, 0.704], s: [0.062, 0.370, 0.611, 0.806] } },
+        { key: 'admin', name: { tr: 'Yönetim', en: 'Admin' }, x: 40, y: 800, w: 400, h: 260, floor: 'carpet', floorColor: '#b9a7c9', wall: '#e7dcf0', trim: '#7c6aa0', doors: { n: 0.25 } },
+        { key: 'electrical', name: { tr: 'Elektrik', en: 'Electrical' }, x: 460, y: 800, w: 360, h: 260, floor: 'tile', floorColor: '#8d93a6', wall: '#b8bfd0', trim: '#5b6277', doors: { n: 0.5 } },
+        { key: 'storage', name: { tr: 'Depo', en: 'Storage' }, x: 840, y: 800, w: 380, h: 260, floor: 'concrete', floorColor: '#b89a78', wall: '#d9c3a8', trim: '#8a6a4a', doors: { n: 0.5 } },
+        { key: 'cinema', name: { tr: 'Sinema', en: 'Cinema' }, x: 1240, y: 800, w: 420, h: 260, floor: 'carpet', floorColor: '#8f3048', wall: '#4a2c4e', trim: '#c9973f', doors: { n: 0.25 } }
       ],
-      obstacles: [{ x: 825, y: 470, r: 106 }],
-      table: { x: 825, y: 470, r: 96 },
+      obstacles: [{ x: 850, y: 550, r: 106 }],
+      table: { x: 850, y: 550, r: 96 },
       stairs: [],
       spawns: (function () {
         const out = [];
         for (let i = 0; i < 10; i++) {
           const a = -Math.PI / 2 + i * Math.PI * 2 / 10;
-          out.push({ x: Math.round(825 + Math.cos(a) * 155), y: Math.round(470 + Math.sin(a) * 155) });
+          out.push({ x: Math.round(850 + Math.cos(a) * 155), y: Math.round(550 + Math.sin(a) * 155) });
         }
         return out;
       })()
@@ -217,12 +231,20 @@
 
   /* Görev noktaları: görevler ekranı ve sunucu doğrulaması aynı listeyi kullanır */
   const TASKS = [
-    { id: 't_dishes', name: { tr: 'Bulaşıkları yıka', en: 'Wash the dishes' }, x: 330, y: 235 },
-    { id: 't_fruit', name: { tr: 'Meyveleri hazırla', en: 'Prepare the fruit' }, x: 690, y: 610 },
-    { id: 't_wires', name: { tr: 'Kabloları bağla', en: 'Fix the wiring' }, x: 230, y: 400 },
-    { id: 't_trash', name: { tr: 'Çöpü boşalt', en: 'Empty the trash' }, x: 240, y: 780 },
-    { id: 't_computer', name: { tr: 'Bilgisayarı başlat', en: 'Start the computer' }, x: 1375, y: 270 },
-    { id: 't_bulb', name: { tr: 'Ampulü yak', en: 'Light up the bulb' }, x: 1365, y: 800 }
+    { id: 't_dishes', name: { tr: 'Bulaşıkları yıka', en: 'Wash the dishes' }, x: 990, y: 110 },
+    { id: 't_fruit', name: { tr: 'Meyveleri hazırla', en: 'Prepare the fruit' }, x: 950, y: 200 },
+    { id: 't_trash', name: { tr: 'Çöpü boşalt', en: 'Empty the trash' }, x: 1185, y: 102 },
+    { id: 't_tv', name: { tr: 'Televizyonu aç', en: 'Turn on the TV' }, x: 700, y: 96 },
+    { id: 't_laundry', name: { tr: 'Çamaşırları yıka', en: 'Wash the clothes' }, x: 1580, y: 212 },
+    { id: 't_wires', name: { tr: 'Kabloları bağla', en: 'Fix the wiring' }, x: 560, y: 920 },
+    { id: 't_bulb', name: { tr: 'Ampulü yak', en: 'Light up the bulb' }, x: 630, y: 955 },
+    { id: 't_crate', name: { tr: 'Kutuları taşı', en: 'Move the boxes' }, x: 985, y: 920 },
+    { id: 't_computer', name: { tr: 'Bilgisayarı başlat', en: 'Start the computer' }, x: 305, y: 915 },
+    { id: 't_pool', name: { tr: 'Bilardo masasını topla', en: 'Clear the pool table' }, x: 1355, y: 610 },
+    { id: 't_arcade', name: { tr: 'Atariyi çalıştır', en: 'Start the arcade' }, x: 1310, y: 450 },
+    { id: 't_vending', name: { tr: 'Otomatı doldur', en: 'Restock the vending machine' }, x: 1072, y: 470 },
+    { id: 't_serve', name: { tr: 'Yemek servisi yap', en: 'Serve the food' }, x: 660, y: 455 },
+    { id: 't_popcorn', name: { tr: 'Mısır patlat', en: 'Make popcorn' }, x: 1325, y: 960 }
   ];
 
   const MAPS = {
