@@ -100,8 +100,8 @@
     }
     let h = '';
     if (rel.blockedByMe) {
-      return '<button class="btn ghost small" data-act="unblock">' + E(t('unblock')) + '</button>' +
-        '<button class="btn ghost small danger" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button>';
+      return '<div class="report-block-stack"><button class="btn ghost small" data-act="unblock">' + E(t('unblock')) + '</button>' +
+        '<button class="btn ghost small danger" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button></div>';
     }
     h += watchBtn;
     h += '<button class="btn small ' + (rel.likedByMe ? 'liked' : 'ghost') + '" data-act="like">' + (rel.likedByMe ? F.icon('heart') : F.icon('heart', 'off')) + ' ' + E(t('likeProfile')) + '</button>';
@@ -115,8 +115,8 @@
       h += '<button class="btn ghost small" data-act="message">' + F.icon('messages') + ' ' + E(t('message')) + '</button>';
       h += '<button class="btn ghost small" data-act="marry">' + F.icon('ring') + ' ' + E(t('marry')) + '</button>';
     }
-    h += '<button class="btn ghost small" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button>';
-    h += '<button class="btn ghost small danger" data-act="block">' + F.icon('ban') + ' ' + E(t('block')) + '</button>';
+    h += '<div class="report-block-stack"><button class="btn ghost small" data-act="report">' + F.icon('flag') + ' ' + E(t('report')) + '</button>' +
+      '<button class="btn ghost small danger" data-act="block">' + F.icon('ban') + ' ' + E(t('block')) + '</button></div>';
     return h;
   }
 
@@ -439,7 +439,12 @@
           F.views.profile();
           return;
         }
-        if (act === 'report') { openReport(u); return; }
+        if (act === 'report') {
+          const r = await F.api('/report', 'POST', { userId: u.id, reason: '', context: 'profile' });
+          if (!r.ok) return F.toastErr(r.error);
+          F.toast(t('reportSent'), 'ok');
+          return;
+        }
         if (act === 'message') {
           const r = await F.api('/conversations', 'POST', { type: 'dm', userId: u.id });
           if (!r.ok) return F.toastErr(r.error);

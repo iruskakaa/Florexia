@@ -211,6 +211,7 @@ a { color: var(--pink); }
 .p-meta { display: flex; gap: 6px; flex-wrap: wrap; }
 .p-bio { margin: 12px 0 4px; white-space: pre-wrap; word-break: break-word; }
 .p-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.report-block-stack { display: flex; flex-direction: column; gap: 6px; }
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .stat { background: linear-gradient(160deg, rgba(255,255,255,0.1), rgba(255,255,255,0.04)); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
 .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }

@@ -764,8 +764,9 @@ api.post('/report', auth, (req, res) => {
   if (dup) return res.status(400).json({ error: 'ALREADY_REPORTED' });
   t.reportedCount = (t.reportedCount || 0) + 1;
   D.db.reports.push({ id: crypto.randomBytes(5).toString('hex'), by: u.id, byName: u.username, ip, target: t.id, targetName: t.username, reason: cleanText(req.body.reason, 300), context: cleanText(req.body.context, 100), ts: now() });
-  // 15 farklı kişiden şikayet alan hesap banlanır.
-  const distinct = new Set((D.db.reports || []).filter(r => r && r.target === t.id).map(r => r.by)).size;
+  const WEEK = 7 * 24 * 60 * 60 * 1000;
+  // 15 farklı kişiden (1 hafta içinde) şikayet alan hesap banlanır.
+  const distinct = new Set((D.db.reports || []).filter(r => r && r.target === t.id && (now() - (r.ts || 0)) <= WEEK).map(r => r.by)).size;
   let banned = false;
   if (distinct >= 15 && !t.banned) banned = banUser(t, 'reports');
   D.save();
