@@ -37,7 +37,7 @@
     const cat = F.catOf(it.id);
     if (cat === 'frame') return avPreview(it.id);
     if (cat === 'gift') return '<div class="gi-big">' + F.icon(it.icon || 'gift') + '</div>';
-    if (cat === 'ring') return '<div class="gi-big ring-big">' + F.ringStars(it.id) + '</div>';
+    if (cat === 'ring') return '<div class="gi-big ring-big">' + F.ringImg(it.id) + '</div>';
     if (cat === 'hat') return hatPreview(it.id);
     if (cat === 'shoe') {
       /* Satır içi SVG: görsel isteği/önbellek sorunu olmadan her telefonda görünür */

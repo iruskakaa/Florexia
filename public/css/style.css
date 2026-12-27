@@ -344,6 +344,13 @@ a { color: var(--pink); }
 .si-foot { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; }
 .gi-big { font-size: 42px; line-height: 1; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.35)); }
 .ring-big { font-size: 30px; }
+.ring-pv { width: 26px; height: 26px; object-fit: contain; vertical-align: middle; display: inline-block; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45)); }
+.ring-big .ring-pv { width: 72px; height: 72px; }
+.ring-item .ri .ring-pv { width: 44px; height: 44px; }
+.big-ring .ring-pv { width: 92px; height: 92px; }
+.pcard-main .ring-pv { width: 20px; height: 20px; }
+.slot .badge.ring .ring-pv { width: 18px; height: 18px; filter: none; }
+.kv .ring-pv { width: 22px; height: 22px; }
 .skin-dot { width: 48px; height: 48px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.75); box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
 .quest.done { border-color: rgba(74,222,128,0.5); box-shadow: 0 0 0 1px rgba(74,222,128,0.25); }
 

@@ -28,7 +28,13 @@
   F.item = (id) => ((F.catalog && F.catalog.shop) || []).find(x => x.id === id);
   F.giftItem = (id) => ((F.catalog && F.catalog.gifts) || []).find(x => x.id === id);
   F.ringName = (id) => { const it = F.item(id); return it ? lname(it.name) : ''; };
-  F.ringStars = (id) => { const it = F.item(id); return it && it.tier ? F.icon('ring') + F.icon('fame', 'sm').repeat(it.tier) : F.icon('ring'); };
+  F.ringImg = (id, cls) => {
+    const sid = String(id || '');
+    if (!sid.startsWith('ring_')) return '';
+    const it = F.item(sid);
+    return '<img class="ring-pv' + (cls ? ' ' + cls : '') + '" src="/img/rings/' + encodeURIComponent(sid) + '.png?v=1" alt="' + E(it ? lname(it.name) : '') + '">';
+  };
+  F.ringStars = (id) => F.ringImg(id) || F.icon('ring');
   F.openUserProfile = (id) => {
     F.profilePreview = false;
     F.profileUserId = (F.me && id === F.me.id) ? null : id;
