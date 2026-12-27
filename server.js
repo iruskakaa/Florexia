@@ -1728,7 +1728,9 @@ function completeTask(room, userId, taskId) {
   if (!st || st.y == null || Math.hypot(st.x - p.x, st.y - p.y) > 88) return false;
   tk.done = true;
   io.to('room:' + room.code).emit('gameev', { type: 'task', by: userId, taskId });
-  checkWin(room);
+  // Görevler oyunu bitirmez; hepsi bitince sadece haber verilir.
+  const tp = taskProgress(g);
+  if (tp.total > 0 && tp.done >= tp.total) io.to('room:' + room.code).emit('gameev', { type: 'alltasks' });
   return true;
 }
 function startEmergencyMeeting(room, userId) {
@@ -1927,12 +1929,10 @@ function checkWin(room) {
   const alive = Object.values(g.players).filter(p => p.alive);
   const killers = alive.filter(p => p.role === 'killer').length;
   const good = alive.length - killers;
+  // Oyun sadece katilin ölmesi, iyilerin bitmesi veya sürenin dolmasıyla biter.
+  // Tüm görevlerin bitmesi oyunu bitirmez.
   if (killers === 0) finishGame(room, 'innocents', 'allkillers');
   else if (good === 0) finishGame(room, 'killers', 'allgood');
-  else {
-    const tp = taskProgress(g);
-    if (tp.total > 0 && tp.done >= tp.total) finishGame(room, 'innocents', 'tasks');
-  }
 }
 
 function finishGame(room, winner, reason) {
@@ -1949,6 +1949,9 @@ function finishGame(room, winner, reason) {
     if (lvl >= 500) { baseWin = 150; baseLose = 70; }
     else if (lvl >= 100) { baseWin = 100; baseLose = 50; }
     let xp = won ? baseWin : baseLose;
+    // Tamamlanan her görev için ek XP (oyun bitişini etkilemez).
+    const taskBonus = Array.isArray(p.tasks) ? p.tasks.filter(t => t.done).length * 10 : 0;
+    xp += taskBonus;
     results[id] = { role: p.role, won, alive: !!p.alive, xp };
     if (u) {
       progress(u, 'play_games', 1);

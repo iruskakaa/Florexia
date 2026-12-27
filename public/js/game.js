@@ -1141,6 +1141,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     else if (ev.type === 'pickup') addFeed(t('eventPickup', { name: nm(ev.by) }));
     else if (ev.type === 'report') addFeed(t('eventReport', { name: nm(ev.by) }));
     else if (ev.type === 'emergency') addFeed(t('eventEmergency', { name: nm(ev.by) }));
+    else if (ev.type === 'alltasks') addFeed(t('allTasks'));
     else if (ev.type === 'task' && ev.by === meId) {
       const st = (MAPS.tasks || []).find(x => x.id === ev.taskId);
       if (st) addFeed(t('taskDone', { name: lname(st.name) }));
