@@ -5,6 +5,7 @@ const { Server } = require('socket.io');
 const crypto = require('crypto');
 const path = require('path');
 const D = require('./lib/data');
+const FURNITURE = require('./public/js/furniture-layout.js');
 const MAPS = require('./public/js/game-map.js');
 
 const app = express();

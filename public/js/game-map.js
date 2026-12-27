@@ -1,5 +1,6 @@
 /* Florexia haritaları: sunucu (çarpışma) ve istemci (çizim) aynı dosyayı kullanır */
 (function (global) {
+  const __FURN = (typeof require === 'function') ? require('./furniture-layout.js') : (global.FLOREX_FURNITURE || { layoutRoom: function () { return []; }, RADIUS: {} });
   const MAP_W = 1400, MAP_H = 900, WALL = 16, DOOR = 110;
 
   function wallsForRoom(r) {
@@ -31,7 +32,16 @@
       [0, 0, WALL, MAP_H], [MAP_W - WALL, 0, WALL, MAP_H]
     ];
     for (const r of def.rooms) walls.push(...wallsForRoom(r));
-    return { ...def, walls };
+    const obs = [];
+    for (const r of def.rooms) {
+      const items = __FURN.layoutRoom(r);
+      for (let i = 0; i < items.length; i++) {
+        const f = items[i];
+        const rad = __FURN.RADIUS[f.name];
+        if (rad) obs.push({ x: f.x, y: f.z, r: rad });
+      }
+    }
+    return { ...def, walls, obstacles: obs };
   }
 
   const floors = [

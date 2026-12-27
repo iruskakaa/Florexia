@@ -40,7 +40,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     modelQueue[name].push(cb);
     if (modelQueue[name].length > 1) return;
     const loader = new GLTFLoader();
-    loader.load('/models/furniture/' + name + '.gltf?v=20261228cw', (gltf) => {
+    loader.load('/models/furniture/' + name + '.gltf?v=20261228cx', (gltf) => {
       modelCache[name] = gltf.scene;
       const q = modelQueue[name]; delete modelQueue[name];
       if (q) q.forEach(c => c(gltf.scene));
@@ -191,166 +191,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     else loadModel(name, apply);
   }
   function buildFurniture3D(fl) {
+    const LAYOUT = window.FLOREX_FURNITURE || { layoutRoom: function () { return []; } };
     fl.rooms.forEach(r => {
-      const x = r.x, y = r.y, w = r.w, h = r.h, cx = x + w / 2, cy = y + h / 2;
-      switch (r.key) {
-        case 'living': {
-          placeModel('rug_rectangle_A', cx, cy, 0);
-          placeModel('couch_pillows', cx, y + 95, 0);
-          placeModel('armchair', x + 95, y + h - 80, 0);
-          placeModel('armchair', x + w - 95, y + h - 80, Math.PI);
-          placeModel('table_low', cx, cy + 10, 0);
-          placeModel('cabinet_medium_decorated', cx, y + 60, 0);
-          placeModel('pictureframe_large_A', cx, y + 46, 0);
-          placeModel('lamp_standing', x + 40, y + 40, 0);
-          placeModel('lamp_standing', x + w - 40, y + 40, 0);
-          placeModel('cactus_small_A', x + 50, y + h - 50, 0);
-          placeModel('cactus_small_A', x + w - 50, y + h - 50, 0);
-          placeModel('shelf_B_large', x + 46, y + 130, 0);
-          placeModel('table_small', x + w - 60, y + 130, 0);
-          placeModel('lamp_table', x + w - 60, y + 118, 0);
-          break;
-        }
-        case 'kitchen': {
-          for (let i = 0; i < 5; i++) placeModel('cabinet_small', x + 50 + i*80, y + 55, 0);
-          placeModel('cabinet_medium_decorated', x + 38, y + 120, 0);
-          placeModel('cabinet_small', x + w - 50, y + 110, 0);
-          for (let i = 0; i < 4; i++) placeModel('cabinet_small', x + 110 + i*90, y + h - 110, 0);
-          placeModel('cabinet_small', cx, y + h - 110, 0);
-          placeModel('table_medium_long', cx, cy, 0);
-          placeModel('table_small', cx - 90, cy, 0);
-          placeModel('table_small', cx + 90, cy, Math.PI);
-          for (let i=0;i<4;i++) placeModel('chair_stool', cx - 70 + i*45, cy + 34, 0);
-          placeModel('cactus_small_A', x + 30, y + h - 40, 0);
-          break;
-        }
-        case 'bath': {
-          placeModel('cabinet_medium', x + 120, y + 110, 0);
-          placeModel('cabinet_small', x + w - 90, y + 110, 0);
-          placeModel('cabinet_small', x + 70, y + h - 100, 0);
-          placeModel('pictureframe_small_A', x + 70, y + h - 160, 0);
-          placeModel('chair_stool', x + w - 120, y + h - 100, 0);
-          placeModel('shelf_B_small', x + 40, y + 50, 0);
-          placeModel('cabinet_small', x + 40, y + 90, 0);
-          placeModel('cabinet_small', x + 40, y + 130, 0);
-          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
-          break;
-        }
-        case 'wc': {
-          placeModel('chair_stool', cx, cy, 0);
-          placeModel('cabinet_small', x + 40, y + 60, 0);
-          placeModel('pictureframe_small_A', x + 40, y + 40, 0);
-          placeModel('cactus_small_A', x + w - 60, y + h - 50, 0);
-          break;
-        }
-        case 'bed1': case 'bed2': case 'bed3': case 'bed4': case 'bed5': {
-          placeModel('bed_single_A', cx, y + 100, 0);
-          placeModel('table_small', x + 60, y + h - 90, 0);
-          placeModel('lamp_table', x + 60, y + h - 105, 0);
-          placeModel('shelf_B_small', x + w - 90, y + 80, 0);
-          placeModel('shelf_B_small', x + w - 90, y + 120, 0);
-          placeModel('rug_rectangle_A', cx, y + h - 70, 0);
-          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
-          break;
-        }
-        case 'master': {
-          placeModel('bed_double_A', cx, y + 110, 0);
-          placeModel('table_small', x + 60, y + 260, 0);
-          placeModel('table_small', x + w - 130, y + 260, 0);
-          placeModel('lamp_table', x + 60, y + 245, 0);
-          placeModel('lamp_table', x + w - 130, y + 245, 0);
-          placeModel('shelf_B_small', x + w - 90, y + 90, 0);
-          placeModel('shelf_B_small', x + w - 90, y + 130, 0);
-          placeModel('shelf_B_small', x + w - 90, y + 170, 0);
-          placeModel('rug_rectangle_A', cx, y + h - 70, 0);
-          placeModel('armchair', x + 60, y + h - 90, 0);
-          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
-          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
-          break;
-        }
-        case 'library': {
-          for (let i=0;i<5;i++){ placeModel('shelf_B_large', x + 24, y + 60 + i*52, 0); placeModel('shelf_B_large', x + w - 50, y + 60 + i*52, 0); }
-          placeModel('table_medium', cx, cy, 0);
-          placeModel('chair_A', cx - 80, cy, 0);
-          placeModel('chair_A', cx + 80, cy, Math.PI);
-          placeModel('table_medium', cx, cy - 60, 0);
-          placeModel('book_single', cx, cy - 55, 0);
-          placeModel('lamp_table', cx, cy - 75, 0);
-          placeModel('rug_rectangle_A', cx, cy + 40, 0);
-          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
-          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
-          break;
-        }
-        case 'study': {
-          for (let i=0;i<4;i++) placeModel('shelf_B_large', x + 24, y + 60 + i*52, 0);
-          placeModel('table_medium', cx, cy, 0);
-          placeModel('chair_A', cx, cy + 40, 0);
-          placeModel('pictureframe_small_A', cx, cy - 20, 0);
-          placeModel('book_single', cx - 60, cy - 10, 0);
-          placeModel('lamp_table', cx + 70, cy - 30, 0);
-          placeModel('shelf_B_small', x + w - 60, y + 80, 0);
-          placeModel('shelf_B_small', x + w - 60, y + 120, 0);
-          placeModel('shelf_B_small', x + w - 60, y + 160, 0);
-          placeModel('rug_rectangle_A', cx, cy + 50, 0);
-          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
-          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
-          break;
-        }
-        case 'guest': {
-          placeModel('bed_single_A', cx, y + 90, 0);
-          placeModel('table_small', x + 60, y + h - 90, 0);
-          placeModel('lamp_table', x + 60, y + h - 105, 0);
-          placeModel('shelf_B_small', x + w - 90, y + 70, 0);
-          placeModel('shelf_B_small', x + w - 90, y + 110, 0);
-          placeModel('rug_rectangle_A', cx, y + h - 70, 0);
-          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
-          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
-          break;
-        }
-        case 'cinema': {
-          placeModel('pictureframe_large_A', cx, y + 60, 0);
-          for (let row=0; row<3; row++) for (let col=0; col<5; col++) placeModel('armchair', x + 75 + col*85, y + 115 + row*60, 0);
-          placeModel('table_low', cx, y + 150, 0);
-          placeModel('shelf_B_small', x + 40, y + h - 70, 0);
-          placeModel('pictureframe_small_A', x + 40, y + h - 85, 0);
-          break;
-        }
-        case 'terrace': {
-          placeModel('rug_oval_A', cx, cy, 0);
-          placeModel('table_medium', cx, cy, 0);
-          placeModel('chair_A', cx - 100, cy - 20, 0);
-          placeModel('chair_A', cx + 100, cy - 20, Math.PI);
-          placeModel('chair_A', cx - 100, cy + 40, 0);
-          placeModel('chair_A', cx + 100, cy + 40, Math.PI);
-          placeModel('armchair', cx, cy - 90, 0);
-          placeModel('cactus_small_A', x + 60, y + 50, 0);
-          placeModel('cactus_small_A', x + w - 60, y + 50, 0);
-          placeModel('cactus_small_A', x + 60, y + h - 50, 0);
-          placeModel('cactus_small_A', x + w - 60, y + h - 50, 0);
-          break;
-        }
-        case 'bodrum': case 'bodrum2': {
-          for (let i=0;i<3;i++) placeModel('shelf_B_large', x + 60, y + 80 + i*52, 0);
-          for (let i=0;i<4;i++) placeModel('cabinet_small', x + 180 + (i%2)*90, y + 90 + Math.floor(i/2)*80, 0);
-          for (let i=0;i<3;i++) placeModel('cabinet_small', x + 200 + i*60, y + h - 120, 0);
-          placeModel('lamp_standing', x + w - 80, y + 60, 0);
-          placeModel('cactus_small_A', x + 180, y + 40, 0);
-          break;
-        }
-        case 'lounge': {
-          placeModel('couch', cx, y + 80, 0);
-          placeModel('couch_pillows', cx, y + 140, 0);
-          placeModel('table_low', cx, cy, 0);
-          placeModel('pictureframe_large_A', cx, y + 50, 0);
-          placeModel('shelf_B_small', cx, y + 65, 0);
-          for (let i=0;i<4;i++) placeModel('chair_stool', x + 100 + i*90, y + h - 60, 0);
-          placeModel('rug_rectangle_A', cx, cy + 40, 0);
-          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
-          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
-          break;
-        }
-        default: { /* noop */ }
-      }
+      const items = LAYOUT.layoutRoom(r);
+      items.forEach(f => placeModel(f.name, f.x, f.z, f.rot));
     });
   }
   function buildScene(floorIdx) {
