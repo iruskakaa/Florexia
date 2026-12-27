@@ -40,7 +40,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     modelQueue[name].push(cb);
     if (modelQueue[name].length > 1) return;
     const loader = new GLTFLoader();
-    loader.load('/models/furniture/' + name + '.gltf?v=20261228cx', (gltf) => {
+    loader.load('/models/furniture/' + name + '.gltf?v=20261228cy', (gltf) => {
       modelCache[name] = gltf.scene;
       const q = modelQueue[name]; delete modelQueue[name];
       if (q) q.forEach(c => c(gltf.scene));
@@ -428,7 +428,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     el.innerHTML = '<div class="result-card ' + winner + '">' +
       '<div class="result-banner">' + (winner === 'killers' ? F.icon('knife') + ' ' + E(t('killerWin')) : F.icon('innocent') + ' ' + E(t('innocentWin'))) + '</div>' +
       '<p class="center muted">' + E(reasonText) + '</p>' +
-      (meRes ? '<div class="result-reward ' + (meRes.won ? 'won' : 'lost') + '">' + E(meRes.won ? t('youWon', { xp: meRes.xp != null ? meRes.xp : 100 }) : t('youLost', { xp: meRes.xp != null ? meRes.xp : 20 })) + '</div>' : '') +
+      (meRes ? '<div class="result-reward ' + (meRes.won ? 'won' : 'lost') + '">' + E(meRes.won ? t('youWon', { xp: meRes.xp != null ? meRes.xp : 80 }) : t('youLost', { xp: meRes.xp != null ? meRes.xp : 30 })) + '</div>' : '') +
       '<div class="result-list">' + rows + '</div>' +
       '<div class="center muted small" id="resultCount"></div></div>';
     el.classList.remove('hidden');

@@ -1762,8 +1762,12 @@ function finishGame(room, winner, reason) {
   for (const [id, p] of Object.entries(g.players)) {
     const u = getUser(id);
     const won = winner === 'killers' ? p.role === 'killer' : p.role !== 'killer';
-    // XP: kazanan 100, kaybeden 20, hayatta kalan masum ekstra +70
-    let xp = won ? 100 : 20;
+    const lvl = (u && u.level) ? u.level : 1;
+    // XP seviye bandına göre: 1-99: 80/30, 100-499: 100/50, 500+: 150/70; hayatta kalan masum +70
+    let baseWin = 80, baseLose = 30;
+    if (lvl >= 500) { baseWin = 150; baseLose = 70; }
+    else if (lvl >= 100) { baseWin = 100; baseLose = 50; }
+    let xp = won ? baseWin : baseLose;
     if (p.alive && p.role !== 'killer') xp += 70;
     results[id] = { role: p.role, won, alive: !!p.alive, xp };
     if (u) {
