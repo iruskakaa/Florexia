@@ -391,65 +391,70 @@
           plant(x + 40, y + h - 40, 0.9); plant(x + w - 40, y + h - 40, 0.9);
           break;
         }
-        case 'visitors': {
-          // bilgisayar masası
-          shadow(cx - 90, y + h - 170, 180, 60); box(cx - 90, y + h - 170, 180, 60, '#8b5a3a', 10);
-          box(cx - 90, y + h - 170, 180, 12, '#a0704a', 6);
+        case 'study': {
+          // kitap rafları (duvar)
+          box(x + 20, y + 40, 46, h - 80, '#6b4a3a', 6);
+          for (let i = 0; i < 6; i++) {
+            box(x + 22, y + 50 + i * 40, 42, 4, '#8b5a3a', 2);
+            const cols = ['#c0392b', '#2980b9', '#27ae60', '#8e44ad', '#f39c12'];
+            for (let j = 0; j < 4; j++) book(x + 24 + j * 9, y + 50 + i * 40 - (8 + j * 3), 7, 8 + j * 3, cols[(i + j) % cols.length]);
+          }
+          // çalışma masası
+          shadow(cx - 100, cy - 30, 200, 70); box(cx - 100, cy - 30, 200, 70, '#8b5a3a', 10);
+          box(cx - 100, cy - 30, 200, 12, '#a0704a', 6);
           // monitör
-          box(cx - 50, y + h - 230, 100, 60, '#1a1a22', 8);
-          box(cx - 44, y + h - 224, 88, 48, '#2a3a5a', 6);
-          // ekran içeriği (ziyaretçi listesi)
-          ctx.fillStyle = 'rgba(255,255,255,0.5)';
-          for (let i = 0; i < 4; i++) rr(ctx, cx - 38, y + h - 218 + i * 10, 76, 6, 2); ctx.fill();
-          // stand
-          box(cx - 6, y + h - 170, 12, 14, '#333', 4);
-          box(cx - 20, y + h - 156, 40, 6, '#333', 3);
-          // klavye
-          box(cx - 30, y + h - 150, 60, 12, '#2a2a33', 4);
+          box(cx - 60, cy - 95, 120, 70, '#1a1a22', 8);
+          box(cx - 54, cy - 89, 108, 58, '#2a3a5a', 6);
+          ctx.fillStyle = 'rgba(120,180,255,0.18)'; rr(ctx, cx - 54, cy - 89, 108, 58, 6); ctx.fill();
+          // ekran çizgileri
+          ctx.fillStyle = 'rgba(255,255,255,0.4)';
+          for (let i = 0; i < 3; i++) rr(ctx, cx - 46, cy - 80 + i * 12, 92, 5, 2); ctx.fill();
+          // stand + klavye
+          box(cx - 8, cy - 30, 16, 12, '#333', 4);
+          box(cx - 40, cy - 12, 80, 12, '#2a2a33', 4);
           // sandalye
-          box(cx - 25, y + h - 100, 50, 40, '#5a3a2a', 6);
-          box(cx - 20, y + h - 130, 40, 30, '#5a3a2a', 4);
-          // dolap / arşiv
-          box(x + 40, y + 40, 80, h - 80, '#6b4a3a', 6);
-          for (let i = 0; i < 5; i++) {
-            box(x + 45, y + 50 + i * 50, 70, 40, '#8b5a3a', 4);
-            box(x + 70, y + 65 + i * 50, 20, 8, '#999', 2);
-          }
-          // duvar tabelası
-          box(x + 40, y + 40, w - 80, 90, '#f0f6fb', 8);
-          ctx.fillStyle = '#999'; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('ZİYARETÇİLER', cx, y + 85);
-          ctx.fillStyle = '#bbb'; ctx.font = '11px system-ui'; ctx.fillText('profil görüntülenmeleri', cx, y + 105);
-          // bitki
-          plant(x + w - 50, y + h - 50, 0.9);
-          plant(x + w - 50, y + 60, 0.8);
-          break;
-        }
-        case 'gifts': {
-          // raflar
-          for (let i = 0; i < 3; i++) {
-            shadow(x + 50, y + 50 + i * 75, w - 100, 46); box(x + 50, y + 50 + i * 75, w - 100, 46, '#8b5a3a', 6);
-            box(x + 50, y + 50 + i * 75, w - 100, 8, '#a0704a', 4);
-          }
-          const gcols = ['#ff8fb8', '#ffd166', '#c79bff', '#ff9d6c', '#4fc3f7', '#81c784'];
-          for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) {
-            const gx = x + 60 + j * ((w - 120) / 5);
-            const gy = y + 56 + i * 75;
-            // hediye kutusu
-            box(gx, gy, 34, 34, gcols[(i + j) % gcols.length], 4);
-            // kurdele
-            ctx.fillStyle = 'rgba(255,255,255,0.8)'; box(gx + 15, gy, 4, 34, 'rgba(255,255,255,0.8)', 2);
-            box(gx, gy + 15, 34, 4, 'rgba(255,255,255,0.8)', 2);
-            // fiyonk
-            circ(gx + 17, gy - 3, 5, 'rgba(255,255,255,0.9)');
-          }
-          // tezgah
-          shadow(cx - 60, cy + 40, 120, 50); box(cx - 60, cy + 40, 120, 50, '#8b5a3a', 8);
-          box(cx - 60, cy + 40, 120, 10, '#a0704a', 4);
-          // kasa
-          box(cx - 25, cy + 50, 50, 30, '#333', 6);
-          box(cx - 20, cy + 55, 40, 12, '#4fc3f7', 4);
+          box(cx - 30, cy + 45, 60, 44, '#5a3a2a', 6);
+          box(cx - 24, cy + 15, 48, 30, '#5a3a2a', 4);
+          // lamba
+          box(cx + 70, cy - 42, 14, 4, '#8b5a3a', 2); circ(cx + 77, cy - 50, 7, '#ffd166');
+          // dolap
+          box(x + w - 90, y + 40, 60, h - 80, '#6b4a3a', 6);
+          for (let i = 0; i < 4; i++) { box(x + w - 86, y + 50 + i * 55, 52, 44, '#8b5a3a', 4); box(x + w - 64, y + 68 + i * 55, 8, 8, '#999', 2); }
+          // globe
+          circ(x + 90, y + 60, 16, '#4fc3f7'); circ(x + 90, y + 60, 16, 'rgba(255,255,255,0.15)');
+          box(x + 88, y + 76, 4, 12, '#8b5a3a', 2); box(x + 80, y + 88, 20, 5, '#8b5a3a', 3);
+          // tablo
+          box(cx - 60, y + 24, 120, 4, '#6b4a3a', 2); box(cx - 50, y + 28, 100, 6, '#8b7355', 2);
           // bitki
           plant(x + 40, y + h - 40, 0.9); plant(x + w - 40, y + h - 40, 0.9);
+          break;
+        }
+        case 'guest': {
+          // yatak
+          shadow(x + 60, y + 60, w - 120, 120); box(x + 60, y + 60, w - 120, 120, '#f2e6ea', 12);
+          box(x + 70, y + 70, w - 140, 100, '#ffffff', 10);
+          box(x + 80, y + 75, 70, 28, '#e8d8e0', 6);
+          box(x + w - 150, y + 75, 70, 28, '#e8d8e0', 6);
+          box(x + 82, y + 77, 66, 24, '#f5eaf0', 4); box(x + w - 148, y + 77, 66, 24, '#f5eaf0', 4);
+          box(x + 50, y + 50, w - 100, 20, '#8b5a3a', 8);
+          // gece masası
+          box(x + 60, y + h - 100, 50, 50, '#8b5a3a', 6);
+          box(x + 65, y + h - 105, 40, 8, '#a0704a', 4);
+          box(x + 78, y + h - 105, 14, 4, '#8b5a3a', 2); circ(x + 85, y + h - 112, 6, '#ffd166');
+          // dolap
+          box(x + w - 110, y + 60, 80, h - 120, '#6b4a3a', 8);
+          box(x + w - 105, y + 65, 70, (h - 130) / 2 - 5, '#8b5a3a', 6);
+          box(x + w - 105, y + 65 + (h - 130) / 2, 70, (h - 130) / 2 - 5, '#8b5a3a', 6);
+          box(x + w - 72, y + 65 + (h - 130) / 4 - 4, 6, 8, '#999', 2);
+          box(x + w - 72, y + 65 + 3 * (h - 130) / 4 - 4, 6, 8, '#999', 2);
+          // halı
+          ctx.fillStyle = 'rgba(200,180,220,0.22)'; rr(ctx, x + 50, y + h - 90, w - 100, 50, 12); ctx.fill();
+          // tablo
+          box(cx - 50, y + 20, 100, 4, '#6b4a3a', 2); box(cx - 40, y + 24, 80, 6, '#8b7355', 2);
+          // puf
+          ell(cx + 60, y + h - 60, 24, 14, '#7a3b4a');
+          // bitki
+          plant(x + 40, y + h - 40, 0.8); plant(x + w - 40, y + h - 40, 0.8);
           break;
         }
         case 'cinema': {
@@ -591,6 +596,33 @@
     ctx.fillRect(0, 0, MAPS.W, MAPS.H);
     // odalar
     fl.rooms.forEach(r => {
+      if (r.key === 'terrace') {
+        // açık teras: gökyüzü ve bulutlar
+        ctx.save();
+        ctx.beginPath(); rr(ctx, r.x + 8, r.y + 8, r.w - 16, r.h - 16, 12); ctx.clip();
+        const sky = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+        sky.addColorStop(0, '#87ceeb'); sky.addColorStop(0.55, '#bfe3f5'); sky.addColorStop(1, '#e8f4fb');
+        ctx.fillStyle = sky; ctx.fillRect(r.x + 8, r.y + 8, r.w - 16, r.h - 16);
+        // bulutlar
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        const clouds = [{cx:0.25,cy:0.2,rx:60,ry:18},{cx:0.6,cy:0.35,rx:80,ry:22},{cx:0.8,cy:0.15,rx:50,ry:14},{cx:0.4,cy:0.7,rx:70,ry:20}];
+        clouds.forEach(cld => {
+          const ccx = r.x + r.w * cld.cx, ccy = r.y + r.h * cld.cy;
+          ctx.beginPath(); ctx.ellipse(ccx, ccy, cld.rx, cld.ry, 0, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(ccx - cld.rx*0.5, ccy + 4, cld.rx*0.6, cld.ry*0.7, 0, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(ccx + cld.rx*0.5, ccy + 4, cld.rx*0.6, cld.ry*0.7, 0, 0, Math.PI*2); ctx.fill();
+        });
+        // güneş
+        const sun = ctx.createRadialGradient(r.x + r.w - 70, r.y + 60, 0, r.x + r.w - 70, r.y + 60, 60);
+        sun.addColorStop(0, 'rgba(255,240,180,0.95)'); sun.addColorStop(1, 'rgba(255,240,180,0)');
+        ctx.fillStyle = sun; ctx.beginPath(); ctx.arc(r.x + r.w - 70, r.y + 60, 60, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#ffe082'; ctx.beginPath(); ctx.arc(r.x + r.w - 70, r.y + 60, 18, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+        // kenar
+        ctx.strokeStyle = 'rgba(100,150,180,0.35)'; ctx.lineWidth = 3;
+        rr(ctx, r.x + 14, r.y + 14, r.w - 28, r.h - 28, 10); ctx.stroke();
+        return;
+      }
       ctx.fillStyle = r.color;
       rr(ctx, r.x + 8, r.y + 8, r.w - 16, r.h - 16, 12); ctx.fill();
       // hafif iç gölge

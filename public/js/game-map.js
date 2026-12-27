@@ -60,9 +60,9 @@
       name: { tr: 'Üst Kat', en: 'Upper Floor' },
       rooms: [
         { key: 'library', name: { tr: 'Kütüphane', en: 'Library' }, x: 50, y: 70, w: 490, h: 300, color: '#e8dcc8', doors: { e: 0.5 } },
-        { key: 'visitors', name: { tr: 'Profil Ziyaretçileri', en: 'Profile Visitors' }, x: 860, y: 70, w: 490, h: 300, color: '#f0d6de', doors: { w: 0.5 } },
+        { key: 'study', name: { tr: 'Çalışma Odası', en: 'Study Room' }, x: 860, y: 70, w: 490, h: 300, color: '#e3e0f5', doors: { w: 0.5 } },
         { key: 'bath', name: { tr: 'Banyo', en: 'Bathroom' }, x: 50, y: 350, w: 490, h: 300, color: '#cfe6f5', doors: { e: 0.5 } },
-        { key: 'gifts', name: { tr: 'Son Hediyeler', en: 'Recent Gifts' }, x: 860, y: 350, w: 490, h: 300, color: '#d6e8f0', doors: { w: 0.5 } },
+        { key: 'guest', name: { tr: 'Misafir Odası', en: 'Guest Room' }, x: 860, y: 350, w: 490, h: 300, color: '#f0e6d8', doors: { w: 0.5 } },
         { key: 'wc', name: { tr: 'Lavabo', en: 'Toilet' }, x: 50, y: 690, w: 490, h: 160, color: '#d9e9ee', doors: { e: 0.35 } },
         { key: 'terrace', name: { tr: 'Teras', en: 'Terrace' }, x: 860, y: 690, w: 490, h: 160, color: '#dfe6d8', doors: { w: 0.35 } },
         { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', doors: { w: [0.22, 0.56, 0.86], e: [0.22, 0.56, 0.86] } }
