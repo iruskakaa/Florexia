@@ -937,6 +937,28 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
 }
 .mt-16 { margin-top: 16px; }
 .mt-8 { margin-top: 8px; }
+
+/* --- Among Us tarzı görev HUD + acil toplantı --- */
+.hud-progress { position: absolute; top: 56px; left: 10px; width: min(300px, 38%); display: flex; flex-direction: column; gap: 3px; }
+.hud-progress-label { font-size: 10px; font-weight: 900; letter-spacing: .8px; color: #fff; text-transform: uppercase; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+.hud-progress-bar { height: 12px; border-radius: 8px; border: 2px solid #0a0204; background: #1a0a10; overflow: hidden; box-shadow: 0 2px 0 rgba(0,0,0,.5); }
+.hud-progress-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #2f7fe0, #4ad9ff); transition: width .25s; }
+.hud-tasks { position: absolute; top: 94px; left: 10px; max-width: min(250px, 32%); display: flex; flex-direction: column; gap: 3px; background: rgba(8,4,6,0.62); border-radius: 10px; padding: 6px 8px; }
+.hud-tasks:empty { display: none; }
+.hud-tasks-title { font-size: 10.5px; font-weight: 900; letter-spacing: .7px; text-transform: uppercase; color: #ffd24a; display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+.hud-tasks-title .ic, .hud-task .ic { width: 13px; height: 13px; }
+.hud-task { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.85); line-height: 1.2; }
+.hud-task .ht-ic { display: inline-flex; flex: 0 0 auto; }
+.hud-task.done { color: #8fe3a0; text-decoration: line-through; opacity: .85; }
+.hud-feed { top: auto; bottom: 160px; left: 10px; max-width: 40%; }
+.action-btn.r-task { background: linear-gradient(135deg, #f0c02a, #a06c00); box-shadow: 0 6px 0 #5a3a00, 0 12px 24px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.35); }
+.action-btn.r-emergency { background: linear-gradient(135deg, #ff3b4a, #8f0d1e); box-shadow: 0 6px 0 #4a060e, 0 12px 24px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.35); }
+@media (max-height: 540px) {
+  .hud-progress { top: 44px; width: 200px; }
+  .hud-tasks { top: 76px; max-width: 190px; padding: 4px 6px; }
+  .hud-task { font-size: 10px; }
+  .hud-feed { bottom: 110px; }
+}
 .conf-form textarea { width: 100%; min-height: 84px; resize: vertical; background: rgba(0,0,0,0.28); border: 1.5px solid var(--line); border-radius: 12px; color: #fff; padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.45; }
 .conf-form textarea:focus { outline: none; border-color: var(--pink2); }
 .conf-card { padding: 14px 16px; }

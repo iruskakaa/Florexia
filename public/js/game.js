@@ -107,6 +107,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     localCd = 0; feed = []; endedAt = 0; resultShown = false;
     closeMeetingUI();
     view.players = []; view.pos = {}; view.guns = []; view.bodies = []; view.alive = []; view.meeting = null; view.state = 'playing'; view.timeLeft = 0;
+    view.tasks = []; view.progress = { done: 0, total: 0 }; view.emergencyReady = false;
     view.result = null; view.reason = ''; view.results = null; view.walk = {}; view.moving = {};
     el.classList.remove('hidden');
     document.body.classList.add('in-game');
@@ -132,6 +133,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     if (F.resetJoy) F.resetJoy();
     closeMeetingUI();
     view.players = []; view.pos = {}; view.guns = []; view.bodies = []; view.alive = []; view.meeting = null; view.results = null; view.result = null; view.walk = {}; view.moving = {};
+    view.tasks = []; view.progress = { done: 0, total: 0 }; view.emergencyReady = false;
     resultShown = false;
   };
 
@@ -143,12 +145,49 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   }
   function doAction() {
     if (!F.gameVisible()) return;
-    if (view.meeting) return;
-    if (localCd > 0) return;
-    const r = F.role;
+    if (view.meeting || localCd > 0) return;
+    const meP = view.players.find(p => p.id === meId);
+    if (!meP || !meP.a || view.state !== 'playing') return;
+    const r = F.role || 'innocent';
+    // Kafeteryadaki kırmızı buton: masum/şerif acil toplantı çağırır.
+    if (r !== 'killer' && view.emergencyReady && nearButton()) {
+      if (F.socket) F.socket.emit('game:emergency');
+      localCd = 1.5;
+      return;
+    }
+    // Görev noktası: masum/şerif görevi tamamlar (katil sahte görev yapamaz).
+    const st = r !== 'killer' ? nearStation() : null;
+    if (st) {
+      if (F.socket) F.socket.emit('game:task', { taskId: st.id });
+      localCd = 0.8;
+      return;
+    }
     if (!r || r === 'innocent') return;
     sendInput(true);
     localCd = r === 'killer' ? 5 : 3;
+  }
+  function nearStation() {
+    const mpos = view.pos[meId];
+    const meP = view.players.find(p => p.id === meId);
+    if (!mpos || !meP || !meP.a || view.meeting || view.state !== 'playing') return null;
+    let best = null, bd = 88;
+    (view.tasks || []).forEach(tk => {
+      if (tk.done) return;
+      const st = (MAPS.tasks || []).find(x => x.id === tk.id);
+      if (!st) return;
+      const d = Math.hypot(st.x - mpos.x, st.y - mpos.y);
+      if (d < bd) { bd = d; best = st; }
+    });
+    return best;
+  }
+  function nearButton() {
+    const mpos = view.pos[meId];
+    const meP = view.players.find(p => p.id === meId);
+    if (!mpos || !meP || !meP.a || view.meeting || view.state !== 'playing') return false;
+    const fl = MAPS.floors[mpos.f];
+    const tb = fl && fl.table;
+    if (!tb) return false;
+    return Math.hypot(tb.x - mpos.x, tb.y - mpos.y) <= tb.r + 50;
   }
 
   function pInfo(id) {
@@ -174,6 +213,20 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   /* ---------- mobilya / dekor: KayKit 3D (Three.js) ---------- */
   let floorGroup = null;
   let currentFloorIdx = -1;
+  let taskMarkers = [];
+  const checkerTex = {};
+  function getCheckerTex(hex) {
+    if (checkerTex[hex]) return checkerTex[hex];
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const c = cv.getContext('2d');
+    c.fillStyle = hex; c.fillRect(0, 0, 64, 64);
+    c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(0, 0, 32, 32); c.fillRect(32, 32, 32, 32);
+    c.fillStyle = 'rgba(0,0,0,0.06)'; c.fillRect(32, 0, 32, 32); c.fillRect(0, 32, 32, 32);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    checkerTex[hex] = tex;
+    return tex;
+  }
   function placeModel(name, x, z, rotY) {
     const target = MODEL_TARGET[name] || 40;
     const bh = MODEL_BBOX_H[name] || 1;
@@ -211,7 +264,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     // room floors
     fl.rooms.forEach(r => {
       const geo = new THREE.PlaneGeometry(Math.max(1, r.w-16), Math.max(1, r.h-16));
-      const mat = new THREE.MeshLambertMaterial({ color: parseInt(r.color.replace('#',''), 16) });
+      let mat;
+      if (r.checker) {
+        const tex = getCheckerTex(r.color);
+        const tx = tex.clone();
+        tx.needsUpdate = true;
+        tx.repeat.set(Math.max(1, Math.round(r.w / 70)), Math.max(1, Math.round(r.h / 70)));
+        mat = new THREE.MeshLambertMaterial({ map: tx });
+      } else {
+        mat = new THREE.MeshLambertMaterial({ color: parseInt(r.color.replace('#',''), 16) });
+      }
       const m = new THREE.Mesh(geo, mat);
       m.rotation.x = -Math.PI/2;
       m.position.set(r.x + r.w/2, 0.05, r.y + r.h/2);
@@ -232,6 +294,51 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       const m = new THREE.Mesh(geo, mat);
       m.position.set(s.x+s.w/2, 3, s.y+s.h/2);
       floorGroup.add(m);
+    });
+    // Kafeterya: ortada yuvarlak masa, üstünde kırmızı acil toplantı butonu
+    const tb = fl.table;
+    if (tb) {
+      const woodMat = new THREE.MeshLambertMaterial({ color: 0xb9773f });
+      const darkWood = new THREE.MeshLambertMaterial({ color: 0x7a4a24 });
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(tb.r, tb.r, 10, 48), woodMat);
+      top.position.set(tb.x, 46, tb.y);
+      floorGroup.add(top);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(10, 16, 46, 16), darkWood);
+      leg.position.set(tb.x, 21, tb.y);
+      floorGroup.add(leg);
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI * 2 / 10;
+        const seat = new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 18, 16), darkWood);
+        seat.position.set(tb.x + Math.cos(a) * (tb.r + 22), 9, tb.y + Math.sin(a) * (tb.r + 22));
+        floorGroup.add(seat);
+      }
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(26, 29, 6, 28), new THREE.MeshLambertMaterial({ color: 0x2a2228 }));
+      base.position.set(tb.x, 52.5, tb.y);
+      floorGroup.add(base);
+      const red = new THREE.Mesh(new THREE.CylinderGeometry(17, 19, 9, 28), new THREE.MeshLambertMaterial({ color: 0xe01828, emissive: 0x6a0010 }));
+      red.position.set(tb.x, 59.5, tb.y);
+      floorGroup.add(red);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(17, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xff2a38, emissive: 0x550008 }));
+      dome.position.set(tb.x, 64, tb.y);
+      dome.scale.y = 0.55;
+      floorGroup.add(dome);
+    }
+    // Görev işaretleri (sadece oyuncunun kendi görevleri için görünür)
+    taskMarkers = [];
+    (MAPS.tasks || []).forEach(st => {
+      const grp = new THREE.Group();
+      grp.position.set(st.x, 0, st.y);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffd24a });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(22, 3.5, 8, 28), mat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 1.5;
+      grp.add(ring);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 16), mat);
+      box.position.y = 30;
+      grp.add(box);
+      grp.userData.taskId = st.id;
+      floorGroup.add(grp);
+      taskMarkers.push(grp);
     });
     buildFurniture3D(fl);
     // terrace open balcony: real sky backdrop (upper floor bottom band)
@@ -327,6 +434,20 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       camera.position.set(MAPS.W/2, 310, MAPS.H/2 + 260);
       camera.lookAt(MAPS.W/2, 0, MAPS.H/2);
     }
+    // görev işaretleri: kendi görevlerim, dönerek
+    const myTaskMap = {};
+    (view.tasks || []).forEach(tk => { myTaskMap[tk.id] = tk; });
+    const meSpriteP = view.players.find(p => p.id === meId);
+    const meAliveNow = !!(meSpriteP && meSpriteP.a);
+    const canTasks = meAliveNow && (F.role || 'innocent') !== 'killer';
+    taskMarkers.forEach(m => {
+      const tk = myTaskMap[m.userData.taskId];
+      m.visible = !!(canTasks && tk && !tk.done);
+      if (m.visible) {
+        const b = m.children[1];
+        if (b) { b.rotation.y = ts * 0.002; b.position.y = 30 + Math.sin(ts * 0.004) * 4; }
+      }
+    });
     resize();
     renderer.render(scene, camera);
   }
@@ -338,6 +459,34 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     return feed.map((f, i) => '<div class="feed-item" style="opacity:' + Math.max(0.25, 1 - (now - f.ts) / 6500).toFixed(2) + '">' + E(f.text) + '</div>').join('');
   }
 
+  function renderTasksHud() {
+    const box = document.getElementById('hudTasks');
+    const fill = document.getElementById('hudProgressFill');
+    const lab = document.getElementById('hudProgressLabel');
+    if (!box) return;
+    const pr = view.progress || { done: 0, total: 0 };
+    if (lab) lab.textContent = t('totalProgress') + ' ' + pr.done + '/' + pr.total;
+    if (fill) fill.style.width = (pr.total ? Math.round((pr.done / pr.total) * 100) : 0) + '%';
+    const mine = view.tasks || [];
+    if (!mine.length) { box.innerHTML = ''; return; }
+    let h = '<div class="hud-tasks-title">' + F.icon('quests') + ' ' + E(t('tasksTitle')) + '</div>';
+    mine.forEach(tk => {
+      const st = (MAPS.tasks || []).find(x => x.id === tk.id);
+      if (!st) return;
+      h += '<div class="hud-task' + (tk.done ? ' done' : '') + '"><span class="ht-ic">' + F.icon(tk.done ? 'check' : 'quests') + '</span><span class="ht-name">' + E(lname(st.name)) + '</span></div>';
+    });
+    box.innerHTML = h;
+  }
+  function currentRoomName() {
+    const mpos = view.pos[meId];
+    const fl = MAPS.floors[mpos ? mpos.f : 0] || MAPS.floors[0];
+    if (mpos && fl && fl.rooms) {
+      const r = fl.rooms.find(rm => mpos.x >= rm.x && mpos.x <= rm.x + rm.w && mpos.y >= rm.y && mpos.y <= rm.y + rm.h);
+      if (r) return lname(r.name);
+    }
+    return fl ? lname(fl.name) : '';
+  }
+
   function updateHud() {
     const timer = document.getElementById('hudTimer');
     if (!timer) return;
@@ -345,9 +494,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     timer.innerHTML = F.icon('clock') + ' ' + Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0');
     const alive = view.players.filter(p => p.a).length;
     document.getElementById('hudAlive').innerHTML = F.icon('heart') + ' ' + t('alive', { n: alive });
-    const mePos = view.pos[meId];
-    const fl = mePos ? mePos.f : 0;
-    document.getElementById('hudFloor').innerHTML = F.icon('house') + ' ' + t('floor', { n: fl + 1 }) + ' • ' + lname(MAPS.floors[fl].name);
+    document.getElementById('hudFloor').innerHTML = F.icon('house') + ' ' + E(currentRoomName());
 
     const roleEl = document.getElementById('hudRole');
     const r = F.role || 'innocent';
@@ -356,15 +503,27 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     const btn = document.getElementById('hudAction');
     const meP = view.players.find(p => p.id === meId);
-    const canAct = r === 'killer' || r === 'sheriff' || r === 'rescuer';
     const inMeeting = !!view.meeting;
     if (btn) {
-      if (!canAct || !meP || !meP.a || view.state !== 'playing' || inMeeting) btn.classList.add('hidden');
-      else {
-        btn.classList.remove('hidden');
-        btn.className = 'action-btn r-' + r + (localCd > 0 ? ' cd' : '');
-        btn.innerHTML = localCd > 0 ? F.icon('hourglass') + ' ' + localCd.toFixed(1) : (r === 'killer' ? F.icon('knife') + ' ' + t('actionKill') : F.icon('gun') + ' ' + t('actionShoot'));
+      const aliveMe = !!(meP && meP.a && view.state === 'playing' && !inMeeting);
+      let show = false, cls = 'action-btn', html = '';
+      if (aliveMe) {
+        if (r !== 'killer' && view.emergencyReady && nearButton()) {
+          show = true; cls = 'action-btn r-emergency';
+          html = F.icon('flag') + ' ' + E(t('emergencyAction')) + (localCd > 0 ? ' ' + localCd.toFixed(1) : '');
+        } else {
+          const st = r !== 'killer' ? nearStation() : null;
+          if (st) {
+            show = true; cls = 'action-btn r-task';
+            html = F.icon('quests') + ' ' + E(t('taskAction'));
+          } else if (r === 'killer' || r === 'sheriff' || r === 'rescuer') {
+            show = true; cls = 'action-btn r-' + r + (localCd > 0 ? ' cd' : '');
+            html = localCd > 0 ? F.icon('hourglass') + ' ' + localCd.toFixed(1) : (r === 'killer' ? F.icon('knife') + ' ' + t('actionKill') : F.icon('gun') + ' ' + t('actionShoot'));
+          }
+        }
       }
+      if (!show) btn.classList.add('hidden');
+      else { btn.classList.remove('hidden'); btn.className = cls; btn.innerHTML = html; }
     }
     // Rapor et: sadece masum/şerif (kurtarıcı dahil) yakındaki bedeni bildirebilir.
     const rpt = document.getElementById('hudReport');
@@ -405,6 +564,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     if (hint) hint.textContent = F.isTouch ? t('controlsTouch') : t('controlsKb');
     const fEl = document.getElementById('hudFeed');
     if (fEl) fEl.innerHTML = feedHTML();
+    renderTasksHud();
     if (resultShown) {
       const c = document.getElementById('resultCount');
       if (c) c.textContent = t('waitingGarden', { n: Math.max(0, Math.ceil((endedAt - Date.now()) / 1000)) });
@@ -416,7 +576,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     if (!el || !view.results || !view.result) return;
     const winner = view.result;
     const meRes = view.results[meId];
-    const reasonText = view.reason === 'time' ? t('timeUp') : winner === 'killers' ? t('allGood') : t('allKillers');
+    const reasonText = view.reason === 'time' ? t('timeUp') : view.reason === 'tasks' ? t('allTasks') : winner === 'killers' ? t('allGood') : t('allKillers');
     const room = F.currentRoom;
     const rows = Object.entries(view.results).map(([id, r]) => {
       const info = (room && room.players.find(p => p.id === id)) || { name: '?', frame: 'frame_default' };
@@ -485,6 +645,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     view.guns = s.guns || [];
     view.bodies = s.bodies || [];
     view.alive = s.alive || [];
+    view.tasks = s.myTasks || [];
+    view.progress = s.progress || { done: 0, total: 0 };
+    view.emergencyReady = !!s.myEmergencyReady;
     view.meeting = s.meeting || null;
     if (view.meeting && !prevMeeting) openMeetingUI();
     else if (!view.meeting && prevMeeting) closeMeetingUI();
@@ -510,6 +673,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     else if (ev.type === 'death') addFeed(t('eventDeath', { name: nm(ev.target) }));
     else if (ev.type === 'pickup') addFeed(t('eventPickup', { name: nm(ev.by) }));
     else if (ev.type === 'report') addFeed(t('eventReport', { name: nm(ev.by) }));
+    else if (ev.type === 'emergency') addFeed(t('eventEmergency', { name: nm(ev.by) }));
+    else if (ev.type === 'task' && ev.by === meId) {
+      const st = (MAPS.tasks || []).find(x => x.id === ev.taskId);
+      if (st) addFeed(t('taskDone', { name: lname(st.name) }));
+    }
   }
 
   /* ---------- toplantı arayüzü ---------- */
@@ -555,6 +723,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     const nameOfP = (id) => { const p = plist.find(x => x.id === id); return p ? p.name : '?'; };
     const reporterName = nameOfP(view.meeting.reporterId);
     const targetName = nameOfP(view.meeting.targetId);
+    const subText = view.meeting.emergency ? t('meetingEmergency', { name: reporterName }) : t('meetingStarted', { name: reporterName, target: targetName });
     const aliveIds = Array.isArray(view.alive) ? view.alive : view.players.filter(p => p.a).map(p => p.id);
     const meP = view.players.find(p => p.id === meId);
     const canVote = !!(meP && meP.a);
@@ -563,7 +732,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       return '<button class="mt-vote" data-mvote="' + E(id) + '">' + F.avatar(info, 30) + '<span>' + E(info.name) + '</span></button>';
     }).join('');
     el.innerHTML = '<div class="mt-card">' +
-      '<div class="mt-head"><div class="mt-title"><b>' + E(t('meetingTitle')) + '</b><span class="mt-sub">' + E(t('meetingStarted', { name: reporterName, target: targetName })) + '</span></div><span class="mt-timer" id="mtTimer">' + fmtSec(view.meeting.timeLeft) + '</span></div>' +
+      '<div class="mt-head"><div class="mt-title"><b>' + E(view.meeting.emergency ? t('emergencyTitle') : t('meetingTitle')) + '</b><span class="mt-sub">' + E(subText) + '</span></div><span class="mt-timer" id="mtTimer">' + fmtSec(view.meeting.timeLeft) + '</span></div>' +
       (canVote
         ? '<div class="mt-votes"><div class="mt-votes-title">' + E(t('meetingVoteTitle')) + '</div><div class="mt-vote-grid">' + rows + '<button class="mt-vote mt-skip" data-mvote="skip">' + F.icon('cross') + '<span>' + E(t('meetingSkip')) + '</span></button></div></div>'
         : '<p class="mt-ghost">' + E(t('meetingGhostNoVote')) + '</p>') +

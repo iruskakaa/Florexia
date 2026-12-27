@@ -1659,7 +1659,7 @@ function startGame(room) {
   const players = {};
   ids.forEach((id, i) => {
     const sp = floor0.spawns[i % floor0.spawns.length];
-    players[id] = { x: sp.x, y: sp.y, f: 0, alive: true, role: roles[id], cd: 0, stairCd: 0, ejected: false };
+    players[id] = { x: sp.x, y: sp.y, f: 0, alive: true, role: roles[id], cd: 0, stairCd: 0, ejected: false, eUsed: false, tasks: pickTasks() };
   });
   room.game = { state: 'playing', startedAt: now(), endsAt: now() + GAME_TIME, players, guns: [], bodies: [], meeting: null, result: null, reason: '', endAt: 0, results: null };
   room.inputs = {};
@@ -1670,6 +1670,53 @@ function startGame(room) {
 }
 
 function nameOf(id) { const u = getUser(id); return u ? u.name : '?'; }
+
+/* ---------- Görevler (Among Us tarzı) ---------- */
+const TASK_COUNT = 4;
+function pickTasks() {
+  const pool = (MAPS.tasks || []).slice();
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  return pool.slice(0, Math.min(TASK_COUNT, pool.length)).map(t => ({ id: t.id, done: false }));
+}
+function taskProgress(g) {
+  let done = 0, total = 0;
+  for (const p of Object.values(g.players)) {
+    if (!p.alive || p.role === 'killer' || !Array.isArray(p.tasks)) continue;
+    total += p.tasks.length;
+    done += p.tasks.filter(t => t.done).length;
+  }
+  return { done, total };
+}
+function completeTask(room, userId, taskId) {
+  const g = room.game;
+  const p = g && g.players[userId];
+  if (!g || g.state !== 'playing' || g.meeting || !p || !p.alive) return false;
+  const tk = (p.tasks || []).find(t => t.id === taskId);
+  if (!tk || tk.done) return false;
+  const st = (MAPS.tasks || []).find(t => t.id === taskId);
+  if (!st || st.y == null || Math.hypot(st.x - p.x, st.y - p.y) > 88) return false;
+  tk.done = true;
+  io.to('room:' + room.code).emit('gameev', { type: 'task', by: userId, taskId });
+  checkWin(room);
+  return true;
+}
+function startEmergencyMeeting(room, userId) {
+  const g = room.game;
+  const p = g && g.players[userId];
+  if (!g || g.state !== 'playing' || g.meeting) return false;
+  if (!p || !p.alive || p.role === 'killer' || p.eUsed) return false;
+  const fl = MAPS.floors[p.f];
+  const tb = fl && fl.table;
+  if (!tb || Math.hypot(tb.x - p.x, tb.y - p.y) > tb.r + 50) return false;
+  p.eUsed = true;
+  g.meeting = { startedAt: now(), endsAt: now() + MEETING_TIME, reporterId: userId, targetId: null, emergency: true, votes: {}, chat: [] };
+  room.inputs = {};
+  io.to('room:' + room.code).emit('gameev', { type: 'emergency', by: userId });
+  return true;
+}
 
 function gamePayload(room, onlyFor, viewerId) {
   const g = room.game;
@@ -1685,8 +1732,10 @@ function gamePayload(room, onlyFor, viewerId) {
     timeLeft: Math.max(0, Math.ceil((g.meeting.endsAt - now()) / 1000)),
     reporterId: g.meeting.reporterId,
     targetId: g.meeting.targetId,
+    emergency: !!g.meeting.emergency,
     myVote: (g.meeting.votes && viewerId) ? (g.meeting.votes[viewerId] || null) : null
   } : null;
+  const meP = viewerId ? g.players[viewerId] : null;
   const payload = {
     t: now(), state: g.state, result: g.result, reason: g.reason || '',
     players,
@@ -1694,7 +1743,10 @@ function gamePayload(room, onlyFor, viewerId) {
     bodies,
     meeting,
     guns: g.guns.map(gu => ({ x: gu.x, y: gu.y, f: gu.f })),
-    timeLeft: Math.max(0, Math.round((g.endsAt - now()) / 1000))
+    timeLeft: Math.max(0, Math.round((g.endsAt - now()) / 1000)),
+    myTasks: meP && Array.isArray(meP.tasks) ? meP.tasks : [],
+    progress: taskProgress(g),
+    myEmergencyReady: !!(meP && !meP.eUsed)
   };
   if (onlyFor && g.results) payload.results = g.results;
   return payload;
@@ -1849,6 +1901,10 @@ function checkWin(room) {
   const good = alive.length - killers;
   if (killers === 0) finishGame(room, 'innocents', 'allkillers');
   else if (good === 0) finishGame(room, 'killers', 'allgood');
+  else {
+    const tp = taskProgress(g);
+    if (tp.total > 0 && tp.done >= tp.total) finishGame(room, 'innocents', 'tasks');
+  }
 }
 
 function finishGame(room, winner, reason) {
@@ -2139,6 +2195,18 @@ io.on('connection', (socket) => {
     const room = inRoom(u);
     if (!room || !room.game || room.game.state !== 'playing') return;
     startMeeting(room, u.id, data.bodyId);
+  }));
+
+  socket.on('game:emergency', withUser((u) => {
+    const room = inRoom(u);
+    if (!room || !room.game || room.game.state !== 'playing') return;
+    if (startEmergencyMeeting(room, u.id)) broadcastGame(room, true);
+  }));
+
+  socket.on('game:task', withUser((u, data) => {
+    const room = inRoom(u);
+    if (!room || !room.game || room.game.state !== 'playing') return;
+    if (completeTask(room, u.id, String(data.taskId || ''))) broadcastGame(room, true);
   }));
 
   socket.on('meeting:vote', withUser((u, data) => {

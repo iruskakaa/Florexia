@@ -1,7 +1,7 @@
 /* Florexia haritaları: sunucu (çarpışma) ve istemci (çizim) aynı dosyayı kullanır */
 (function (global) {
   const __FURN = (typeof require === 'function') ? require('./furniture-layout.js') : (global.FLOREX_FURNITURE || { layoutRoom: function () { return []; }, RADIUS: {} });
-  const MAP_W = 1400, MAP_H = 900, WALL = 16, DOOR = 110;
+  const MAP_W = 1560, MAP_H = 920, WALL = 16, DOOR = 110;
 
   function wallsForRoom(r) {
     const out = [];
@@ -32,7 +32,7 @@
       [0, 0, WALL, MAP_H], [MAP_W - WALL, 0, WALL, MAP_H]
     ];
     for (const r of def.rooms) walls.push(...wallsForRoom(r));
-    const obs = [];
+    const obs = (def.obstacles || []).slice();
     for (const r of def.rooms) {
       const items = __FURN.layoutRoom(r);
       for (let i = 0; i < items.length; i++) {
@@ -44,7 +44,35 @@
     return { ...def, walls, obstacles: obs };
   }
 
+  /* Oyun haritası: tek kat, Among Us tarzı odalar. Ortada kafeterya masası ve kırmızı buton. */
   const floors = [
+    { // 0 - Köşk (tek kat)
+      name: { tr: 'Köşk', en: 'Mansion' },
+      rooms: [
+        { key: 'kitchen', name: { tr: 'Mutfak', en: 'Kitchen' }, x: 50, y: 60, w: 360, h: 250, color: '#f2cf9c', doors: { e: 0.5 } },
+        { key: 'electrical', name: { tr: 'Elektrik', en: 'Electrical' }, x: 50, y: 350, w: 360, h: 230, color: '#9aa3b5', doors: { e: 0.5 } },
+        { key: 'storage', name: { tr: 'Depo', en: 'Storage' }, x: 50, y: 620, w: 360, h: 250, color: '#b9926a', doors: { e: 0.5 } },
+        { key: 'hallW', name: { tr: 'Koridor', en: 'Hallway' }, x: 440, y: 50, w: 90, h: 820, color: '#c9ccd6', doors: { w: [0.165, 0.506, 0.847], e: [0.512] } },
+        { key: 'cafeteria', name: { tr: 'Kafeterya', en: 'Cafeteria' }, x: 560, y: 280, w: 530, h: 380, color: '#ee9f5c', checker: true, doors: { w: 0.5, e: 0.5 } },
+        { key: 'hallE', name: { tr: 'Koridor', en: 'Hallway' }, x: 1120, y: 50, w: 90, h: 820, color: '#c9ccd6', doors: { w: [0.512], e: [0.238, 0.756] } },
+        { key: 'rec', name: { tr: 'Dinlenme Odası', en: 'Recreation Room' }, x: 1240, y: 60, w: 270, h: 370, color: '#f0b27f', checker: true, doors: { w: 0.5 } },
+        { key: 'admin', name: { tr: 'Yönetim', en: 'Admin' }, x: 1240, y: 470, w: 270, h: 400, color: '#a9bfd0', doors: { w: 0.5 } }
+      ],
+      obstacles: [{ x: 825, y: 470, r: 106 }],
+      table: { x: 825, y: 470, r: 96 },
+      stairs: [],
+      spawns: (function () {
+        const out = [];
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + i * Math.PI * 2 / 10;
+          out.push({ x: Math.round(825 + Math.cos(a) * 155), y: Math.round(470 + Math.sin(a) * 155) });
+        }
+        return out;
+      })()
+    }
+  ];
+  // Eski çok katlı harita (kullanılmıyor)
+  const oldFloors = [
     { // 0 - Zemin kat
       name: { tr: 'Zemin Kat', en: 'Ground Floor' },
       rooms: [
@@ -187,11 +215,23 @@
     return { W, H, edge: EDGE, walls, circles, spawns, pond, fountain, gazebo, hedges, trees, lanterns, benches, flowers };
   })();
 
+  /* Görev noktaları: görevler ekranı ve sunucu doğrulaması aynı listeyi kullanır */
+  const TASKS = [
+    { id: 't_dishes', name: { tr: 'Bulaşıkları yıka', en: 'Wash the dishes' }, x: 330, y: 235 },
+    { id: 't_fruit', name: { tr: 'Meyveleri hazırla', en: 'Prepare the fruit' }, x: 690, y: 610 },
+    { id: 't_wires', name: { tr: 'Kabloları bağla', en: 'Fix the wiring' }, x: 230, y: 400 },
+    { id: 't_trash', name: { tr: 'Çöpü boşalt', en: 'Empty the trash' }, x: 240, y: 780 },
+    { id: 't_computer', name: { tr: 'Bilgisayarı başlat', en: 'Start the computer' }, x: 1375, y: 270 },
+    { id: 't_bulb', name: { tr: 'Ampulü yak', en: 'Light up the bulb' }, x: 1365, y: 800 }
+  ];
+
   const MAPS = {
     W: MAP_W, H: MAP_H, WALL, DOOR,
     floors: floors.map(buildFloor),
+    tasks: TASKS,
     garden: GARDEN
   };
+  void oldFloors;
 
   global.FLOREX_MAPS = MAPS;
   if (typeof module !== 'undefined' && module.exports) module.exports = MAPS;
