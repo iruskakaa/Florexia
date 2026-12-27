@@ -126,9 +126,9 @@
     c.closePath();
   }
 
-  /* ---------- mobilya / dekor: Kenney Furniture Kit (top-down) ---------- */
+  /* ---------- mobilya / dekor: KayKit Furniture Bits (3D, non-pixel) ---------- */
   const FURN = {};
-  function furnImg(name) { if (!FURN[name]) { const im = new Image(); im.src = '/img/furniture/' + name + '.png?v=1'; FURN[name] = im; } return FURN[name]; }
+  function furnImg(name) { if (!FURN[name]) { const im = new Image(); im.src = '/img/furniture/' + name + '.png?v=2'; FURN[name] = im; } return FURN[name]; }
   function Kspr(name, cx, cy, opts) {
     opts = opts || {};
     const im = furnImg(name);
@@ -143,172 +143,163 @@
   }
   function drawFurniture(fl) {
     const prevSmoothing = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     fl.rooms.forEach(r => {
       const x = r.x, y = r.y, w = r.w, h = r.h, cx = x + w / 2, cy = y + h / 2;
       switch (r.key) {
         case 'living': {
-          Kspr('rugRounded', cx, cy, {s:3});
-          Kspr('loungeSofaLong', cx, y + 95, {s:2.6});
-          Kspr('loungeChair', x + 95, y + h - 80, {s:2.6});
-          Kspr('loungeChair', x + w - 95, y + h - 80, {s:2.6, rot:Math.PI});
-          Kspr('tableCoffee', cx, cy + 10, {s:2.6});
-          Kspr('cabinetTelevision', cx, y + 60, {s:2.6});
-          Kspr('televisionModern', cx, y + 46, {s:2.6});
-          Kspr('lampRoundFloor', x + 40, y + 40, {s:2.6});
-          Kspr('lampRoundFloor', x + w - 40, y + 40, {s:2.6});
-          Kspr('pottedPlant', x + 50, y + h - 50, {s:2.6});
-          Kspr('pottedPlant', x + w - 50, y + h - 50, {s:2.6});
-          Kspr('bookcaseClosed', x + 46, y + 130, {s:2.6});
-          Kspr('sideTable', x + w - 60, y + 130, {s:2.6});
-          Kspr('lampRoundTable', x + w - 60, y + 118, {s:2.2});
+          Kspr('rug_rectangle_A', cx, cy, {s:3});
+          Kspr('couch_pillows', cx, y + 95, {s:2.6});
+          Kspr('armchair', x + 95, y + h - 80, {s:2.6});
+          Kspr('armchair', x + w - 95, y + h - 80, {s:2.6, rot:Math.PI});
+          Kspr('table_low', cx, cy + 10, {s:2.6});
+          Kspr('cabinet_medium_decorated', cx, y + 60, {s:2.6});
+          Kspr('pictureframe_large_A', cx, y + 46, {s:2.6});
+          Kspr('lamp_standing', x + 40, y + 40, {s:2.6});
+          Kspr('lamp_standing', x + w - 40, y + 40, {s:2.6});
+          Kspr('cactus_small_A', x + 50, y + h - 50, {s:2.6});
+          Kspr('cactus_small_A', x + w - 50, y + h - 50, {s:2.6});
+          Kspr('shelf_B_large', x + 46, y + 130, {s:2.6});
+          Kspr('table_small', x + w - 60, y + 130, {s:2.6});
+          Kspr('lamp_table', x + w - 60, y + 118, {s:2.2});
           break;
         }
         case 'kitchen': {
-          for (let i = 0; i < 5; i++) Kspr('kitchenCabinetUpper', x + 50 + i*80, y + 55, {s:2.4});
-          Kspr('kitchenFridge', x + 38, y + 120, {s:2.6});
-          Kspr('kitchenStove', x + w - 50, y + 110, {s:2.6});
-          Kspr('kitchenMicrowave', x + 110, y + 100, {s:2.4});
-          Kspr('kitchenBlender', x + 160, y + 100, {s:2.4});
-          Kspr('kitchenCoffeeMachine', x + 200, y + 100, {s:2.4});
-          for (let i = 0; i < 4; i++) Kspr('kitchenCabinet', x + 110 + i*90, y + h - 110, {s:2.4});
-          Kspr('kitchenSink', cx, y + h - 110, {s:2.4});
-          Kspr('kitchenBar', cx, cy, {s:2.6});
-          Kspr('kitchenBarEnd', cx - 90, cy, {s:2.6});
-          Kspr('kitchenBarEnd', cx + 90, cy, {s:2.6, rot:Math.PI});
-          for (let i=0;i<4;i++) Kspr('stoolBar', cx - 70 + i*45, cy + 34, {s:2.2});
-          Kspr('trashcan', x + w - 50, y + h - 60, {s:2.2});
-          Kspr('pottedPlant', x + 30, y + h - 40, {s:2.2});
+          for (let i = 0; i < 5; i++) Kspr('cabinet_small', x + 50 + i*80, y + 55, {s:2.4});
+          Kspr('cabinet_medium_decorated', x + 38, y + 120, {s:2.6});
+          Kspr('cabinet_small', x + w - 50, y + 110, {s:2.6});
+          for (let i = 0; i < 4; i++) Kspr('cabinet_small', x + 110 + i*90, y + h - 110, {s:2.4});
+          Kspr('cabinet_small', cx, y + h - 110, {s:2.4});
+          Kspr('table_medium_long', cx, cy, {s:2.6});
+          Kspr('table_small', cx - 90, cy, {s:2.6});
+          Kspr('table_small', cx + 90, cy, {s:2.6, rot:Math.PI});
+          for (let i=0;i<4;i++) Kspr('chair_stool', cx - 70 + i*45, cy + 34, {s:2.2});
+          Kspr('cactus_small_A', x + 30, y + h - 40, {s:2.2});
           break;
         }
         case 'bath': {
-          Kspr('bathtub', x + 120, y + 110, {s:2.2});
-          Kspr('shower', x + w - 90, y + 110, {s:2.4});
-          Kspr('bathroomSink', x + 70, y + h - 100, {s:2.6});
-          Kspr('bathroomMirror', x + 70, y + h - 160, {s:2.6});
-          Kspr('toilet', x + w - 120, y + h - 100, {s:2.4});
-          Kspr('bathroomCabinet', x + 40, y + 50, {s:2.4});
-          Kspr('washer', x + 40, y + 90, {s:2.2});
-          Kspr('dryer', x + 40, y + 130, {s:2.2});
-          Kspr('pottedPlant', x + w - 40, y + h - 40, {s:2.0});
+          Kspr('cabinet_medium', x + 120, y + 110, {s:2.2});
+          Kspr('cabinet_small', x + w - 90, y + 110, {s:2.4});
+          Kspr('cabinet_small', x + 70, y + h - 100, {s:2.6});
+          Kspr('pictureframe_small_A', x + 70, y + h - 160, {s:2.6});
+          Kspr('chair_stool', x + w - 120, y + h - 100, {s:2.4});
+          Kspr('shelf_B_small', x + 40, y + 50, {s:2.4});
+          Kspr('cabinet_small', x + 40, y + 90, {s:2.2});
+          Kspr('cabinet_small', x + 40, y + 130, {s:2.2});
+          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
           break;
         }
         case 'wc': {
-          Kspr('toilet', cx, cy, {s:2.6});
-          Kspr('bathroomSink', x + 40, y + 60, {s:2.2});
-          Kspr('bathroomMirror', x + 40, y + 40, {s:2.2});
-          Kspr('trashcan', x + w - 50, y + h - 60, {s:2.0});
-          Kspr('pottedPlant', x + w - 60, y + h - 50, {s:2.0});
+          Kspr('chair_stool', cx, cy, {s:2.6});
+          Kspr('cabinet_small', x + 40, y + 60, {s:2.2});
+          Kspr('pictureframe_small_A', x + 40, y + 40, {s:2.2});
+          Kspr('cactus_small_A', x + w - 60, y + h - 50, {s:2.0});
           break;
         }
         case 'bed1': case 'bed2': case 'bed3': case 'bed4': case 'bed5': {
-          Kspr('bedSingle', cx, y + 100, {s:2.6});
-          Kspr('sideTableDrawers', x + 60, y + h - 90, {s:2.4});
-          Kspr('lampRoundTable', x + 60, y + h - 105, {s:2.0});
-          Kspr('cabinetBed', x + w - 90, y + 80, {s:2.4});
-          Kspr('cabinetBedDrawer', x + w - 90, y + 120, {s:2.4});
-          Kspr('rugSquare', cx, y + h - 70, {s:2.6});
-          Kspr('pottedPlant', x + 40, y + h - 40, {s:2.0});
+          Kspr('bed_single_A', cx, y + 100, {s:2.6});
+          Kspr('table_small', x + 60, y + h - 90, {s:2.4});
+          Kspr('lamp_table', x + 60, y + h - 105, {s:2.0});
+          Kspr('shelf_B_small', x + w - 90, y + 80, {s:2.4});
+          Kspr('shelf_B_small', x + w - 90, y + 120, {s:2.4});
+          Kspr('rug_rectangle_A', cx, y + h - 70, {s:2.6});
+          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
           break;
         }
         case 'master': {
-          Kspr('bedDouble', cx, y + 110, {s:2.6});
-          Kspr('sideTableDrawers', x + 60, y + 260, {s:2.4});
-          Kspr('sideTableDrawers', x + w - 130, y + 260, {s:2.4});
-          Kspr('lampRoundTable', x + 60, y + 245, {s:2.0});
-          Kspr('lampRoundTable', x + w - 130, y + 245, {s:2.0});
-          Kspr('cabinetBed', x + w - 90, y + 90, {s:2.4});
-          Kspr('cabinetBedDrawer', x + w - 90, y + 130, {s:2.4});
-          Kspr('cabinetBedDrawerTable', x + w - 90, y + 170, {s:2.4});
-          Kspr('rugRounded', cx, y + h - 70, {s:2.8});
-          Kspr('loungeChair', x + 60, y + h - 90, {s:2.4});
-          Kspr('pottedPlant', x + 40, y + h - 40, {s:2.0});
-          Kspr('pottedPlant', x + w - 40, y + h - 40, {s:2.0});
+          Kspr('bed_double_A', cx, y + 110, {s:2.6});
+          Kspr('table_small', x + 60, y + 260, {s:2.4});
+          Kspr('table_small', x + w - 130, y + 260, {s:2.4});
+          Kspr('lamp_table', x + 60, y + 245, {s:2.0});
+          Kspr('lamp_table', x + w - 130, y + 245, {s:2.0});
+          Kspr('shelf_B_small', x + w - 90, y + 90, {s:2.4});
+          Kspr('shelf_B_small', x + w - 90, y + 130, {s:2.4});
+          Kspr('shelf_B_small', x + w - 90, y + 170, {s:2.4});
+          Kspr('rug_rectangle_A', cx, y + h - 70, {s:2.8});
+          Kspr('armchair', x + 60, y + h - 90, {s:2.4});
+          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
+          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
           break;
         }
         case 'library': {
-          for (let i=0;i<5;i++){ Kspr('bookcaseClosed', x + 24, y + 60 + i*52, {s:2.4}); Kspr('bookcaseClosed', x + w - 50, y + 60 + i*52, {s:2.4}); }
-          Kspr('table', cx, cy, {s:2.6});
-          Kspr('chair', cx - 80, cy, {s:2.4});
-          Kspr('chair', cx + 80, cy, {s:2.4, rot:Math.PI});
-          Kspr('desk', cx, cy - 60, {s:2.4});
-          Kspr('laptop', cx, cy - 55, {s:2.4});
-          Kspr('lampRoundTable', cx, cy - 75, {s:2.0});
-          Kspr('rugRectangle', cx, cy + 40, {s:3});
-          Kspr('pottedPlant', x + 40, y + h - 40, {s:2.0});
-          Kspr('pottedPlant', x + w - 40, y + h - 40, {s:2.0});
+          for (let i=0;i<5;i++){ Kspr('shelf_B_large', x + 24, y + 60 + i*52, {s:2.4}); Kspr('shelf_B_large', x + w - 50, y + 60 + i*52, {s:2.4}); }
+          Kspr('table_medium', cx, cy, {s:2.6});
+          Kspr('chair_A', cx - 80, cy, {s:2.4});
+          Kspr('chair_A', cx + 80, cy, {s:2.4, rot:Math.PI});
+          Kspr('table_medium', cx, cy - 60, {s:2.4});
+          Kspr('book_single', cx, cy - 55, {s:2.4});
+          Kspr('lamp_table', cx, cy - 75, {s:2.0});
+          Kspr('rug_rectangle_A', cx, cy + 40, {s:3});
+          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
+          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
           break;
         }
         case 'study': {
-          for (let i=0;i<4;i++) Kspr('bookcaseClosedDoors', x + 24, y + 60 + i*52, {s:2.4});
-          Kspr('desk', cx, cy, {s:2.8});
-          Kspr('chairDesk', cx, cy + 40, {s:2.4});
-          Kspr('computerScreen', cx, cy - 20, {s:2.4});
-          Kspr('computerKeyboard', cx, cy - 5, {s:2.4});
-          Kspr('computerMouse', cx + 30, cy - 5, {s:2.4});
-          Kspr('laptop', cx - 60, cy - 10, {s:2.0});
-          Kspr('lampRoundTable', cx + 70, cy - 30, {s:2.0});
-          Kspr('cabinetBed', x + w - 60, y + 80, {s:2.4});
-          Kspr('cabinetBedDrawer', x + w - 60, y + 120, {s:2.4});
-          Kspr('cabinetBedDrawerTable', x + w - 60, y + 160, {s:2.4});
-          Kspr('rugSquare', cx, cy + 50, {s:2.6});
-          Kspr('pottedPlant', x + 40, y + h - 40, {s:2.0});
-          Kspr('pottedPlant', x + w - 40, y + h - 40, {s:2.0});
+          for (let i=0;i<4;i++) Kspr('shelf_B_large', x + 24, y + 60 + i*52, {s:2.4});
+          Kspr('table_medium', cx, cy, {s:2.8});
+          Kspr('chair_A', cx, cy + 40, {s:2.4});
+          Kspr('pictureframe_small_A', cx, cy - 20, {s:2.4});
+          Kspr('book_single', cx - 60, cy - 10, {s:2.0});
+          Kspr('lamp_table', cx + 70, cy - 30, {s:2.0});
+          Kspr('shelf_B_small', x + w - 60, y + 80, {s:2.4});
+          Kspr('shelf_B_small', x + w - 60, y + 120, {s:2.4});
+          Kspr('shelf_B_small', x + w - 60, y + 160, {s:2.4});
+          Kspr('rug_rectangle_A', cx, cy + 50, {s:2.6});
+          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
+          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
           break;
         }
         case 'guest': {
-          Kspr('bedSingle', cx, y + 90, {s:2.6});
-          Kspr('sideTable', x + 60, y + h - 90, {s:2.4});
-          Kspr('lampRoundTable', x + 60, y + h - 105, {s:2.0});
-          Kspr('cabinetBed', x + w - 90, y + 70, {s:2.4});
-          Kspr('cabinetBedDrawer', x + w - 90, y + 110, {s:2.4});
-          Kspr('rugSquare', cx, y + h - 70, {s:2.6});
-          Kspr('pottedPlant', x + 40, y + h - 40, {s:2.0});
-          Kspr('pottedPlant', x + w - 40, y + h - 40, {s:2.0});
+          Kspr('bed_single_A', cx, y + 90, {s:2.6});
+          Kspr('table_small', x + 60, y + h - 90, {s:2.4});
+          Kspr('lamp_table', x + 60, y + h - 105, {s:2.0});
+          Kspr('shelf_B_small', x + w - 90, y + 70, {s:2.4});
+          Kspr('shelf_B_small', x + w - 90, y + 110, {s:2.4});
+          Kspr('rug_rectangle_A', cx, y + h - 70, {s:2.6});
+          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
+          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
           break;
         }
         case 'cinema': {
-          Kspr('televisionVintage', cx, y + 60, {s:3.0});
-          for (let row=0; row<3; row++) for (let col=0; col<5; col++) Kspr('loungeChair', x + 75 + col*85, y + 115 + row*60, {s:2.0});
-          Kspr('tableCoffee', cx, y + 150, {s:2.4});
-          Kspr('cabinetTelevision', x + 40, y + h - 70, {s:2.4});
-          Kspr('televisionModern', x + 40, y + h - 85, {s:2.4});
-          Kspr('trashcan', x + w - 50, y + h - 60, {s:2.0});
+          Kspr('pictureframe_large_A', cx, y + 60, {s:3.0});
+          for (let row=0; row<3; row++) for (let col=0; col<5; col++) Kspr('armchair', x + 75 + col*85, y + 115 + row*60, {s:2.0});
+          Kspr('table_low', cx, y + 150, {s:2.4});
+          Kspr('shelf_B_small', x + 40, y + h - 70, {s:2.4});
+          Kspr('pictureframe_small_A', x + 40, y + h - 85, {s:2.4});
           break;
         }
         case 'terrace': {
-          Kspr('rugRound', cx, cy, {s:3.0});
-          Kspr('table', cx, cy, {s:2.6});
-          Kspr('chair', cx - 100, cy - 20, {s:2.2});
-          Kspr('chair', cx + 100, cy - 20, {s:2.2, rot:Math.PI});
-          Kspr('chair', cx - 100, cy + 40, {s:2.2});
-          Kspr('chair', cx + 100, cy + 40, {s:2.2, rot:Math.PI});
-          Kspr('loungeSofaOttoman', cx, cy - 90, {s:2.4});
-          Kspr('pottedPlant', x + 60, y + 50, {s:2.2});
-          Kspr('pottedPlant', x + w - 60, y + 50, {s:2.2});
-          Kspr('pottedPlant', x + 60, y + h - 50, {s:2.2});
-          Kspr('pottedPlant', x + w - 60, y + h - 50, {s:2.2});
+          Kspr('rug_oval_A', cx, cy, {s:3.0});
+          Kspr('table_medium', cx, cy, {s:2.6});
+          Kspr('chair_A', cx - 100, cy - 20, {s:2.2});
+          Kspr('chair_A', cx + 100, cy - 20, {s:2.2, rot:Math.PI});
+          Kspr('chair_A', cx - 100, cy + 40, {s:2.2});
+          Kspr('chair_A', cx + 100, cy + 40, {s:2.2, rot:Math.PI});
+          Kspr('armchair', cx, cy - 90, {s:2.4});
+          Kspr('cactus_small_A', x + 60, y + 50, {s:2.2});
+          Kspr('cactus_small_A', x + w - 60, y + 50, {s:2.2});
+          Kspr('cactus_small_A', x + 60, y + h - 50, {s:2.2});
+          Kspr('cactus_small_A', x + w - 60, y + h - 50, {s:2.2});
           break;
         }
         case 'bodrum': case 'bodrum2': {
-          for (let i=0;i<3;i++) Kspr('bookcaseClosed', x + 60, y + 80 + i*52, {s:2.4});
-          for (let i=0;i<4;i++) Kspr('cardboardBoxClosed', x + 180 + (i%2)*90, y + 90 + Math.floor(i/2)*80, {s:2.6});
-          for (let i=0;i<3;i++) Kspr('cardboardBoxOpen', x + 200 + i*60, y + h - 120, {s:2.6});
-          Kspr('trashcan', x + w - 60, y + h - 60, {s:2.2});
-          Kspr('lampSquareFloor', x + w - 80, y + 60, {s:2.0});
-          Kspr('pottedPlant', x + 180, y + 40, {s:2.0});
+          for (let i=0;i<3;i++) Kspr('shelf_B_large', x + 60, y + 80 + i*52, {s:2.4});
+          for (let i=0;i<4;i++) Kspr('cabinet_small', x + 180 + (i%2)*90, y + 90 + Math.floor(i/2)*80, {s:2.6});
+          for (let i=0;i<3;i++) Kspr('cabinet_small', x + 200 + i*60, y + h - 120, {s:2.6});
+          Kspr('lamp_standing', x + w - 80, y + 60, {s:2.0});
+          Kspr('cactus_small_A', x + 180, y + 40, {s:2.0});
           break;
         }
         case 'lounge': {
-          Kspr('loungeSofa', cx, y + 80, {s:2.6});
-          Kspr('loungeSofaLong', cx, y + 140, {s:2.6});
-          Kspr('tableCoffeeGlass', cx, cy, {s:2.6});
-          Kspr('televisionModern', cx, y + 50, {s:3.0});
-          Kspr('cabinetTelevisionDoors', cx, y + 65, {s:2.6});
-          for (let i=0;i<4;i++) Kspr('stoolBar', x + 100 + i*90, y + h - 60, {s:2.2});
-          Kspr('rugRectangle', cx, cy + 40, {s:3});
-          Kspr('pottedPlant', x + 40, y + h - 40, {s:2.0});
-          Kspr('pottedPlant', x + w - 40, y + h - 40, {s:2.0});
+          Kspr('couch', cx, y + 80, {s:2.6});
+          Kspr('couch_pillows', cx, y + 140, {s:2.6});
+          Kspr('table_low', cx, cy, {s:2.6});
+          Kspr('pictureframe_large_A', cx, y + 50, {s:3.0});
+          Kspr('shelf_B_small', cx, y + 65, {s:2.6});
+          for (let i=0;i<4;i++) Kspr('chair_stool', x + 100 + i*90, y + h - 60, {s:2.2});
+          Kspr('rug_rectangle_A', cx, cy + 40, {s:3});
+          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
+          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
           break;
         }
         default: { /* noop */ }
@@ -316,7 +307,6 @@
     });
     ctx.imageSmoothingEnabled = prevSmoothing;
   }
-
   /* ---------- çizim ---------- */
   function drawFloor(flIdx) {
     const fl = MAPS.floors[flIdx];
