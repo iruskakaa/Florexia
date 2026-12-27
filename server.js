@@ -1417,9 +1417,9 @@ api.post('/notes', auth, (req, res) => {
   const nowTs = now();
   const mine = all.filter(n => n && n.by === u.id);
   const last = mine.reduce((m, n) => Math.max(m, n.ts || 0), 0);
-  if (last && nowTs - last < 30 * 1000) return res.status(400).json({ error: 'CONF_COOLDOWN' });
-  if (mine.filter(n => nowTs - (n.ts || 0) < 3600 * 1000).length >= 10) return res.status(400).json({ error: 'CONF_LIMIT' });
-  if (ip && all.filter(n => n && n.ip === ip && nowTs - (n.ts || 0) < 3600 * 1000).length >= 20) return res.status(400).json({ error: 'CONF_LIMIT' });
+  if (last && nowTs - last < 15 * 1000) return res.status(400).json({ error: 'NOTE_COOLDOWN' });
+  if (mine.filter(n => nowTs - (n.ts || 0) < 3600 * 1000).length >= 10) return res.status(400).json({ error: 'NOTE_LIMIT' });
+  if (ip && all.filter(n => n && n.ip === ip && nowTs - (n.ts || 0) < 3600 * 1000).length >= 20) return res.status(400).json({ error: 'NOTE_LIMIT' });
   const n = { id: crypto.randomBytes(6).toString('hex'), text, ts: nowTs, by: u.id, ip, likes: [], tag: tagId };
   all.push(n);
   if (all.length > 2000) all.splice(0, all.length - 2000);
