@@ -181,15 +181,12 @@
     el.innerHTML = '';
     delete el.dataset.code;
     document.body.classList.remove('in-room');
-    if (F.music.current && String(F.music.current).startsWith('track_')) F.music.stop();
     if (F.hideGameScreen) F.hideGameScreen();
     F.showView('lobby');
   }
 
   function onRoom(room) {
     if (!room) return;
-    if (room.music) { if (!F.music.isPlaying(room.music)) F.music.play(room.music); }
-    else if (F.music.current && String(F.music.current).startsWith('track_')) F.music.stop();
     F.currentRoom = room;
     if (F._profileFromRoom) return;
     showRoom(room);
@@ -250,25 +247,18 @@
     const el = scr();
     if (!el || !room) return;
     const iAmHost = room.hostId === F.me.id;
-    const tracks = (F.catalog && F.catalog.tracks) || [];
-    const curTrack = tracks.find(tr => tr.id === room.music);
 
     const top = el.querySelector('#rgTop');
     if (top) {
       top.innerHTML = '<div class="room-code">' + F.icon('house') + ' <span class="muted small">' + E(t('roomCode')) + '</span> <b>' + E(room.code) + '</b><button class="icon-btn" id="rcCopy" title="' + E(t('copy')) + '">' + F.icon('copy') + '</button></div>' +
         '<div class="room-top-actions">' +
         '<button class="btn small ghost" id="rcInvite">' + F.icon('plus') + ' ' + E(t('inviteFriends')) + '</button>' +
-        (iAmHost
-          ? '<span class="music-ctl">' + F.icon('music') + ' <select id="rcMusic"><option value="">' + E(t('noMusic')) + '</option>' + tracks.map(tr => '<option value="' + E(tr.id) + '" ' + (room.music === tr.id ? 'selected' : '') + '>' + E(lname(tr.name)) + '</option>').join('') + '</select></span>'
-          : '<span class="music-ctl muted small">' + F.icon('music') + ' ' + E(curTrack ? lname(curTrack.name) : t('noMusic')) + '</span>') +
         '<button class="btn small danger" id="rcLeave">' + F.icon('door') + ' ' + E(t('leaveRoom')) + '</button>' +
         '</div>';
       top.querySelector('#rcCopy').addEventListener('click', () => F.copy(room.code));
       top.querySelector('#rcLeave').addEventListener('click', () => { if (F.socket) F.socket.emit('room:leave'); });
       const inv = top.querySelector('#rcInvite');
       if (inv) inv.addEventListener('click', openInviteModal);
-      const mus = top.querySelector('#rcMusic');
-      if (mus) mus.addEventListener('change', () => { if (F.socket) F.socket.emit('room:music', { trackId: mus.value || null }); });
     }
 
     const strip = el.querySelector('#rgPlayers');
@@ -435,7 +425,6 @@
       el.innerHTML = '';
       delete el.dataset.code;
       document.body.classList.remove('in-room');
-      if (F.music.current && String(F.music.current).startsWith('track_')) F.music.stop();
       if (F.hideGameScreen) F.hideGameScreen();
       if (pid) { F.openUserProfile(pid); }
       else { F.toast(t('leftRoomToast')); F.showView('lobby'); }

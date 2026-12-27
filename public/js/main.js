@@ -88,7 +88,6 @@
     if (name !== 'messages' || !opts.keepConv) {
       if (name !== 'messages') { F.activeConv = null; F.chatRedraw = null; F.activeConvData = null; }
     }
-    if (name !== 'profile' && F.music.current && String(F.music.current).startsWith('track_')) F.music.stop();
     F.view = name;
     F.renderChrome();
     const view = $('#view');
@@ -112,7 +111,6 @@
     if (F.socket) { try { F.socket.removeAllListeners(); F.socket.disconnect(); } catch (e) { /* yok */ } F.socket = null; }
     if (F.hideGameScreen) F.hideGameScreen();
     const rs = $('#roomScreen'); if (rs) { rs.classList.add('hidden'); rs.innerHTML = ''; }
-    if (F.music) F.music.stop();
     const app = $('#app'); if (app) app.classList.add('hidden');
     F.closeModal();
   };

@@ -290,19 +290,6 @@
     });
     h += '</div></section>';
 
-    /* Müzik */
-    h += '<section class="card"><h3>' + F.icon('music') + ' ' + E(t('music')) + '</h3>';
-    if (u.music) {
-      const tr = ((F.catalog && F.catalog.tracks) || []).find(x => x.id === u.music);
-      const playing = F.music.isPlaying(u.music);
-      h += '<div class="hint-row"><b>' + E(tr ? lname(tr.name) : u.music) + '</b>' +
-        '<button class="btn small ' + (playing ? 'primary' : 'ghost') + '" data-act="music-toggle">' + (playing ? F.icon('stop') + ' ' + E(t('stopMusic')) : F.icon('play') + ' ' + E(t('playMusic'))) + '</button></div>';
-    } else {
-      h += '<p class="muted">' + E(t('noMusic')) + '</p>';
-      if (isMe) { h += '<div class="row end"><button class="btn small ghost" data-act="edit">' + F.icon('music') + ' ' + E(t('editProfile')) + '</button></div>'; }
-    }
-    h += '</section>';
-
     /* Gönderiler */
     h += '<section class="card"><h3>' + F.icon('image') + ' ' + E(t('posts')) + ' <span class="muted small">' + (u.posts || []).length + '</span></h3>';
     if (isMe) {
@@ -495,11 +482,6 @@
           const r = await F.api('/bestfriend', 'POST', { userId: id, add: act === 'add-best-one' });
           if (!r.ok) return F.toastErr(r.error);
           await F.refreshMe();
-          F.views.profile();
-          return;
-        }
-        if (act === 'music-toggle') {
-          if (F.music.isPlaying(u.music)) F.music.stop(); else F.music.play(u.music);
           F.views.profile();
           return;
         }
@@ -717,7 +699,6 @@
   };
 
   function openEditProfile(root, u) {
-    const tracks = (F.catalog && F.catalog.tracks) || [];
     let avatar = u.avatar || '', banner = u.banner || '';
     const m = F.modal(
       '<h3>' + F.icon('edit') + ' ' + E(t('editProfile')) + '</h3>' +
@@ -731,8 +712,6 @@
       '<div class="upload-row"><label class="btn ghost small file-btn">' + F.icon('image') + ' ' + E(t('upload')) + '<input type="file" accept="image/*" id="epBannerFile"></label>' +
       '<input id="epBannerUrl" placeholder="' + E(t('orUrl')) + '" value="' + E(u.banner && !u.banner.startsWith('data:') ? u.banner : '') + '"></div>' +
       '<div class="upload-preview banner-pv" id="epBannerPv">' + (u.banner ? '<img src="' + E(u.banner) + '">' : '') + '</div></div>' +
-      '<label class="field"><span>' + F.icon('music') + ' ' + E(t('music')) + '</span><select id="epMusic"><option value="">' + E(t('noMusic')) + '</option>' +
-      tracks.map(tr => '<option value="' + E(tr.id) + '" ' + (u.music === tr.id ? 'selected' : '') + '>' + E(lname(tr.name)) + '</option>').join('') + '</select></label>' +
       '<div class="row end gap"><button class="btn ghost" data-ep="cancel">' + E(t('cancel')) + '</button><button class="btn primary" data-ep="save">' + E(t('save')) + '</button></div>'
     );
     const pvA = m.querySelector('#epAvatarPv'), pvB = m.querySelector('#epBannerPv');
@@ -757,8 +736,7 @@
       const body = {
         name: m.querySelector('#epName').value.trim(),
         bio: m.querySelector('#epBio').value,
-        avatar, banner,
-        music: m.querySelector('#epMusic').value
+        avatar, banner
       };
       const r = await F.api('/profile', 'PATCH', body);
       if (!r.ok) return F.toastErr(r.error);
