@@ -1518,6 +1518,7 @@ function joinRoom(room, u, socket) {
   if (socket) socket.join('room:' + room.code);
   broadcastRoom(room);
   broadcastLobby(room);
+  broadcastPresence();
   return true;
 }
 
@@ -1545,6 +1546,7 @@ function leaveRoom(userId, opts = {}) {
   removeFromGame(room, userId);
   if (room.players.length === 0) {
     rooms.delete(room.code);
+    broadcastPresence();
     return;
   }
   if (room.hostId === userId) {
@@ -1552,6 +1554,7 @@ function leaveRoom(userId, opts = {}) {
     room.hostId = next.userId;
   }
   broadcastRoom(room);
+  broadcastPresence();
 }
 
 /* ============================ BAHÇE (LOBİ) ============================ */
