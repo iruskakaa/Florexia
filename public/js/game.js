@@ -1148,23 +1148,57 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   }
 
   /* ---------- görev mini oyunları (Among Us tarzı kısa görevler) ---------- */
+  /* Emoji yok: her parça elle çizilmiş SVG görsel. */
+  const TASK_ART = {
+    apple: '<svg viewBox="0 0 64 64"><path d="M32 17c-5-5-17-6-21 4-5 13 3 33 13 37 4 2 5-1 8-1s4 3 8 1c10-4 18-24 13-37-4-10-16-9-21-4z" fill="#d6312b"/><path d="M32 18c-2-4-1-9 3-12" stroke="#6b3e1f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M36 10c4-5 11-5 13-3-1 4-6 8-13 6z" fill="#2f9e44"/><path d="M18 24c1-5 5-7 8-6" stroke="#ff8a80" stroke-width="4" stroke-linecap="round" fill="none" opacity=".65"/></svg>',
+    banana: '<svg viewBox="0 0 64 64"><path d="M11 13c1 22 12 39 34 42 6 1 11-1 12-4-1-3-5-3-9-4C31 43 20 29 18 12c-1-4-7-3-7 1z" fill="#f4c21f"/><path d="M17 15c2 15 13 29 29 35" fill="none" stroke="#ffe98a" stroke-width="4" stroke-linecap="round"/><path d="M9 10l7 4-2 5-6-4z" fill="#6b4423"/><path d="M51 50l6 3-2 4-5-3z" fill="#6b4423"/></svg>',
+    strawberry: '<svg viewBox="0 0 64 64"><path d="M32 14c-10 0-19 5-19 13 0 12 11 23 19 29 8-6 19-17 19-29 0-8-9-13-19-13z" fill="#e0382e"/><path d="M32 13c-3-5-10-6-14-4 1 4 5 6 9 6-1 4-5 6-9 5 4 6 10 6 14 1 4 5 10 5 14-1-4 1-8-1-9-5 4 0 8-2 9-6-4-2-11-1-14 4z" fill="#2f9e44"/><g fill="#ffe066"><circle cx="24" cy="28" r="1.4"/><circle cx="34" cy="26" r="1.4"/><circle cx="42" cy="31" r="1.4"/><circle cx="29" cy="36" r="1.4"/><circle cx="38" cy="40" r="1.4"/><circle cx="24" cy="42" r="1.4"/><circle cx="32" cy="48" r="1.4"/></g><path d="M22 24c2-4 6-6 9-6" stroke="#ff9a8f" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/></svg>',
+    grapes: '<svg viewBox="0 0 64 64"><path d="M32 12c-2-4-1-7 2-9" stroke="#5a3a1a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M34 8c5-3 10-2 12 0-3 4-8 5-12 3z" fill="#2f9e44"/><g fill="#7b3fb8"><circle cx="22" cy="24" r="7"/><circle cx="34" cy="21" r="7"/><circle cx="45" cy="25" r="7"/><circle cx="17" cy="35" r="7"/><circle cx="29" cy="34" r="7"/><circle cx="41" cy="36" r="7"/><circle cx="24" cy="46" r="7"/><circle cx="36" cy="47" r="7"/><circle cx="30" cy="54" r="5.5"/></g><g fill="#b07bdc" opacity=".7"><circle cx="20" cy="22" r="2"/><circle cx="32" cy="19" r="2"/><circle cx="43" cy="23" r="2"/><circle cx="27" cy="32" r="2"/><circle cx="39" cy="34" r="2"/><circle cx="22" cy="44" r="2"/></g></svg>',
+    watermelon: '<svg viewBox="0 0 64 64"><path d="M6 20h52c0 20-12 34-26 34S6 40 6 20z" fill="#2f9e44"/><path d="M10 23h44c-1 17-10 28-22 28S11 40 10 23z" fill="#f4f9d8"/><path d="M14 26h36c-2 13-9 22-18 22s-16-9-18-22z" fill="#ef3b36"/><g fill="#1b1b1b"><ellipse cx="23" cy="33" rx="1.6" ry="2.2"/><ellipse cx="32" cy="31" rx="1.6" ry="2.2"/><ellipse cx="41" cy="33" rx="1.6" ry="2.2"/><ellipse cx="28" cy="40" rx="1.6" ry="2.2"/><ellipse cx="37" cy="41" rx="1.6" ry="2.2"/><ellipse cx="32" cy="47" rx="1.5" ry="2"/></g></svg>',
+    orange: '<svg viewBox="0 0 64 64"><circle cx="30" cy="36" r="23" fill="#f08a1c"/><path d="M30 13c-2-5 0-9 3-11" stroke="#5a3a1a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M34 9c6-4 12-3 14 0-3 5-9 6-14 3z" fill="#2f9e44"/><ellipse cx="21" cy="27" rx="8" ry="5" fill="#ffc163" transform="rotate(-35 21 27)" opacity=".85"/><g fill="#d6730d" opacity=".6"><circle cx="42" cy="30" r="1.3"/><circle cx="46" cy="40" r="1.3"/><circle cx="38" cy="50" r="1.3"/><circle cx="22" cy="49" r="1.3"/><circle cx="33" cy="42" r="1.3"/></g></svg>',
+    dishes: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="36" rx="27" ry="22" fill="#c9d4e3"/><ellipse cx="32" cy="34" rx="26" ry="21" fill="#f4f7fb"/><ellipse cx="32" cy="34" rx="17" ry="13" fill="#e3eaf5"/><ellipse cx="32" cy="36" rx="11" ry="7" fill="#d5a35a" opacity=".55"/><g fill="#bfe4ff" opacity=".85"><circle cx="20" cy="24" r="6"/><circle cx="44" cy="24" r="5"/><circle cx="15" cy="40" r="4.5"/></g><g fill="#ffffff" opacity=".9"><circle cx="30" cy="18" r="4.5"/><circle cx="49" cy="38" r="4"/><circle cx="38" cy="50" r="4"/></g><circle cx="18" cy="22" r="1.6" fill="#fff"/><circle cx="42" cy="22" r="1.4" fill="#fff"/></svg>',
+    can: '<svg viewBox="0 0 64 64"><rect x="18" y="12" width="28" height="42" rx="3" fill="#b9c3cf"/><rect x="18" y="20" width="28" height="26" fill="#d94a3a"/><rect x="18" y="12" width="28" height="6" rx="3" fill="#e6ecf3"/><ellipse cx="32" cy="13" rx="14" ry="4" fill="#cfd8e3"/><ellipse cx="32" cy="13" rx="10" ry="2.5" fill="#9ea9b8"/><rect x="25" y="27" width="18" height="4" rx="2" fill="#ffe066" opacity=".85"/><rect x="25" y="35" width="12" height="3" rx="1.5" fill="#fff" opacity=".7"/><ellipse cx="32" cy="53" rx="14" ry="4" fill="#9ea9b8"/><rect x="21" y="16" width="3" height="36" fill="#fff" opacity=".35"/></svg>',
+    carton: '<svg viewBox="0 0 64 64"><path d="M22 20l7-9h20l-5 9z" fill="#ffd59e"/><rect x="22" y="20" width="22" height="35" fill="#f39a3d"/><path d="M44 20l5-9v35l-5 9z" fill="#c9782a"/><rect x="26" y="27" width="14" height="4" rx="2" fill="#fff3c4"/><rect x="26" y="35" width="10" height="3" rx="1.5" fill="#fff" opacity=".7"/><rect x="26" y="41" width="12" height="3" rx="1.5" fill="#fff" opacity=".5"/><path d="M36 11l8-7 2 2-8 7z" fill="#e9eef5"/><path d="M46 4l6-2 1 2-6 2z" fill="#d94a3a"/></svg>',
+    peel: '<svg viewBox="0 0 64 64"><path d="M32 30C22 34 14 43 10 53c8 2 16-3 22-13z" fill="#f4c21f"/><path d="M32 30c10 4 18 13 22 23-8 2-16-3-22-13z" fill="#e6b017"/><path d="M32 30c-4 6-8 14-10 24 6 1 10-4 10-14z" fill="#ffd84a"/><rect x="29" y="16" width="6" height="16" rx="2" fill="#7a5a1f"/><rect x="30" y="10" width="4" height="7" rx="2" fill="#5a3f12"/><path d="M20 44c3-5 6-9 10-12" stroke="#ffe98a" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+    box: '<svg viewBox="0 0 64 64"><path d="M10 20l22-9 22 9-22 9z" fill="#d9a566"/><path d="M10 20v26l22 9V29z" fill="#b98246"/><path d="M32 29l22-9v26l-22 9z" fill="#c98f52"/><path d="M21 15.5l22 9v6l-22-9z" fill="#e8c79a" opacity=".45"/><rect x="17" y="36" width="8" height="5" fill="#e9e2d4"/><path d="M27 19l8 4 1-4-8-4z" fill="#f2e6c9" opacity=".8"/></svg>',
+    shirt: '<svg viewBox="0 0 64 64"><path d="M22 10l-13 8 6 9 5-3v29h24V24l5 3 6-9-13-8c-2 4-6 6-10 6s-8-2-10-6z" fill="#4a90e2"/><path d="M25 12c2 3 4 4 7 4s5-1 7-4" fill="none" stroke="#2f6db0" stroke-width="2.5"/><path d="M20 30v22" stroke="#fff" stroke-width="2" opacity=".35"/></svg>',
+    pants: '<svg viewBox="0 0 64 64"><path d="M18 8h28l3 46-13 2-4-26-4 26-13-2z" fill="#34558a"/><path d="M18 8h28v8H18z" fill="#2a4573"/><rect x="30" y="16" width="4" height="10" fill="#213a63"/><path d="M21 18v30" stroke="#5b7fb5" stroke-width="2" opacity=".6"/><path d="M43 18v30" stroke="#5b7fb5" stroke-width="2" opacity=".6"/></svg>',
+    sock: '<svg viewBox="0 0 64 64"><path d="M24 8h16v24c0 6 3 8 8 10 8 3 8 14-2 16-10 2-22-2-26-10-3-6-2-12 4-14V8z" fill="#f2f4f8"/><path d="M24 8h16v8H24z" fill="#d94a3a"/><path d="M24 20h16" stroke="#d94a3a" stroke-width="3"/><path d="M24 27h16" stroke="#d94a3a" stroke-width="3"/><path d="M20 46c6 4 14 6 24 4" stroke="#c9d2de" stroke-width="2" fill="none"/></svg>',
+    burger: '<svg viewBox="0 0 64 64"><rect x="8" y="44" width="48" height="10" rx="5" fill="#e8a13a"/><path d="M6 39h52l-6 6H12z" fill="#f2c14e"/><rect x="8" y="31" width="48" height="9" rx="4" fill="#6b3418"/><path d="M7 30c4-3 8 1 12-1s8 2 12 0 8 2 12 0 8 2 14-1v4H7z" fill="#5aa84a"/><path d="M8 28C8 17 19 11 32 11s24 6 24 17z" fill="#e8a13a"/><path d="M14 24c4-6 10-9 18-9" stroke="#f6c065" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#fff3c4"><ellipse cx="24" cy="17" rx="2" ry="1.2"/><ellipse cx="34" cy="15" rx="2" ry="1.2"/><ellipse cx="42" cy="19" rx="2" ry="1.2"/><ellipse cx="30" cy="22" rx="2" ry="1.2"/></g></svg>',
+    pizza: '<svg viewBox="0 0 64 64"><path d="M32 8L8 54c14 6 34 6 48 0z" fill="#f2c14e"/><path d="M32 14L13 50c11 4 27 4 38 0z" fill="#f7d97a"/><path d="M10 50c13 6 31 6 44 0l-3-6c-12 5-26 5-38 0z" fill="#c98a3a"/><circle cx="26" cy="40" r="4" fill="#d94a3a"/><circle cx="38" cy="42" r="4" fill="#d94a3a"/><circle cx="32" cy="28" r="3.5" fill="#d94a3a"/><circle cx="36" cy="52" r="3" fill="#d94a3a"/><circle cx="24" cy="51" r="3" fill="#d94a3a"/><g fill="#2f9e44"><ellipse cx="28" cy="34" rx="2.5" ry="1.4" transform="rotate(-30 28 34)"/><ellipse cx="40" cy="34" rx="2.5" ry="1.4" transform="rotate(35 40 34)"/><ellipse cx="30" cy="46" rx="2" ry="1.2" transform="rotate(20 30 46)"/></g></svg>',
+    salad: '<svg viewBox="0 0 64 64"><g><circle cx="20" cy="26" r="7" fill="#4aa84a"/><circle cx="32" cy="22" r="8" fill="#6bc45a"/><circle cx="44" cy="27" r="7" fill="#3f9642"/><circle cx="26" cy="30" r="7" fill="#8ad46a"/><circle cx="39" cy="31" r="7" fill="#57b04d"/><circle cx="46" cy="35" r="5" fill="#d94a3a"/><circle cx="22" cy="35" r="5" fill="#d94a3a"/><circle cx="33" cy="33" r="4" fill="#f2c14e"/></g><path d="M8 34h48c0 14-10 22-24 22S8 48 8 34z" fill="#dfe7f2"/><path d="M8 34h48v4H8z" fill="#b9c6d8"/><path d="M14 38c2 9 8 14 16 15" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/></svg>',
+    soda: '<svg viewBox="0 0 64 64"><rect x="20" y="13" width="24" height="40" rx="4" fill="#d92f3a"/><path d="M20 30c6 4 12-4 24 0v6c-12-4-18 4-24 0z" fill="#fff"/><rect x="20" y="13" width="24" height="5" rx="2" fill="#cfd8e3"/><ellipse cx="32" cy="14" rx="12" ry="3" fill="#eef2f7"/><ellipse cx="32" cy="14" rx="7" ry="1.6" fill="#9ea9b8"/><rect x="23" y="18" width="2.5" height="32" fill="#fff" opacity=".3"/><ellipse cx="32" cy="53" rx="12" ry="3" fill="#8f1f27"/></svg>',
+    chocolate: '<svg viewBox="0 0 64 64"><rect x="14" y="12" width="36" height="42" rx="3" fill="#5a2f17"/><rect x="17" y="15" width="30" height="36" fill="#7a4220"/><g fill="#5a2f17"><rect x="17" y="15" width="30" height="3"/><rect x="17" y="26" width="30" height="3"/><rect x="17" y="37" width="30" height="3"/><rect x="31" y="15" width="3" height="36"/></g><path d="M17 23l8 8v-6l-6-6z" fill="#9a5a33" opacity=".7"/><rect x="14" y="42" width="36" height="12" rx="2" fill="#d94a3a"/><rect x="20" y="46" width="24" height="4" rx="2" fill="#fff" opacity=".85"/></svg>',
+    cookies: '<svg viewBox="0 0 64 64"><rect x="14" y="12" width="36" height="44" rx="4" fill="#2a69d6"/><rect x="14" y="12" width="36" height="9" rx="4" fill="#1f55b0"/><circle cx="32" cy="36" r="12" fill="#d9a05a"/><circle cx="28" cy="32" r="2.2" fill="#5a2f17"/><circle cx="37" cy="34" r="2.2" fill="#5a2f17"/><circle cx="31" cy="41" r="2.2" fill="#5a2f17"/><circle cx="38" cy="42" r="1.8" fill="#5a2f17"/><rect x="20" y="14" width="24" height="3" rx="1.5" fill="#fff" opacity=".5"/><path d="M14 50h36v2a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#1f55b0"/></svg>',
+    bin: '<svg viewBox="0 0 64 64"><path d="M16 22h32l-3 27a3 3 0 0 1-3 3H22a3 3 0 0 1-3-3z" fill="#3a8f5a"/><path d="M23 31v20M32 31v20M41 31v20" stroke="#2c7247" stroke-width="3" stroke-linecap="round"/><path d="M19 22h5l1 30h-6z" fill="#fff" opacity=".14"/><rect x="10" y="14" width="44" height="8" rx="4" fill="#4aa86a"/><rect x="26" y="9" width="12" height="6" rx="3" fill="#3a8f5a"/><rect x="14" y="16" width="36" height="2" rx="1" fill="#fff" opacity=".25"/></svg>',
+    washer: '<svg viewBox="0 0 64 64"><rect x="10" y="8" width="44" height="50" rx="5" fill="#e6ecf3"/><rect x="10" y="8" width="44" height="10" rx="5" fill="#c9d4e3"/><circle cx="20" cy="13" r="2" fill="#6b7c93"/><circle cx="28" cy="13" r="2" fill="#6b7c93"/><rect x="36" y="11" width="12" height="4" rx="2" fill="#8fa1b8"/><circle cx="32" cy="37" r="15" fill="#aab8ca"/><circle cx="32" cy="37" r="11" fill="#7fb7e6"/><path d="M24 40c4 4 12 4 16-1" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".8"/><path d="M24 34c3-4 8-6 12-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/><rect x="14" y="22" width="3" height="30" fill="#fff" opacity=".5"/></svg>',
+    van: '<svg viewBox="0 0 64 64"><rect x="4" y="18" width="36" height="26" rx="3" fill="#f2f4f8"/><path d="M40 24h10l8 9v11H40z" fill="#d94a3a"/><rect x="43" y="26" width="9" height="7" rx="1.5" fill="#8fd0f5"/><rect x="4" y="38" width="54" height="6" fill="#c9d2de"/><circle cx="16" cy="47" r="7" fill="#2a2f3a"/><circle cx="16" cy="47" r="3" fill="#9aa5b5"/><circle cx="47" cy="47" r="7" fill="#2a2f3a"/><circle cx="47" cy="47" r="3" fill="#9aa5b5"/><rect x="10" y="24" width="22" height="10" rx="2" fill="#d94a3a" opacity=".9"/><rect x="12" y="26" width="18" height="3" rx="1.5" fill="#fff" opacity=".75"/><rect x="12" y="30" width="12" height="2" rx="1" fill="#fff" opacity=".5"/></svg>',
+    vending: '<svg viewBox="0 0 64 64"><rect x="10" y="4" width="44" height="56" rx="4" fill="#2f5fb0"/><rect x="10" y="4" width="44" height="8" rx="4" fill="#244c92"/><rect x="15" y="15" width="26" height="30" rx="2" fill="#0a1224"/><rect x="18" y="18" width="5" height="8" rx="1" fill="#ffd740"/><rect x="25" y="18" width="5" height="8" rx="1" fill="#ff8a5c"/><rect x="32" y="18" width="5" height="8" rx="1" fill="#69f0ae"/><rect x="18" y="28" width="5" height="8" rx="1" fill="#69f0ae"/><rect x="25" y="28" width="5" height="8" rx="1" fill="#ffd740"/><rect x="32" y="28" width="5" height="8" rx="1" fill="#ff8a5c"/><rect x="44" y="16" width="7" height="16" rx="1.5" fill="#1a3a75"/><g fill="#c9d4e3"><rect x="45" y="18" width="5" height="3" rx="1"/><rect x="45" y="22" width="5" height="3" rx="1"/><rect x="45" y="26" width="5" height="3" rx="1"/></g><rect x="15" y="48" width="34" height="7" rx="2" fill="#0a1224"/><rect x="44" y="36" width="7" height="3" rx="1" fill="#ffd740"/></svg>',
+    tray: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="36" rx="28" ry="16" fill="#8a5a2f"/><ellipse cx="32" cy="34" rx="28" ry="16" fill="#b98246"/><ellipse cx="32" cy="33" rx="21" ry="11" fill="#f4f7fb"/><ellipse cx="32" cy="33" rx="14" ry="7" fill="#e3eaf5"/><ellipse cx="32" cy="31" rx="10" ry="3" fill="#fff" opacity=".55"/></svg>',
+    tv: '<svg viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="34" rx="4" fill="#2a2f3a"/><rect x="9" y="13" width="46" height="28" rx="2" fill="#3a7cc4"/><path d="M9 13h46v10L9 34z" fill="#5fa4e8" opacity=".55"/><path d="M14 16l10 22h6L20 16z" fill="#fff" opacity=".12"/><circle cx="32" cy="37" r="1.4" fill="#7dff9b"/><rect x="27" y="44" width="10" height="6" fill="#1a1f28"/><rect x="18" y="50" width="28" height="5" rx="2.5" fill="#2a2f3a"/></svg>',
+    bulb: '<svg viewBox="0 0 64 64"><path d="M32 6c-11 0-19 8-19 18 0 7 4 11 7 15 2 3 3 5 3 8h18c0-3 1-5 3-8 3-4 7-8 7-15 0-10-8-18-19-18z" fill="#ffe066"/><path d="M32 10c-8 0-14 6-14 14 0 6 4 9 6 12" stroke="#fff6b0" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/><path d="M27 37l3 6 2-6 2 6 3-6" stroke="#c98a1a" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="24" y="47" width="16" height="4" rx="2" fill="#9aa5b5"/><rect x="25" y="51" width="14" height="4" rx="2" fill="#7d8796"/><rect x="27" y="55" width="10" height="4" rx="2" fill="#5f6977"/><path d="M32 59v3" stroke="#5f6977" stroke-width="3"/></svg>',
+    arcade: '<svg viewBox="0 0 64 64"><path d="M14 58V22c0-4 3-6 6-7l2-8h20l2 8c3 1 6 3 6 7v36z" fill="#3a2f8f"/><rect x="18" y="14" width="28" height="20" rx="2" fill="#0a1224"/><rect x="20" y="16" width="24" height="16" rx="1" fill="#2f9e44"/><g fill="#7dff9b" opacity=".85"><rect x="23" y="24" width="4" height="4"/><rect x="28" y="24" width="4" height="4"/><rect x="33" y="24" width="4" height="4"/><rect x="38" y="24" width="4" height="4"/><rect x="33" y="20" width="4" height="4"/></g><rect x="18" y="36" width="28" height="12" rx="2" fill="#2a206e"/><circle cx="25" cy="43" r="3.5" fill="#d94a3a"/><rect x="42" y="39" width="3" height="7" fill="#c9d4e3"/><circle cx="43.5" cy="38" r="4" fill="#d94a3a"/><rect x="18" y="51" width="28" height="7" fill="#231a5c"/></svg>',
+    popcorn: '<svg viewBox="0 0 64 64"><g><circle cx="20" cy="20" r="7" fill="#fff3c4"/><circle cx="32" cy="15" r="8" fill="#ffe98a"/><circle cx="44" cy="20" r="7" fill="#fff3c4"/><circle cx="26" cy="24" r="6" fill="#ffe066"/><circle cx="38" cy="24" r="6" fill="#fff6d1"/></g><path d="M14 26h36l-4 30H18z" fill="#f2f4f8"/><path d="M20 26h7l-2 30h-7zM33 26h7l1 30h-7z" fill="#d94a3a"/><rect x="14" y="26" width="36" height="5" fill="#e6ecf3"/></svg>',
+    computer: '<svg viewBox="0 0 64 64"><rect x="6" y="8" width="52" height="34" rx="4" fill="#1a2230"/><rect x="9" y="11" width="46" height="26" rx="2" fill="#12395e"/><g fill="#40c4ff"><rect x="13" y="15" width="20" height="3" rx="1.5"/><rect x="13" y="21" width="30" height="2.5" rx="1.2" opacity=".7"/><rect x="13" y="26" width="26" height="2.5" rx="1.2" opacity=".7"/><rect x="13" y="31" width="16" height="2.5" rx="1.2" opacity=".7"/></g><rect x="28" y="42" width="8" height="8" fill="#2a3547"/><rect x="18" y="50" width="28" height="5" rx="2.5" fill="#1a2230"/><circle cx="52" cy="38" r="1.3" fill="#7dff9b"/></svg>'
+  };
+  const taskArt = (name) => '<span class="tk-art">' + (TASK_ART[name] || TASK_ART.bulb) + '</span>';
   const TASK_GAMES = {
-    t_dishes:  { type: 'hold',   emoji: '🍽️', speed: 0.5, bg: '#1f6fb2' },
-    t_fruit:   { type: 'tap',    bg: '#2a8f4f', items: ['🍎', '🍌', '🍓', '🍇', '🍉', '🍊'] },
-    t_trash:   { type: 'drag',   bg: '#5a4630', items: ['🥫', '🧃', '🍌', '📦'], target: '🗑️' },
-    t_tv:      { type: 'slider', emoji: '📺', bg: '#3b3b8f' },
-    t_laundry: { type: 'drag',   bg: '#2a7a8f', items: ['👕', '👖', '🧦'], target: '🌀' },
-    t_wires:   { type: 'wires',  bg: '#4a2a6a', colors: ['#ff5252', '#ffd740', '#40c4ff', '#69f0ae'] },
-    t_bulb:    { type: 'slider', emoji: '💡', bg: '#8f7a1a' },
-    t_crate:   { type: 'drag',   bg: '#7a5a2a', items: ['📦', '📦', '📦'], target: '🚚' },
-    t_computer:{ type: 'keypad', emoji: '🖥️', bg: '#27486a' },
-    t_pool:    { type: 'tap',    bg: '#1f6f4a', items: [
+    t_dishes:  { type: 'hold',   art: 'dishes', speed: 0.5 },
+    t_fruit:   { type: 'tap',    items: ['apple', 'banana', 'strawberry', 'grapes', 'watermelon', 'orange'] },
+    t_trash:   { type: 'drag',   items: ['can', 'carton', 'peel', 'box'], target: 'bin' },
+    t_tv:      { type: 'slider', art: 'tv' },
+    t_laundry: { type: 'drag',   items: ['shirt', 'pants', 'sock'], target: 'washer' },
+    t_wires:   { type: 'wires',  colors: ['#ff5252', '#ffd740', '#40c4ff', '#69f0ae'] },
+    t_bulb:    { type: 'slider', art: 'bulb' },
+    t_crate:   { type: 'drag',   items: ['box', 'box', 'box'], target: 'van' },
+    t_computer:{ type: 'keypad', art: 'computer' },
+    t_pool:    { type: 'tap',    items: [
       { t: '1', bg: '#f5c542' }, { t: '2', bg: '#2a69d6' }, { t: '3', bg: '#e0453a' },
       { t: '4', bg: '#7a3fb0' }, { t: '5', bg: '#e07a1f' }, { t: '6', bg: '#2f9e44' } ] },
-    t_arcade:  { type: 'mash',   emoji: '🕹️', bg: '#6a2a8f', need: 12 },
-    t_vending: { type: 'drag',   bg: '#8f2a4a', items: ['🥤', '🍫', '🍪'], target: '🏪' },
-    t_serve:   { type: 'drag',   bg: '#8f5a1a', items: ['🍔', '🍕', '🥗'], target: '🍽️' },
-    t_popcorn: { type: 'hold',   emoji: '🍿', speed: 0.45, bg: '#8f3a1a' }
+    t_arcade:  { type: 'mash',   art: 'arcade', need: 12 },
+    t_vending: { type: 'drag',   items: ['soda', 'chocolate', 'cookies'], target: 'vending' },
+    t_serve:   { type: 'drag',   items: ['burger', 'pizza', 'salad'], target: 'tray' },
+    t_popcorn: { type: 'hold',   art: 'popcorn', speed: 0.45 }
   };
   const TASK_HINTS = { hold: 'taskHintHold', mash: 'taskHintMash', tap: 'taskHintTap', drag: 'taskHintDrag', slider: 'taskHintSlider', wires: 'taskHintWires', keypad: 'taskHintKeypad' };
 
@@ -1181,7 +1215,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     const game = gameEl();
     if (!game || !st) return;
     closeTaskUI();
-    const def = TASK_GAMES[st.id] || { type: 'hold', emoji: '⭐', speed: 0.5, bg: '#2a4a7a' };
+    const def = TASK_GAMES[st.id] || { type: 'hold', art: 'bulb', speed: 0.5 };
     keys = { up: false, down: false, left: false, right: false };
     if (F.resetJoy) F.resetJoy();
     sendInput(false);
@@ -1189,7 +1223,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     root.id = 'taskOverlay';
     root.className = 'task-overlay';
     root.innerHTML = '<div class="task-card">' +
-      '<div class="task-head"><b class="task-title">' + (def.emoji ? '<span class="task-emoji">' + def.emoji + '</span>' : '') + E(lname(st.name)) + '</b>' +
+      '<div class="task-head"><b class="task-title">' + (def.art ? '<span class="task-emoji">' + taskArt(def.art) + '</span>' : '') + E(lname(st.name)) + '</b>' +
       '<button class="task-close" type="button">' + F.icon('cross') + ' ' + E(t('taskCancel')) + '</button></div>' +
       '<div class="task-hint">' + E(t(TASK_HINTS[def.type] || 'taskHintHold')) + '</div>' +
       '<div class="task-body"></div></div>';
@@ -1210,7 +1244,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   }
 
   function buildTaskHold(def, body, ui, finish) {
-    body.innerHTML = '<div class="tk-hold-item" id="tkHoldItem">' + (def.emoji || '⭐') + '</div>' +
+    body.innerHTML = '<div class="tk-hold-item" id="tkHoldItem">' + taskArt(def.art) + '</div>' +
       '<div class="tk-bar"><i id="tkHoldFill"></i></div>' +
       '<button type="button" class="tk-big-btn" id="tkHoldBtn">' + E(t('taskHoldBtn')) + '</button>';
     const item = body.querySelector('#tkHoldItem');
@@ -1246,7 +1280,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
   function buildTaskMash(def, body, ui, finish) {
     const need = def.need || 10;
-    body.innerHTML = '<div class="tk-hold-item" id="tkMashItem">' + (def.emoji || '⭐') + '</div>' +
+    body.innerHTML = '<div class="tk-hold-item" id="tkMashItem">' + taskArt(def.art) + '</div>' +
       '<div class="tk-bar"><i id="tkMashFill"></i></div>' +
       '<button type="button" class="tk-big-btn" id="tkMashBtn">' + E(t('taskMashBtn')) + '</button>';
     const item = body.querySelector('#tkMashItem');
@@ -1272,7 +1306,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'tk-tap-item';
-      b.innerHTML = isObj ? '<span class="tk-ball" style="background:' + it.bg + '">' + E(it.t) + '</span>' : it;
+      b.innerHTML = isObj ? '<span class="tk-ball" style="background:' + it.bg + '">' + E(it.t) + '</span>' : taskArt(it);
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         if (b.classList.contains('done')) return;
@@ -1288,7 +1322,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   function buildTaskDrag(def, body, ui, finish) {
     const items = def.items || [];
     body.innerHTML = '<div class="tk-drag-tray" id="tkDragTray"></div>' +
-      '<div class="tk-drop" id="tkDrop"><span class="tk-drop-ico">' + (def.target || '🎯') + '</span><span class="tk-drop-count" id="tkDropCount">0/' + items.length + '</span></div>';
+      '<div class="tk-drop" id="tkDrop"><span class="tk-drop-ico">' + taskArt(def.target) + '</span><span class="tk-drop-count" id="tkDropCount">0/' + items.length + '</span></div>';
     const tray = body.querySelector('#tkDragTray');
     const drop = body.querySelector('#tkDrop');
     const cnt = body.querySelector('#tkDropCount');
@@ -1301,7 +1335,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       const p = document.createElement('button');
       p.type = 'button';
       p.className = 'tk-piece';
-      p.innerHTML = it;
+      p.innerHTML = taskArt(it);
       p.addEventListener('pointerdown', (e) => {
         if (p.classList.contains('done')) return;
         e.preventDefault();
@@ -1348,12 +1382,17 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   function buildTaskSlider(def, body, ui, finish) {
     const zs = 0.3 + Math.random() * 0.3;
     const zw = 0.2;
-    body.innerHTML = '<div class="tk-slider-item">' + (def.emoji || '🎚️') + '</div>' +
+    body.innerHTML = '<div class="tk-slider-item">' + taskArt(def.art) + '</div>' +
       '<div class="tk-track" id="tkTrack"><span class="tk-zone" style="left:' + (zs * 100).toFixed(1) + '%;width:' + (zw * 100) + '%"></span><span class="tk-knob" id="tkKnob"></span></div>';
     const track = body.querySelector('#tkTrack');
     const knob = body.querySelector('#tkKnob');
+    const slideItem = body.querySelector('.tk-slider-item');
     let frac = 0, dragging = false;
-    const setFrac = (f) => { frac = Math.max(0, Math.min(1, f)); knob.style.left = (frac * 100) + '%'; };
+    const setFrac = (f) => {
+      frac = Math.max(0, Math.min(1, f));
+      knob.style.left = (frac * 100) + '%';
+      slideItem.style.filter = 'brightness(' + (0.6 + frac * 0.5).toFixed(2) + ') drop-shadow(0 6px 6px rgba(0,0,0,.45))';
+    };
     const evFrac = (e) => { const r = track.getBoundingClientRect(); return r.width ? (e.clientX - r.left) / r.width : 0; };
     setFrac(0);
     track.addEventListener('pointerdown', (e) => {
@@ -1437,7 +1476,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
   function buildTaskKeypad(def, body, ui, finish) {
     const code = String(Math.floor(1000 + Math.random() * 9000));
-    body.innerHTML = '<div class="tk-code-view" id="tkCodeView">' + code + '</div>' +
+    body.innerHTML = '<div class="tk-console"><div class="tk-monitor">' + taskArt('computer') + '</div>' +
+      '<div class="tk-code-view" id="tkCodeView">' + code + '</div></div>' +
       '<div class="tk-code" id="tkCode">' + code.split('').map(() => '<span></span>').join('') + '</div>' +
       '<div class="tk-pad" id="tkPad"></div>';
     const codeEl = body.querySelector('#tkCode');
