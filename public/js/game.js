@@ -40,7 +40,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     modelQueue[name].push(cb);
     if (modelQueue[name].length > 1) return;
     const loader = new GLTFLoader();
-    loader.load('/models/furniture/' + name + '.gltf?v=20261228cy', (gltf) => {
+    loader.load('/models/furniture/' + name + '.gltf?v=20261228cz', (gltf) => {
       modelCache[name] = gltf.scene;
       const q = modelQueue[name]; delete modelQueue[name];
       if (q) q.forEach(c => c(gltf.scene));

@@ -1768,7 +1768,6 @@ function finishGame(room, winner, reason) {
     if (lvl >= 500) { baseWin = 150; baseLose = 70; }
     else if (lvl >= 100) { baseWin = 100; baseLose = 50; }
     let xp = won ? baseWin : baseLose;
-    if (p.alive && p.role !== 'killer') xp += 70;
     results[id] = { role: p.role, won, alive: !!p.alive, xp };
     if (u) {
       progress(u, 'play_games', 1);
