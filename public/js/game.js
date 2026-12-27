@@ -1,4 +1,6 @@
 /* Florexia - oyun ekranı: canvas çizim, hareket, eylem, sonuç */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 (function () {
   const F = window.F;
   const MAPS = window.FLOREX_MAPS;
@@ -27,7 +29,6 @@
   const gameEl = () => document.getElementById('gameScreen');
   F.gameVisible = () => { const el = gameEl(); return !!el && !el.classList.contains('hidden'); };
 
-  const THREE = window.THREE;
   const MODEL_TARGET = { armchair:45, armchair_pillows:45, bed_double_A:45, bed_single_A:40, book_single:15, cabinet_medium:68, cabinet_medium_decorated:68, cabinet_small:55, cactus_small_A:35, chair_A:40, chair_stool:40, couch:45, couch_pillows:45, lamp_standing:90, lamp_table:45, pictureframe_large_A:50, pictureframe_small_A:30, rug_oval_A:8, rug_rectangle_A:8, shelf_B_large:90, shelf_B_small:70, table_low:28, table_medium:45, table_medium_long:45, table_small:40 };
   const MODEL_BBOX_H = { armchair:1.224, bed_double_A:1.0, bed_single_A:1.0, book_single:0.5, cabinet_medium:1.0, cabinet_medium_decorated:1.827, cabinet_small:1.0, cactus_small_A:0.552, chair_A:1.258, chair_stool:0.5, couch:1.224, couch_pillows:1.224, lamp_standing:2.52, lamp_table:1.022, pictureframe_large_A:1.2, pictureframe_small_A:0.6, rug_oval_A:0.1, rug_rectangle_A:0.1, shelf_B_large:0.4, shelf_B_small:0.4, table_low:0.5, table_medium:1.0, table_medium_long:1.0, table_small:1.0 };
   const MODEL_MINY = { armchair:0, bed_double_A:0, bed_single_A:0, book_single:-0.25, cabinet_medium:0, cabinet_medium_decorated:0, cabinet_small:0, cactus_small_A:0, chair_A:0, chair_stool:0, couch:0, couch_pillows:0, lamp_standing:0, lamp_table:-0.002, pictureframe_large_A:-0.6, pictureframe_small_A:-0.3, rug_oval_A:0, rug_rectangle_A:0, shelf_B_large:-0.1, shelf_B_small:-0.1, table_low:0, table_medium:0, table_medium_long:0, table_small:0 };
@@ -38,11 +39,11 @@
     if (!modelQueue[name]) modelQueue[name] = [];
     modelQueue[name].push(cb);
     if (modelQueue[name].length > 1) return;
-    const loader = new THREE.GLTFLoader();
-    loader.load('/models/furniture/' + name + '.gltf?v=20261228ct', (gltf) => {
+    const loader = new GLTFLoader();
+    loader.load('/models/furniture/' + name + '.gltf?v=20261228cu', (gltf) => {
       modelCache[name] = gltf.scene;
       const q = modelQueue[name]; delete modelQueue[name];
-      q.forEach(c => c(gltf.scene));
+      if (q) q.forEach(c => c(gltf.scene));
     }, undefined, () => {
       const q = modelQueue[name] || []; delete modelQueue[name];
       q.forEach(c => c(null));
