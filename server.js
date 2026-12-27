@@ -120,6 +120,13 @@ app.use('/api', (req, res, next) => {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Android APK indirme
+app.get('/Florexia.apk', (req, res) => {
+  res.type('application/vnd.android.package-archive');
+  res.setHeader('Content-Disposition', 'attachment; filename="Florexia.apk"');
+  res.sendFile(path.join(__dirname, 'dist', 'Florexia.apk'));
+});
+
 D.load();
 
 const sockets = new Map();     // userId -> Set(socket)
