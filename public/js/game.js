@@ -595,6 +595,16 @@
       ctx.strokeStyle = 'rgba(120,20,45,0.16)';
       ctx.lineWidth = 3;
       rr(ctx, r.x + 14, r.y + 14, r.w - 28, r.h - 28, 10); ctx.stroke();
+      // zemin dokusu (ince)
+      if (r.key !== 'hall') {
+        ctx.save();
+        ctx.beginPath(); rr(ctx, r.x + 10, r.y + 10, r.w - 20, r.h - 20, 10); ctx.clip();
+        ctx.strokeStyle = 'rgba(80,40,50,0.06)';
+        ctx.lineWidth = 1;
+        for (let gx = r.x + 10; gx < r.x + r.w - 10; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, r.y + 10); ctx.lineTo(gx, r.y + r.h - 10); ctx.stroke(); }
+        for (let gy = r.y + 10; gy < r.y + r.h - 10; gy += 32) { ctx.beginPath(); ctx.moveTo(r.x + 10, gy); ctx.lineTo(r.x + r.w - 10, gy); ctx.stroke(); }
+        ctx.restore();
+      }
     });
     // mobilya / dekor
     drawFurniture(fl);
@@ -621,6 +631,38 @@
       ctx.fillRect(w[0], w[1], w[2], w[3]);
       ctx.fillStyle = 'rgba(120,20,45,0.35)';
       ctx.fillRect(w[0], w[1] + w[3] - 4, w[2], 4);
+      // üst trim
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(w[0], w[1], w[2], 2);
+    });
+    // kapı çerçeveleri
+    fl.rooms.forEach(r => {
+      const sides = [
+        { name: 'n', horiz: true, x: r.x, y: r.y, len: r.w },
+        { name: 's', horiz: true, x: r.x, y: r.y + r.h - WALL, len: r.w },
+        { name: 'w', horiz: false, x: r.x, y: r.y + WALL, len: r.h - 2 * WALL },
+        { name: 'e', horiz: false, x: r.x + r.w - WALL, y: r.y + WALL, len: r.h - 2 * WALL }
+      ];
+      sides.forEach(sd => {
+        const ps = r.doors && r.doors[sd.name];
+        if (ps == null) return;
+        const arr = Array.isArray(ps) ? ps : [ps];
+        arr.forEach(p => {
+          const center = p * sd.len;
+          const half = DOOR / 2;
+          if (sd.horiz) {
+            const gx = sd.x + center - half, gy = sd.y;
+            ctx.fillStyle = '#8b5a3a'; ctx.fillRect(gx - 4, gy - 2, DOOR + 8, WALL + 4);
+            ctx.fillStyle = '#a0704a'; ctx.fillRect(gx, gy + 2, DOOR, WALL - 4);
+            ctx.fillStyle = '#6b4a3a'; ctx.fillRect(gx + DOOR / 2 - 2, gy + 2, 4, WALL - 4);
+          } else {
+            const gx = sd.x, gy = sd.y + center - half;
+            ctx.fillStyle = '#8b5a3a'; ctx.fillRect(gx - 2, gy - 4, WALL + 4, DOOR + 8);
+            ctx.fillStyle = '#a0704a'; ctx.fillRect(gx + 2, gy, WALL - 4, DOOR);
+            ctx.fillStyle = '#6b4a3a'; ctx.fillRect(gx + 2, gy + DOOR / 2 - 2, WALL - 4, 4);
+          }
+        });
+      });
     });
     // merdivenler
     fl.stairs.forEach(s => {
