@@ -44,6 +44,12 @@
         { key: 'bath', name: { tr: 'Banyo', en: 'Bathroom' }, x: 860, y: 500, w: 490, h: 330, color: '#cfe6f5', doors: { w: 0.5 } },
         { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', doors: { w: [0.29, 0.78], e: [0.29, 0.78] } }
       ],
+      obstacles: [
+        { x: 295, y: 165, r: 34 }, { x: 145, y: 290, r: 30 }, { x: 445, y: 290, r: 30 }, { x: 295, y: 260, r: 26 }, { x: 295, y: 130, r: 30 }, { x: 96, y: 200, r: 24 }, { x: 494, y: 200, r: 24 },
+        { x: 1105, y: 250, r: 34 }, { x: 1015, y: 120, r: 24 }, { x: 1195, y: 120, r: 24 },
+        { x: 295, y: 650, r: 34 }, { x: 135, y: 615, r: 24 }, { x: 220, y: 615, r: 24 }, { x: 305, y: 615, r: 24 }, { x: 390, y: 615, r: 24 }, { x: 475, y: 615, r: 24 },
+        { x: 1105, y: 665, r: 30 }, { x: 985, y: 610, r: 24 }, { x: 1225, y: 610, r: 24 }
+      ],
       stairs: [
         { x: 670, y: 730, w: 80, h: 70, to: 1, tx: 700, ty: 175, dir: 'up' },
         { x: 670, y: 120, w: 80, h: 70, to: 3, tx: 700, ty: 760, dir: 'down' }
@@ -63,9 +69,15 @@
         { key: 'study', name: { tr: 'Çalışma Odası', en: 'Study Room' }, x: 860, y: 70, w: 490, h: 300, color: '#e3e0f5', doors: { w: 0.5 } },
         { key: 'bath', name: { tr: 'Banyo', en: 'Bathroom' }, x: 50, y: 350, w: 490, h: 300, color: '#cfe6f5', doors: { e: 0.5 } },
         { key: 'guest', name: { tr: 'Misafir Odası', en: 'Guest Room' }, x: 860, y: 350, w: 490, h: 300, color: '#f0e6d8', doors: { w: 0.5 } },
-        { key: 'wc', name: { tr: 'Lavabo', en: 'Toilet' }, x: 50, y: 690, w: 490, h: 160, color: '#d9e9ee', doors: { e: 0.35 } },
-        { key: 'terrace', name: { tr: 'Teras', en: 'Terrace' }, x: 860, y: 690, w: 490, h: 160, color: '#dfe6d8', doors: { w: 0.35 } },
+
         { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', doors: { w: [0.22, 0.56, 0.86], e: [0.22, 0.56, 0.86] } }
+      ],
+      obstacles: [
+        { x: 295, y: 220, r: 30 }, { x: 96, y: 180, r: 24 }, { x: 494, y: 180, r: 24 }, { x: 295, y: 250, r: 26 }, { x: 215, y: 250, r: 24 }, { x: 375, y: 250, r: 24 },
+        { x: 1105, y: 220, r: 30 }, { x: 900, y: 180, r: 24 }, { x: 1105, y: 250, r: 26 },
+        { x: 295, y: 500, r: 26 },
+        { x: 1105, y: 500, r: 26 },
+        { x: 1080, y: 770, r: 30 }
       ],
       stairs: [
         { x: 660, y: 80, w: 80, h: 70, to: 0, tx: 640, ty: 765, dir: 'down' },
@@ -82,6 +94,12 @@
         { key: 'lounge', name: { tr: 'Çatı Salonu', en: 'Lounge' }, x: 860, y: 470, w: 490, h: 290, color: '#efe0c8', doors: { w: 0.48 } },
         { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', doors: { w: [0.28, 0.7], e: [0.28, 0.7] } }
       ],
+      obstacles: [
+        { x: 295, y: 260, r: 34 }, { x: 235, y: 430, r: 24 }, { x: 355, y: 430, r: 24 },
+        { x: 1105, y: 260, r: 34 },
+        { x: 295, y: 615, r: 26 },
+        { x: 1105, y: 615, r: 26 }
+      ],
       stairs: [{ x: 630, y: 740, w: 80, h: 70, to: 1, tx: 730, ty: 700, dir: 'down' }],
       spawns: []
     },
@@ -91,6 +109,10 @@
         { key: 'bodrum', name: { tr: 'Bodrum', en: 'Basement' }, x: 50, y: 70, w: 540, h: 760, color: '#c8bfb5', doors: { e: 0.5 } },
         { key: 'hall', name: { tr: 'Koridor', en: 'Hallway' }, x: 610, y: 50, w: 180, h: 800, color: '#e8dcc8', doors: { w: [0.5], e: [0.5] } },
         { key: 'bodrum2', name: { tr: 'Depo', en: 'Storage' }, x: 810, y: 70, w: 540, h: 760, color: '#d8d0c8', doors: { w: 0.5 } }
+      ],
+      obstacles: [
+        { x: 320, y: 450, r: 30 }, { x: 240, y: 180, r: 26 }, { x: 240, y: 230, r: 26 }, { x: 240, y: 280, r: 26 },
+        { x: 1080, y: 450, r: 30 }
       ],
       stairs: [{ x: 660, y: 80, w: 80, h: 70, to: 0, tx: 640, ty: 765, dir: 'up' }],
       spawns: []

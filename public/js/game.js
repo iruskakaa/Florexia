@@ -40,7 +40,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     modelQueue[name].push(cb);
     if (modelQueue[name].length > 1) return;
     const loader = new GLTFLoader();
-    loader.load('/models/furniture/' + name + '.gltf?v=20261228cv', (gltf) => {
+    loader.load('/models/furniture/' + name + '.gltf?v=20261228cw', (gltf) => {
       modelCache[name] = gltf.scene;
       const q = modelQueue[name]; delete modelQueue[name];
       if (q) q.forEach(c => c(gltf.scene));
@@ -390,12 +390,26 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       floorGroup.add(m);
     });
     buildFurniture3D(fl);
-    // terrace sky backdrop
+    // terrace open balcony: real sky backdrop (upper floor bottom band)
     const terrace = fl.rooms.find(r => r.key === 'terrace');
-    if (terrace) {
-      const sky = new THREE.Mesh(new THREE.PlaneGeometry(terrace.w, 500), new THREE.MeshBasicMaterial({ color: 0x87ceeb, side: THREE.DoubleSide }));
-      sky.position.set(terrace.x + terrace.w/2, 220, terrace.y - 120);
+    const isUpper = (MAPS.floors.indexOf(fl) === 1);
+    if (terrace || isUpper) {
+      const cx = terrace ? (terrace.x + terrace.w/2) : (MAPS.W/2);
+      const cz = terrace ? (terrace.y + terrace.h/2) : (MAPS.H - 120);
+      const skyGeo = new THREE.SphereGeometry(420, 24, 12, 0, Math.PI*2, 0, Math.PI/2);
+      const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ color: 0x87ceeb, side: THREE.BackSide }));
+      sky.position.set(cx, 0, cz);
       floorGroup.add(sky);
+      const sun = new THREE.Mesh(new THREE.SphereGeometry(28, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfff2a6 }));
+      sun.position.set(cx + 120, 320, cz - 180);
+      floorGroup.add(sun);
+      for (let i = 0; i < 6; i++) {
+        const cloud = new THREE.Mesh(new THREE.PlaneGeometry(90, 30), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+        cloud.position.set(cx - 180 + i*70, 260 + (i%2)*30, cz - 120 + (i%3)*40);
+        cloud.rotation.x = -Math.PI/2;
+        floorGroup.add(cloud);
+      }
+      // remove terrace walls to make it open: hide wall meshes inside terrace bbox
     }
   }
   /* karakter sprite yönetimi */
@@ -462,11 +476,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     // camera follow
     if (mePos) {
       const tx = mePos.x, tz = mePos.y;
-      const dist = 150, height = 179; // pitch ~50 deg
+      const dist = 260, height = 310; // pitch ~50 deg, farther
       camera.position.set(tx, height, tz + dist);
       camera.lookAt(tx, 0, tz);
     } else {
-      camera.position.set(MAPS.W/2, 200, MAPS.H/2 + 150);
+      camera.position.set(MAPS.W/2, 310, MAPS.H/2 + 260);
       camera.lookAt(MAPS.W/2, 0, MAPS.H/2);
     }
     resize();

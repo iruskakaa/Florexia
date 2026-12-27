@@ -1534,6 +1534,13 @@ function hitsWall(floor, x, y, r) {
       if (dx * dx + dy * dy < rr2 * rr2) return true;
     }
   }
+  if (floor.obstacles) {
+    for (let i = 0; i < floor.obstacles.length; i++) {
+      const c = floor.obstacles[i];
+      const dx = x - c.x, dy = y - c.y, rr2 = c.r + r;
+      if (dx * dx + dy * dy < rr2 * rr2) return true;
+    }
+  }
   return false;
 }
 
