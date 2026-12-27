@@ -15,6 +15,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   let meId = null;
   let keys = { up: false, down: false, left: false, right: false };
   let localCd = 0;
+  let taskUI = null;
   let feed = [];
   let endedAt = 0;
   let resultShown = false;
@@ -108,6 +109,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     if (F.resetJoy) F.resetJoy();
     localCd = 0; feed = []; endedAt = 0; resultShown = false;
     closeMeetingUI();
+    closeTaskUI();
     view.players = []; view.pos = {}; view.guns = []; view.bodies = []; view.alive = []; view.meeting = null; view.state = 'playing'; view.timeLeft = 0;
     view.tasks = []; view.progress = { done: 0, total: 0 }; view.emergencyReady = false;
     view.result = null; view.reason = ''; view.results = null; view.walk = {}; view.moving = {};
@@ -134,6 +136,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     keys = { up: false, down: false, left: false, right: false };
     if (F.resetJoy) F.resetJoy();
     closeMeetingUI();
+    closeTaskUI();
     view.players = []; view.pos = {}; view.guns = []; view.bodies = []; view.alive = []; view.meeting = null; view.results = null; view.result = null; view.walk = {}; view.moving = {};
     view.tasks = []; view.progress = { done: 0, total: 0 }; view.emergencyReady = false;
     resultShown = false;
@@ -146,7 +149,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     F.socket.emit('game:input', payload);
   }
   function doAction() {
-    if (!F.gameVisible()) return;
+    if (!F.gameVisible() || taskUI) return;
     if (view.meeting || localCd > 0) return;
     const meP = view.players.find(p => p.id === meId);
     if (!meP || !meP.a || view.state !== 'playing') return;
@@ -160,8 +163,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     // Görev noktası: masum/şerif görevi tamamlar (katil sahte görev yapamaz).
     const st = r !== 'killer' ? nearStation() : null;
     if (st) {
-      if (F.socket) F.socket.emit('game:task', { taskId: st.id });
-      localCd = 0.8;
+      openTaskUI(st);
       return;
     }
     if (!r || r === 'innocent') return;
@@ -965,7 +967,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     const meP = view.players.find(p => p.id === meId);
     const inMeeting = !!view.meeting;
     if (btn) {
-      const aliveMe = !!(meP && meP.a && view.state === 'playing' && !inMeeting);
+      const aliveMe = !!(meP && meP.a && view.state === 'playing' && !inMeeting && !taskUI);
       let show = false, cls = 'action-btn', html = '';
       if (aliveMe) {
         if (r !== 'killer' && view.emergencyReady && nearButton()) {
@@ -1112,6 +1114,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     if (view.meeting && !prevMeeting) openMeetingUI();
     else if (!view.meeting && prevMeeting) closeMeetingUI();
     else if (view.meeting) syncMeetingUI();
+    if (taskUI) {
+      const tk = (view.tasks || []).find(x => x.id === taskUI.taskId);
+      const mp = view.players.find(p => p.id === meId);
+      if (view.meeting || view.state !== 'playing' || !mp || !mp.a || (tk && tk.done)) closeTaskUI();
+    }
     const seen = new Set();
     view.players.forEach(p => {
       seen.add(p.id);
@@ -1138,6 +1145,328 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       const st = (MAPS.tasks || []).find(x => x.id === ev.taskId);
       if (st) addFeed(t('taskDone', { name: lname(st.name) }));
     }
+  }
+
+  /* ---------- görev mini oyunları (Among Us tarzı kısa görevler) ---------- */
+  const TASK_GAMES = {
+    t_dishes:  { type: 'hold',   emoji: '🍽️', speed: 0.5, bg: '#1f6fb2' },
+    t_fruit:   { type: 'tap',    bg: '#2a8f4f', items: ['🍎', '🍌', '🍓', '🍇', '🍉', '🍊'] },
+    t_trash:   { type: 'drag',   bg: '#5a4630', items: ['🥫', '🧃', '🍌', '📦'], target: '🗑️' },
+    t_tv:      { type: 'slider', emoji: '📺', bg: '#3b3b8f' },
+    t_laundry: { type: 'drag',   bg: '#2a7a8f', items: ['👕', '👖', '🧦'], target: '🌀' },
+    t_wires:   { type: 'wires',  bg: '#4a2a6a', colors: ['#ff5252', '#ffd740', '#40c4ff', '#69f0ae'] },
+    t_bulb:    { type: 'slider', emoji: '💡', bg: '#8f7a1a' },
+    t_crate:   { type: 'drag',   bg: '#7a5a2a', items: ['📦', '📦', '📦'], target: '🚚' },
+    t_computer:{ type: 'keypad', emoji: '🖥️', bg: '#27486a' },
+    t_pool:    { type: 'tap',    bg: '#1f6f4a', items: [
+      { t: '1', bg: '#f5c542' }, { t: '2', bg: '#2a69d6' }, { t: '3', bg: '#e0453a' },
+      { t: '4', bg: '#7a3fb0' }, { t: '5', bg: '#e07a1f' }, { t: '6', bg: '#2f9e44' } ] },
+    t_arcade:  { type: 'mash',   emoji: '🕹️', bg: '#6a2a8f', need: 12 },
+    t_vending: { type: 'drag',   bg: '#8f2a4a', items: ['🥤', '🍫', '🍪'], target: '🏪' },
+    t_serve:   { type: 'drag',   bg: '#8f5a1a', items: ['🍔', '🍕', '🥗'], target: '🍽️' },
+    t_popcorn: { type: 'hold',   emoji: '🍿', speed: 0.45, bg: '#8f3a1a' }
+  };
+  const TASK_HINTS = { hold: 'taskHintHold', mash: 'taskHintMash', tap: 'taskHintTap', drag: 'taskHintDrag', slider: 'taskHintSlider', wires: 'taskHintWires', keypad: 'taskHintKeypad' };
+
+  function closeTaskUI() {
+    const ui = taskUI;
+    if (!ui) return;
+    taskUI = null;
+    if (ui.raf) cancelAnimationFrame(ui.raf);
+    (ui.cleanups || []).forEach(fn => { try { fn(); } catch (e) { /* yok */ } });
+    if (ui.root && ui.root.parentNode) ui.root.parentNode.removeChild(ui.root);
+  }
+
+  function openTaskUI(st) {
+    const game = gameEl();
+    if (!game || !st) return;
+    closeTaskUI();
+    const def = TASK_GAMES[st.id] || { type: 'hold', emoji: '⭐', speed: 0.5, bg: '#2a4a7a' };
+    keys = { up: false, down: false, left: false, right: false };
+    if (F.resetJoy) F.resetJoy();
+    sendInput(false);
+    const root = document.createElement('div');
+    root.id = 'taskOverlay';
+    root.className = 'task-overlay';
+    root.innerHTML = '<div class="task-card">' +
+      '<div class="task-head"><b class="task-title">' + (def.emoji ? '<span class="task-emoji">' + def.emoji + '</span>' : '') + E(lname(st.name)) + '</b>' +
+      '<button class="task-close" type="button">' + F.icon('cross') + ' ' + E(t('taskCancel')) + '</button></div>' +
+      '<div class="task-hint">' + E(t(TASK_HINTS[def.type] || 'taskHintHold')) + '</div>' +
+      '<div class="task-body"></div></div>';
+    const ui = { taskId: st.id, root, raf: 0, finished: false, cleanups: [] };
+    const finish = () => {
+      if (ui.finished) return;
+      ui.finished = true;
+      closeTaskUI();
+      localCd = 0.8;
+      if (F.socket) F.socket.emit('game:task', { taskId: st.id });
+    };
+    taskUI = ui;
+    game.appendChild(root);
+    root.querySelector('.task-close').addEventListener('click', () => closeTaskUI());
+    const body = root.querySelector('.task-body');
+    const builder = { hold: buildTaskHold, mash: buildTaskMash, tap: buildTaskTap, drag: buildTaskDrag, slider: buildTaskSlider, wires: buildTaskWires, keypad: buildTaskKeypad }[def.type] || buildTaskHold;
+    builder(def, body, ui, finish);
+  }
+
+  function buildTaskHold(def, body, ui, finish) {
+    body.innerHTML = '<div class="tk-hold-item" id="tkHoldItem">' + (def.emoji || '⭐') + '</div>' +
+      '<div class="tk-bar"><i id="tkHoldFill"></i></div>' +
+      '<button type="button" class="tk-big-btn" id="tkHoldBtn">' + E(t('taskHoldBtn')) + '</button>';
+    const item = body.querySelector('#tkHoldItem');
+    const fill = body.querySelector('#tkHoldFill');
+    const btn = body.querySelector('#tkHoldBtn');
+    let holding = false, p = 0, last = 0;
+    const setHold = (v) => { holding = v; btn.classList.toggle('down', v); };
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (err) { /* yok */ }
+      setHold(true);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => btn.addEventListener(ev, () => setHold(false)));
+    const tick = (ts) => {
+      if (!taskUI || taskUI !== ui) return;
+      const nowMs = performance.now();
+      const dt = last ? Math.min(0.25, (nowMs - last) / 1000) : 0.016;
+      last = nowMs;
+      const ts2 = nowMs;
+      if (holding) {
+        p = Math.min(1, p + dt * (def.speed || 0.5));
+        fill.style.width = (p * 100).toFixed(1) + '%';
+        item.classList.add('scrub');
+        item.style.setProperty('--rot', (Math.sin(ts2 * 0.02) * 9).toFixed(1) + 'deg');
+        if (p >= 1) { finish(); return; }
+      } else {
+        item.classList.remove('scrub');
+      }
+      ui.raf = requestAnimationFrame(tick);
+    };
+    ui.raf = requestAnimationFrame(tick);
+  }
+
+  function buildTaskMash(def, body, ui, finish) {
+    const need = def.need || 10;
+    body.innerHTML = '<div class="tk-hold-item" id="tkMashItem">' + (def.emoji || '⭐') + '</div>' +
+      '<div class="tk-bar"><i id="tkMashFill"></i></div>' +
+      '<button type="button" class="tk-big-btn" id="tkMashBtn">' + E(t('taskMashBtn')) + '</button>';
+    const item = body.querySelector('#tkMashItem');
+    const fill = body.querySelector('#tkMashFill');
+    const btn = body.querySelector('#tkMashBtn');
+    let n = 0;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      n++;
+      fill.style.width = Math.min(100, (n / need) * 100) + '%';
+      item.classList.remove('pop'); void item.offsetWidth; item.classList.add('pop');
+      if (n >= need) finish();
+    });
+  }
+
+  function buildTaskTap(def, body, ui, finish) {
+    const items = def.items || [];
+    body.innerHTML = '<div class="tk-tap-grid" id="tkTapGrid"></div>';
+    const grid = body.querySelector('#tkTapGrid');
+    let left = items.length;
+    items.forEach((it) => {
+      const isObj = it && typeof it === 'object';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tk-tap-item';
+      b.innerHTML = isObj ? '<span class="tk-ball" style="background:' + it.bg + '">' + E(it.t) + '</span>' : it;
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (b.classList.contains('done')) return;
+        b.classList.add('done');
+        b.innerHTML = '<span class="tk-tick">✓</span>';
+        left--;
+        if (left <= 0) finish();
+      });
+      grid.appendChild(b);
+    });
+  }
+
+  function buildTaskDrag(def, body, ui, finish) {
+    const items = def.items || [];
+    body.innerHTML = '<div class="tk-drag-tray" id="tkDragTray"></div>' +
+      '<div class="tk-drop" id="tkDrop"><span class="tk-drop-ico">' + (def.target || '🎯') + '</span><span class="tk-drop-count" id="tkDropCount">0/' + items.length + '</span></div>';
+    const tray = body.querySelector('#tkDragTray');
+    const drop = body.querySelector('#tkDrop');
+    const cnt = body.querySelector('#tkDropCount');
+    let placed = 0;
+    const inDrop = (x, y) => {
+      const r = drop.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+    items.forEach((it) => {
+      const p = document.createElement('button');
+      p.type = 'button';
+      p.className = 'tk-piece';
+      p.innerHTML = it;
+      p.addEventListener('pointerdown', (e) => {
+        if (p.classList.contains('done')) return;
+        e.preventDefault();
+        const r = p.getBoundingClientRect();
+        const offX = e.clientX - r.left, offY = e.clientY - r.top;
+        const w = r.width, h = r.height;
+        p.classList.add('dragging');
+        p.style.position = 'fixed';
+        p.style.width = w + 'px';
+        p.style.height = h + 'px';
+        p.style.left = r.left + 'px';
+        p.style.top = r.top + 'px';
+        p.style.margin = '0';
+        try { p.setPointerCapture(e.pointerId); } catch (err) { /* yok */ }
+        const move = (ev) => {
+          ev.preventDefault();
+          p.style.left = (ev.clientX - offX) + 'px';
+          p.style.top = (ev.clientY - offY) + 'px';
+          drop.classList.toggle('over', inDrop(ev.clientX, ev.clientY));
+        };
+        const up = (ev) => {
+          p.removeEventListener('pointermove', move);
+          p.removeEventListener('pointerup', up);
+          p.removeEventListener('pointercancel', up);
+          drop.classList.remove('over');
+          const over = inDrop(ev.clientX, ev.clientY);
+          p.classList.remove('dragging');
+          p.style.cssText = '';
+          if (over) {
+            p.classList.add('done');
+            placed++;
+            cnt.textContent = placed + '/' + items.length;
+            if (placed >= items.length) finish();
+          }
+        };
+        p.addEventListener('pointermove', move);
+        p.addEventListener('pointerup', up);
+        p.addEventListener('pointercancel', up);
+      });
+      tray.appendChild(p);
+    });
+  }
+
+  function buildTaskSlider(def, body, ui, finish) {
+    const zs = 0.3 + Math.random() * 0.3;
+    const zw = 0.2;
+    body.innerHTML = '<div class="tk-slider-item">' + (def.emoji || '🎚️') + '</div>' +
+      '<div class="tk-track" id="tkTrack"><span class="tk-zone" style="left:' + (zs * 100).toFixed(1) + '%;width:' + (zw * 100) + '%"></span><span class="tk-knob" id="tkKnob"></span></div>';
+    const track = body.querySelector('#tkTrack');
+    const knob = body.querySelector('#tkKnob');
+    let frac = 0, dragging = false;
+    const setFrac = (f) => { frac = Math.max(0, Math.min(1, f)); knob.style.left = (frac * 100) + '%'; };
+    const evFrac = (e) => { const r = track.getBoundingClientRect(); return r.width ? (e.clientX - r.left) / r.width : 0; };
+    setFrac(0);
+    track.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dragging = true;
+      track.classList.add('drag');
+      try { track.setPointerCapture(e.pointerId); } catch (err) { /* yok */ }
+      setFrac(evFrac(e));
+    });
+    track.addEventListener('pointermove', (e) => { if (!dragging) return; e.preventDefault(); setFrac(evFrac(e)); });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      track.classList.remove('drag');
+      if (frac >= zs && frac <= zs + zw) finish();
+      else {
+        track.classList.add('bad');
+        setTimeout(() => track.classList.remove('bad'), 320);
+        setFrac(0);
+      }
+    };
+    track.addEventListener('pointerup', end);
+    track.addEventListener('pointercancel', end);
+    track.addEventListener('lostpointercapture', end);
+  }
+
+  function buildTaskWires(def, body, ui, finish) {
+    const colors = def.colors || ['#ff5252', '#ffd740', '#40c4ff', '#69f0ae'];
+    const leftOrder = colors.map((c, i) => i);
+    const rightOrder = colors.map((c, i) => i).sort(() => Math.random() - 0.5);
+    if (rightOrder.every((v, i) => v === i)) rightOrder.reverse();
+    body.innerHTML = '<div class="tk-wires" id="tkWires"><svg class="tk-wire-svg" id="tkWireSvg"></svg>' +
+      '<div class="tk-wire-col" id="tkWL"></div><div class="tk-wire-col" id="tkWR"></div></div>';
+    const wrap = body.querySelector('#tkWires');
+    const svg = body.querySelector('#tkWireSvg');
+    const colL = body.querySelector('#tkWL'), colR = body.querySelector('#tkWR');
+    let sel = null, count = 0;
+    const addDot = (col, ci, side) => {
+      const d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'tk-wire-dot';
+      d.dataset.c = ci; d.dataset.side = side;
+      d.style.background = colors[ci];
+      d.addEventListener('pointerdown', (e) => { e.preventDefault(); onDot(d); });
+      col.appendChild(d);
+    };
+    const connect = (a, b) => {
+      const wr = wrap.getBoundingClientRect();
+      const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      ln.setAttribute('x1', ar.left + ar.width / 2 - wr.left);
+      ln.setAttribute('y1', ar.top + ar.height / 2 - wr.top);
+      ln.setAttribute('x2', br.left + br.width / 2 - wr.left);
+      ln.setAttribute('y2', br.top + br.height / 2 - wr.top);
+      ln.setAttribute('stroke', colors[Number(a.dataset.c)]);
+      ln.setAttribute('stroke-width', '7');
+      ln.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(ln);
+      a.classList.add('done'); b.classList.add('done');
+    };
+    const onDot = (d) => {
+      if (d.classList.contains('done')) return;
+      if (!sel) { sel = d; d.classList.add('sel'); return; }
+      if (sel === d) { d.classList.remove('sel'); sel = null; return; }
+      if (sel.dataset.side === d.dataset.side) { sel.classList.remove('sel'); sel = d; d.classList.add('sel'); return; }
+      if (sel.dataset.c === d.dataset.c) {
+        const a = sel; a.classList.remove('sel'); sel = null;
+        connect(a, d);
+        count++;
+        if (count >= colors.length) finish();
+      } else {
+        const s = sel; sel = null;
+        s.classList.remove('sel');
+        d.classList.add('bad');
+        setTimeout(() => d.classList.remove('bad'), 320);
+      }
+    };
+    leftOrder.forEach(i => addDot(colL, i, 'l'));
+    rightOrder.forEach(i => addDot(colR, i, 'r'));
+  }
+
+  function buildTaskKeypad(def, body, ui, finish) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    body.innerHTML = '<div class="tk-code-view" id="tkCodeView">' + code + '</div>' +
+      '<div class="tk-code" id="tkCode">' + code.split('').map(() => '<span></span>').join('') + '</div>' +
+      '<div class="tk-pad" id="tkPad"></div>';
+    const codeEl = body.querySelector('#tkCode');
+    const slots = codeEl.children;
+    const pad = body.querySelector('#tkPad');
+    let entered = '';
+    const reset = () => { entered = ''; Array.prototype.forEach.call(slots, s => { s.textContent = ''; s.classList.remove('ok'); }); };
+    const press = (ch) => {
+      if (ch === 'C') { reset(); return; }
+      if (entered.length >= code.length) return;
+      if (code[entered.length] === ch) {
+        entered += ch;
+        slots[entered.length - 1].textContent = ch;
+        slots[entered.length - 1].classList.add('ok');
+        if (entered.length === code.length) finish();
+      } else {
+        reset();
+        codeEl.classList.remove('bad'); void codeEl.offsetWidth; codeEl.classList.add('bad');
+        setTimeout(() => codeEl.classList.remove('bad'), 320);
+      }
+    };
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'C'].forEach((k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tk-key' + (k === '' ? ' blank' : '');
+      b.textContent = k;
+      if (k !== '') b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(k); });
+      pad.appendChild(b);
+    });
   }
 
   /* ---------- toplantı arayüzü ---------- */
@@ -1248,6 +1577,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
   function onKeyDown(e) {
     if (!F.gameVisible()) return;
+    if (taskUI) { if (e.code === 'Escape') closeTaskUI(); if (!/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) e.preventDefault(); return; }
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     const k = KEYMAP[e.code];
     if (k) { if (!keys[k]) { keys[k] = true; sendInput(false); } e.preventDefault(); return; }
@@ -1255,7 +1585,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     if (e.code === 'KeyR' && !e.repeat) { tryReport(); e.preventDefault(); }
   }
   function onKeyUp(e) {
-    if (!F.gameVisible()) return;
+    if (!F.gameVisible() || taskUI) return;
     const k = KEYMAP[e.code];
     if (k) { keys[k] = false; sendInput(false); }
   }
