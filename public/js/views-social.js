@@ -213,7 +213,7 @@
         const from = map[g.from] || { id: g.from, name: g.fromName || '?' };
         return '<div class="gl-row" data-act="view" data-id="' + E(g.from || '') + '">' + F.avatar(from, 34) +
           '<div class="gl-mid"><b>' + E(from.name || g.fromName || '?') + '</b><span class="muted small">' + E(lname(gd.name)) + ' • ' + E(F.fmtDate(g.ts, true)) + '</span></div>' +
-          '<span class="gl-ic">' + F.icon(gd.icon) + '</span></div>';
+          '<span class="gl-ic">' + F.giftIcon(gd) + '</span></div>';
       }).join('') + '</div>';
     } else {
       h += '<p class="muted">' + E(t('noGifts')) + '</p>';
@@ -223,7 +223,7 @@
       h += '<p class="muted small">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + ' • ' + E(t('giftSendHint')) + '</p>' +
         '<div class="gift-grid">' + giftDefs.map(g =>
           '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-act="send-gift" data-gift="' + E(g.id) + '">' +
-          '<span class="gi">' + F.icon(g.icon) + '</span><span>' + E(lname(g.name)) + '</span>' +
+          '<span class="gi">' + F.giftIcon(g) + '</span><span>' + E(lname(g.name)) + '</span>' +
           '<span class="price">' + F.icon('diamond') + ' ' + g.price + '</span><span class="muted small">+' + g.fame + ' ' + F.icon('fame') + '</span></button>').join('') + '</div>';
     }
     h += '</section>';
@@ -832,7 +832,7 @@
       '<p class="muted small">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</p>' +
       '<div class="gift-grid">' + gifts.map(g =>
         '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-gift="' + E(g.id) + '">' +
-        '<span class="gi">' + F.icon(g.icon) + '</span><span>' + E(lname(g.name)) + '</span>' +
+        '<span class="gi">' + F.giftIcon(g) + '</span><span>' + E(lname(g.name)) + '</span>' +
         '<span class="price">' + F.icon('diamond') + ' ' + g.price + '</span><span class="muted small">+' + g.fame + ' ' + F.icon('fame') + '</span></button>').join('') + '</div>' +
       '<div class="row end"><button class="btn ghost" data-close>' + E(t('close')) + '</button></div>'
     );

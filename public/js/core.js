@@ -369,6 +369,12 @@
   };
 
   /* ---- Hediye animasyonu (ekran katmanı) ---- */
+  F.giftIcon = (g, cls) => {
+    if (typeof g === 'string') g = (F.giftItem && F.giftItem(g)) || { icon: g };
+    if (!g) return F.icon('gift');
+    if (g.img) return '<img class="ic gift-pic' + (cls ? ' ' + cls : '') + '" src="' + F.esc(g.img) + '?v=1" alt="">';
+    return F.icon(g.icon || 'gift');
+  };
   F.giftAnim = (from, gift, to) => {
     const layer = document.getElementById('giftLayer');
     if (!layer) return;
@@ -377,7 +383,7 @@
     el.innerHTML =
       '<div class="ga-card">' +
       F.avatar(from, 54, 'ga-av') +
-      '<div class="ga-mid"><div class="ga-gift">' + F.icon(gift.icon || 'gift') + '</div>' +
+      '<div class="ga-mid"><div class="ga-gift">' + F.giftIcon(gift) + '</div>' +
       '<div class="ga-text"><b>' + F.esc(from.name || '') + '</b> → <b>' + F.esc(to ? to.name : '') + '</b><br><span>' + F.esc(lname(gift.name)) + ' +' + (gift.fame || 0) + ' ' + F.icon('fame') + '</span></div></div>' +
       '</div>';
     layer.appendChild(el);

@@ -563,7 +563,25 @@ api.post('/stories/:id/like', auth, (req, res) => {
 });
 
 /* ----- Hediye ----- */
-function applyGift(sender, receiver, gift) {
+function giftAnimGift(gift) {
+  return { id: gift.id, icon: gift.icon, img: gift.img || '', name: gift.name, price: gift.price, fame: gift.fame };
+}
+/* Odadaki herkese hediye animasyonunu gönderir (exceptIds: animasyonu zaten gören kullanıcılar). */
+function emitRoomGiftAnim(room, sender, receiver, gift, exceptIds) {
+  if (!room) return;
+  const socks = io.sockets.adapter.rooms.get('room:' + room.code);
+  if (!socks) return;
+  const payload = { from: miniUser(sender), to: miniUser(receiver), gift: giftAnimGift(gift), ts: now() };
+  for (const sid of socks) {
+    const s = io.sockets.sockets.get(sid);
+    if (!s) continue;
+    const uid = s.data && s.data.userId;
+    if (exceptIds && exceptIds.includes(uid)) continue;
+    s.emit('giftanim', payload);
+  }
+}
+function applyGift(sender, receiver, gift, opts) {
+  opts = opts || {};
   if (!gift || D.catOf(gift.id) !== 'gift') return { error: 'BAD_GIFT' };
   if (sender.id === receiver.id) return { error: 'SELF' };
   if (blockedEither(sender, receiver)) return { error: 'BLOCKED' };
@@ -577,8 +595,8 @@ function applyGift(sender, receiver, gift) {
   addXp(receiver, Math.max(5, Math.round(gift.fame / 2)));
   progress(sender, 'send_gifts', 1);
   D.save(); pushMe(sender); pushMe(receiver);
-  const info = { from: miniUser(sender), gift: { id: gift.id, icon: gift.icon, name: gift.name, price: gift.price, fame: gift.fame } };
-  notify(receiver.id, { type: 'gift', ...info });
+  const info = { from: miniUser(sender), gift: giftAnimGift(gift) };
+  if (!opts.skipNotify) notify(receiver.id, { type: 'gift', ...info });
   return { ok: true, info };
 }
 
@@ -588,6 +606,12 @@ api.post('/gift', auth, (req, res) => {
   const gift = D.SHOP_BY_ID[req.body.giftId];
   const out = applyGift(req.user, r, gift);
   if (out.error) return res.status(400).json({ error: out.error });
+  /* Odadayken atılan hediye, odadaki herkesin ekranında animasyonla çıkar. */
+  const sRoom = roomOfUser(req.user.id);
+  const rRoom = roomOfUser(r.id);
+  const except = [req.user.id, r.id];
+  if (sRoom) emitRoomGiftAnim(sRoom, req.user, r, gift, except);
+  if (rRoom && rRoom !== sRoom) emitRoomGiftAnim(rRoom, req.user, r, gift, except);
   res.json({ ok: true, user: pub(req.user) });
 });
 
@@ -2068,10 +2092,10 @@ io.on('connection', (socket) => {
     if (!room.players.some(p => p.userId === data.toUserId)) return;
     const r = getUser(data.toUserId);
     const gift = D.SHOP_BY_ID[data.giftId];
-    const out = applyGift(u, r, gift);
+    const out = applyGift(u, r, gift, { skipNotify: true });
     if (out.error) { socket.emit('toast', { error: out.error }); return; }
     broadcastRoom(room);
-    io.to('room:' + room.code).emit('giftanim', { from: miniUser(u), to: miniUser(r), gift: { id: gift.id, icon: gift.icon, name: gift.name, fame: gift.fame }, ts: now() });
+    emitRoomGiftAnim(room, u, r, gift);
   }));
 
   socket.on('room:invite', withUser((u, data) => {

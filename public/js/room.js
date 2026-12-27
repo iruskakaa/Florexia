@@ -351,7 +351,7 @@
     const gifts = (F.catalog && F.catalog.gifts) || [];
     const m = F.modal('<h3>' + F.icon('gift') + ' ' + E(t('giftTo', { name: target.name })) + '</h3>' +
       '<p class="muted small">' + F.icon('diamond') + ' ' + F.fmt(F.me.diamonds) + '</p>' +
-      '<div class="gift-grid">' + gifts.map(g => '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-rgift="' + E(g.id) + '"><span class="gi">' + F.icon(g.icon) + '</span><span>' + E(lname(g.name)) + '</span><span class="price">' + F.icon('diamond') + ' ' + g.price + '</span><span class="muted small">+' + g.fame + ' ' + F.icon('fame') + '</span></button>').join('') + '</div>' +
+      '<div class="gift-grid">' + gifts.map(g => '<button class="gift-item ' + (F.me.diamonds < g.price ? 'poor' : '') + '" data-rgift="' + E(g.id) + '"><span class="gi">' + F.giftIcon(g) + '</span><span>' + E(lname(g.name)) + '</span><span class="price">' + F.icon('diamond') + ' ' + g.price + '</span><span class="muted small">+' + g.fame + ' ' + F.icon('fame') + '</span></button>').join('') + '</div>' +
       '<div class="row end"><button class="btn ghost" data-close>' + E(t('close')) + '</button></div>');
     m.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]')) return F.closeModal();
