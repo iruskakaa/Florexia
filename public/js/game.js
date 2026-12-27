@@ -8,7 +8,7 @@
   const ICO = {};
   function icoImg(name) { if (!ICO[name]) { const im = new Image(); im.src = '/img/icons/' + name + '.svg?v=1'; ICO[name] = im; } return ICO[name]; }
   function drawIco(name, x, y, size) { const im = icoImg(name); if (im.complete && im.naturalWidth) ctx.drawImage(im, x - size / 2, y - size / 2, size, size); }
-  let canvas, ctx, dpr = 1;
+  let canvas, renderer, scene, camera, dpr = 1;
   let running = false, rafId = 0, lastTs = 0;
   let meId = null;
   let keys = { up: false, down: false, left: false, right: false };
@@ -27,11 +27,55 @@
   const gameEl = () => document.getElementById('gameScreen');
   F.gameVisible = () => { const el = gameEl(); return !!el && !el.classList.contains('hidden'); };
 
+  const THREE = window.THREE;
+  const MODEL_TARGET = { armchair:45, armchair_pillows:45, bed_double_A:45, bed_single_A:40, book_single:15, cabinet_medium:68, cabinet_medium_decorated:68, cabinet_small:55, cactus_small_A:35, chair_A:40, chair_stool:40, couch:45, couch_pillows:45, lamp_standing:90, lamp_table:45, pictureframe_large_A:50, pictureframe_small_A:30, rug_oval_A:8, rug_rectangle_A:8, shelf_B_large:90, shelf_B_small:70, table_low:28, table_medium:45, table_medium_long:45, table_small:40 };
+  const MODEL_BBOX_H = { armchair:1.224, bed_double_A:1.0, bed_single_A:1.0, book_single:0.5, cabinet_medium:1.0, cabinet_medium_decorated:1.827, cabinet_small:1.0, cactus_small_A:0.552, chair_A:1.258, chair_stool:0.5, couch:1.224, couch_pillows:1.224, lamp_standing:2.52, lamp_table:1.022, pictureframe_large_A:1.2, pictureframe_small_A:0.6, rug_oval_A:0.1, rug_rectangle_A:0.1, shelf_B_large:0.4, shelf_B_small:0.4, table_low:0.5, table_medium:1.0, table_medium_long:1.0, table_small:1.0 };
+  const MODEL_MINY = { armchair:0, bed_double_A:0, bed_single_A:0, book_single:-0.25, cabinet_medium:0, cabinet_medium_decorated:0, cabinet_small:0, cactus_small_A:0, chair_A:0, chair_stool:0, couch:0, couch_pillows:0, lamp_standing:0, lamp_table:-0.002, pictureframe_large_A:-0.6, pictureframe_small_A:-0.3, rug_oval_A:0, rug_rectangle_A:0, shelf_B_large:-0.1, shelf_B_small:-0.1, table_low:0, table_medium:0, table_medium_long:0, table_small:0 };
+  const modelCache = {};
+  const modelQueue = {};
+  function loadModel(name, cb) {
+    if (modelCache[name]) { cb(modelCache[name]); return; }
+    if (!modelQueue[name]) modelQueue[name] = [];
+    modelQueue[name].push(cb);
+    if (modelQueue[name].length > 1) return;
+    const loader = new THREE.GLTFLoader();
+    loader.load('/models/furniture/' + name + '.gltf?v=20261228ct', (gltf) => {
+      modelCache[name] = gltf.scene;
+      const q = modelQueue[name]; delete modelQueue[name];
+      q.forEach(c => c(gltf.scene));
+    }, undefined, () => {
+      const q = modelQueue[name] || []; delete modelQueue[name];
+      q.forEach(c => c(null));
+    });
+  }
+  let rendererInited = false;
+  function initThree() {
+    if (rendererInited) return;
+    rendererInited = true;
+    canvas = document.getElementById('gameCanvas');
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a0f14);
+    const amb = new THREE.AmbientLight(0xffffff, 0.65);
+    scene.add(amb);
+    const dir = new THREE.DirectionalLight(0xffffff, 0.75);
+    dir.position.set(300, 500, 200);
+    scene.add(dir);
+    const hemi = new THREE.HemisphereLight(0xffeedd, 0x331122, 0.35);
+    scene.add(hemi);
+    camera = new THREE.PerspectiveCamera(50, 1, 1, 8000);
+    resize();
+  }
   function resize() {
     if (!canvas) return;
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
-    canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (renderer) {
+      const w = Math.max(1, canvas.clientWidth);
+      const h = Math.max(1, canvas.clientHeight);
+      renderer.setSize(w, h, false);
+      renderer.setPixelRatio(dpr);
+      if (camera) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    }
   }
 
   function enterLandscape() {
@@ -66,8 +110,8 @@
     el.classList.remove('hidden');
     document.body.classList.add('in-game');
     enterLandscape();
+    initThree();
     canvas = document.getElementById('gameCanvas');
-    ctx = canvas.getContext('2d');
     resize();
     const res = document.getElementById('hudResult');
     if (res) { res.classList.add('hidden'); res.innerHTML = ''; }
@@ -126,337 +170,260 @@
     c.closePath();
   }
 
-  /* ---------- mobilya / dekor: KayKit Furniture Bits (3D, non-pixel) ---------- */
-  const FURN = {};
-  function furnImg(name) { if (!FURN[name]) { const im = new Image(); im.src = '/img/furniture/' + name + '.png?v=2'; FURN[name] = im; } return FURN[name]; }
-  function Kspr(name, cx, cy, opts) {
-    opts = opts || {};
-    const im = furnImg(name);
-    if (!im || !im.complete || !im.naturalWidth) return;
-    const s = opts.s || 2.4;
-    const w = im.naturalWidth * s, h = im.naturalHeight * s;
-    ctx.save();
-    ctx.translate(cx, cy);
-    if (opts.rot) ctx.rotate(opts.rot);
-    ctx.drawImage(im, -w / 2, -h / 2, w, h);
-    ctx.restore();
+  /* ---------- mobilya / dekor: KayKit 3D (Three.js) ---------- */
+  let floorGroup = null;
+  let currentFloorIdx = -1;
+  function placeModel(name, x, z, rotY) {
+    const target = MODEL_TARGET[name] || 40;
+    const bh = MODEL_BBOX_H[name] || 1;
+    const scale = target / bh;
+    const minY = MODEL_MINY[name] || 0;
+    const apply = (tmpl) => {
+      if (!tmpl || !floorGroup) return;
+      const obj = tmpl.clone(true);
+      obj.scale.set(scale, scale, scale);
+      obj.position.set(x, -minY * scale, z);
+      obj.rotation.y = rotY || 0;
+      floorGroup.add(obj);
+    };
+    if (modelCache[name]) apply(modelCache[name]);
+    else loadModel(name, apply);
   }
-  function drawFurniture(fl) {
-    const prevSmoothing = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = true;
+  function buildFurniture3D(fl) {
     fl.rooms.forEach(r => {
       const x = r.x, y = r.y, w = r.w, h = r.h, cx = x + w / 2, cy = y + h / 2;
       switch (r.key) {
         case 'living': {
-          Kspr('rug_rectangle_A', cx, cy, {s:3});
-          Kspr('couch_pillows', cx, y + 95, {s:2.6});
-          Kspr('armchair', x + 95, y + h - 80, {s:2.6});
-          Kspr('armchair', x + w - 95, y + h - 80, {s:2.6, rot:Math.PI});
-          Kspr('table_low', cx, cy + 10, {s:2.6});
-          Kspr('cabinet_medium_decorated', cx, y + 60, {s:2.6});
-          Kspr('pictureframe_large_A', cx, y + 46, {s:2.6});
-          Kspr('lamp_standing', x + 40, y + 40, {s:2.6});
-          Kspr('lamp_standing', x + w - 40, y + 40, {s:2.6});
-          Kspr('cactus_small_A', x + 50, y + h - 50, {s:2.6});
-          Kspr('cactus_small_A', x + w - 50, y + h - 50, {s:2.6});
-          Kspr('shelf_B_large', x + 46, y + 130, {s:2.6});
-          Kspr('table_small', x + w - 60, y + 130, {s:2.6});
-          Kspr('lamp_table', x + w - 60, y + 118, {s:2.2});
+          placeModel('rug_rectangle_A', cx, cy, 0);
+          placeModel('couch_pillows', cx, y + 95, 0);
+          placeModel('armchair', x + 95, y + h - 80, 0);
+          placeModel('armchair', x + w - 95, y + h - 80, Math.PI);
+          placeModel('table_low', cx, cy + 10, 0);
+          placeModel('cabinet_medium_decorated', cx, y + 60, 0);
+          placeModel('pictureframe_large_A', cx, y + 46, 0);
+          placeModel('lamp_standing', x + 40, y + 40, 0);
+          placeModel('lamp_standing', x + w - 40, y + 40, 0);
+          placeModel('cactus_small_A', x + 50, y + h - 50, 0);
+          placeModel('cactus_small_A', x + w - 50, y + h - 50, 0);
+          placeModel('shelf_B_large', x + 46, y + 130, 0);
+          placeModel('table_small', x + w - 60, y + 130, 0);
+          placeModel('lamp_table', x + w - 60, y + 118, 0);
           break;
         }
         case 'kitchen': {
-          for (let i = 0; i < 5; i++) Kspr('cabinet_small', x + 50 + i*80, y + 55, {s:2.4});
-          Kspr('cabinet_medium_decorated', x + 38, y + 120, {s:2.6});
-          Kspr('cabinet_small', x + w - 50, y + 110, {s:2.6});
-          for (let i = 0; i < 4; i++) Kspr('cabinet_small', x + 110 + i*90, y + h - 110, {s:2.4});
-          Kspr('cabinet_small', cx, y + h - 110, {s:2.4});
-          Kspr('table_medium_long', cx, cy, {s:2.6});
-          Kspr('table_small', cx - 90, cy, {s:2.6});
-          Kspr('table_small', cx + 90, cy, {s:2.6, rot:Math.PI});
-          for (let i=0;i<4;i++) Kspr('chair_stool', cx - 70 + i*45, cy + 34, {s:2.2});
-          Kspr('cactus_small_A', x + 30, y + h - 40, {s:2.2});
+          for (let i = 0; i < 5; i++) placeModel('cabinet_small', x + 50 + i*80, y + 55, 0);
+          placeModel('cabinet_medium_decorated', x + 38, y + 120, 0);
+          placeModel('cabinet_small', x + w - 50, y + 110, 0);
+          for (let i = 0; i < 4; i++) placeModel('cabinet_small', x + 110 + i*90, y + h - 110, 0);
+          placeModel('cabinet_small', cx, y + h - 110, 0);
+          placeModel('table_medium_long', cx, cy, 0);
+          placeModel('table_small', cx - 90, cy, 0);
+          placeModel('table_small', cx + 90, cy, Math.PI);
+          for (let i=0;i<4;i++) placeModel('chair_stool', cx - 70 + i*45, cy + 34, 0);
+          placeModel('cactus_small_A', x + 30, y + h - 40, 0);
           break;
         }
         case 'bath': {
-          Kspr('cabinet_medium', x + 120, y + 110, {s:2.2});
-          Kspr('cabinet_small', x + w - 90, y + 110, {s:2.4});
-          Kspr('cabinet_small', x + 70, y + h - 100, {s:2.6});
-          Kspr('pictureframe_small_A', x + 70, y + h - 160, {s:2.6});
-          Kspr('chair_stool', x + w - 120, y + h - 100, {s:2.4});
-          Kspr('shelf_B_small', x + 40, y + 50, {s:2.4});
-          Kspr('cabinet_small', x + 40, y + 90, {s:2.2});
-          Kspr('cabinet_small', x + 40, y + 130, {s:2.2});
-          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
+          placeModel('cabinet_medium', x + 120, y + 110, 0);
+          placeModel('cabinet_small', x + w - 90, y + 110, 0);
+          placeModel('cabinet_small', x + 70, y + h - 100, 0);
+          placeModel('pictureframe_small_A', x + 70, y + h - 160, 0);
+          placeModel('chair_stool', x + w - 120, y + h - 100, 0);
+          placeModel('shelf_B_small', x + 40, y + 50, 0);
+          placeModel('cabinet_small', x + 40, y + 90, 0);
+          placeModel('cabinet_small', x + 40, y + 130, 0);
+          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
           break;
         }
         case 'wc': {
-          Kspr('chair_stool', cx, cy, {s:2.6});
-          Kspr('cabinet_small', x + 40, y + 60, {s:2.2});
-          Kspr('pictureframe_small_A', x + 40, y + 40, {s:2.2});
-          Kspr('cactus_small_A', x + w - 60, y + h - 50, {s:2.0});
+          placeModel('chair_stool', cx, cy, 0);
+          placeModel('cabinet_small', x + 40, y + 60, 0);
+          placeModel('pictureframe_small_A', x + 40, y + 40, 0);
+          placeModel('cactus_small_A', x + w - 60, y + h - 50, 0);
           break;
         }
         case 'bed1': case 'bed2': case 'bed3': case 'bed4': case 'bed5': {
-          Kspr('bed_single_A', cx, y + 100, {s:2.6});
-          Kspr('table_small', x + 60, y + h - 90, {s:2.4});
-          Kspr('lamp_table', x + 60, y + h - 105, {s:2.0});
-          Kspr('shelf_B_small', x + w - 90, y + 80, {s:2.4});
-          Kspr('shelf_B_small', x + w - 90, y + 120, {s:2.4});
-          Kspr('rug_rectangle_A', cx, y + h - 70, {s:2.6});
-          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
+          placeModel('bed_single_A', cx, y + 100, 0);
+          placeModel('table_small', x + 60, y + h - 90, 0);
+          placeModel('lamp_table', x + 60, y + h - 105, 0);
+          placeModel('shelf_B_small', x + w - 90, y + 80, 0);
+          placeModel('shelf_B_small', x + w - 90, y + 120, 0);
+          placeModel('rug_rectangle_A', cx, y + h - 70, 0);
+          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
           break;
         }
         case 'master': {
-          Kspr('bed_double_A', cx, y + 110, {s:2.6});
-          Kspr('table_small', x + 60, y + 260, {s:2.4});
-          Kspr('table_small', x + w - 130, y + 260, {s:2.4});
-          Kspr('lamp_table', x + 60, y + 245, {s:2.0});
-          Kspr('lamp_table', x + w - 130, y + 245, {s:2.0});
-          Kspr('shelf_B_small', x + w - 90, y + 90, {s:2.4});
-          Kspr('shelf_B_small', x + w - 90, y + 130, {s:2.4});
-          Kspr('shelf_B_small', x + w - 90, y + 170, {s:2.4});
-          Kspr('rug_rectangle_A', cx, y + h - 70, {s:2.8});
-          Kspr('armchair', x + 60, y + h - 90, {s:2.4});
-          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
-          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
+          placeModel('bed_double_A', cx, y + 110, 0);
+          placeModel('table_small', x + 60, y + 260, 0);
+          placeModel('table_small', x + w - 130, y + 260, 0);
+          placeModel('lamp_table', x + 60, y + 245, 0);
+          placeModel('lamp_table', x + w - 130, y + 245, 0);
+          placeModel('shelf_B_small', x + w - 90, y + 90, 0);
+          placeModel('shelf_B_small', x + w - 90, y + 130, 0);
+          placeModel('shelf_B_small', x + w - 90, y + 170, 0);
+          placeModel('rug_rectangle_A', cx, y + h - 70, 0);
+          placeModel('armchair', x + 60, y + h - 90, 0);
+          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
+          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
           break;
         }
         case 'library': {
-          for (let i=0;i<5;i++){ Kspr('shelf_B_large', x + 24, y + 60 + i*52, {s:2.4}); Kspr('shelf_B_large', x + w - 50, y + 60 + i*52, {s:2.4}); }
-          Kspr('table_medium', cx, cy, {s:2.6});
-          Kspr('chair_A', cx - 80, cy, {s:2.4});
-          Kspr('chair_A', cx + 80, cy, {s:2.4, rot:Math.PI});
-          Kspr('table_medium', cx, cy - 60, {s:2.4});
-          Kspr('book_single', cx, cy - 55, {s:2.4});
-          Kspr('lamp_table', cx, cy - 75, {s:2.0});
-          Kspr('rug_rectangle_A', cx, cy + 40, {s:3});
-          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
-          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
+          for (let i=0;i<5;i++){ placeModel('shelf_B_large', x + 24, y + 60 + i*52, 0); placeModel('shelf_B_large', x + w - 50, y + 60 + i*52, 0); }
+          placeModel('table_medium', cx, cy, 0);
+          placeModel('chair_A', cx - 80, cy, 0);
+          placeModel('chair_A', cx + 80, cy, Math.PI);
+          placeModel('table_medium', cx, cy - 60, 0);
+          placeModel('book_single', cx, cy - 55, 0);
+          placeModel('lamp_table', cx, cy - 75, 0);
+          placeModel('rug_rectangle_A', cx, cy + 40, 0);
+          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
+          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
           break;
         }
         case 'study': {
-          for (let i=0;i<4;i++) Kspr('shelf_B_large', x + 24, y + 60 + i*52, {s:2.4});
-          Kspr('table_medium', cx, cy, {s:2.8});
-          Kspr('chair_A', cx, cy + 40, {s:2.4});
-          Kspr('pictureframe_small_A', cx, cy - 20, {s:2.4});
-          Kspr('book_single', cx - 60, cy - 10, {s:2.0});
-          Kspr('lamp_table', cx + 70, cy - 30, {s:2.0});
-          Kspr('shelf_B_small', x + w - 60, y + 80, {s:2.4});
-          Kspr('shelf_B_small', x + w - 60, y + 120, {s:2.4});
-          Kspr('shelf_B_small', x + w - 60, y + 160, {s:2.4});
-          Kspr('rug_rectangle_A', cx, cy + 50, {s:2.6});
-          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
-          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
+          for (let i=0;i<4;i++) placeModel('shelf_B_large', x + 24, y + 60 + i*52, 0);
+          placeModel('table_medium', cx, cy, 0);
+          placeModel('chair_A', cx, cy + 40, 0);
+          placeModel('pictureframe_small_A', cx, cy - 20, 0);
+          placeModel('book_single', cx - 60, cy - 10, 0);
+          placeModel('lamp_table', cx + 70, cy - 30, 0);
+          placeModel('shelf_B_small', x + w - 60, y + 80, 0);
+          placeModel('shelf_B_small', x + w - 60, y + 120, 0);
+          placeModel('shelf_B_small', x + w - 60, y + 160, 0);
+          placeModel('rug_rectangle_A', cx, cy + 50, 0);
+          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
+          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
           break;
         }
         case 'guest': {
-          Kspr('bed_single_A', cx, y + 90, {s:2.6});
-          Kspr('table_small', x + 60, y + h - 90, {s:2.4});
-          Kspr('lamp_table', x + 60, y + h - 105, {s:2.0});
-          Kspr('shelf_B_small', x + w - 90, y + 70, {s:2.4});
-          Kspr('shelf_B_small', x + w - 90, y + 110, {s:2.4});
-          Kspr('rug_rectangle_A', cx, y + h - 70, {s:2.6});
-          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
-          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
+          placeModel('bed_single_A', cx, y + 90, 0);
+          placeModel('table_small', x + 60, y + h - 90, 0);
+          placeModel('lamp_table', x + 60, y + h - 105, 0);
+          placeModel('shelf_B_small', x + w - 90, y + 70, 0);
+          placeModel('shelf_B_small', x + w - 90, y + 110, 0);
+          placeModel('rug_rectangle_A', cx, y + h - 70, 0);
+          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
+          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
           break;
         }
         case 'cinema': {
-          Kspr('pictureframe_large_A', cx, y + 60, {s:3.0});
-          for (let row=0; row<3; row++) for (let col=0; col<5; col++) Kspr('armchair', x + 75 + col*85, y + 115 + row*60, {s:2.0});
-          Kspr('table_low', cx, y + 150, {s:2.4});
-          Kspr('shelf_B_small', x + 40, y + h - 70, {s:2.4});
-          Kspr('pictureframe_small_A', x + 40, y + h - 85, {s:2.4});
+          placeModel('pictureframe_large_A', cx, y + 60, 0);
+          for (let row=0; row<3; row++) for (let col=0; col<5; col++) placeModel('armchair', x + 75 + col*85, y + 115 + row*60, 0);
+          placeModel('table_low', cx, y + 150, 0);
+          placeModel('shelf_B_small', x + 40, y + h - 70, 0);
+          placeModel('pictureframe_small_A', x + 40, y + h - 85, 0);
           break;
         }
         case 'terrace': {
-          Kspr('rug_oval_A', cx, cy, {s:3.0});
-          Kspr('table_medium', cx, cy, {s:2.6});
-          Kspr('chair_A', cx - 100, cy - 20, {s:2.2});
-          Kspr('chair_A', cx + 100, cy - 20, {s:2.2, rot:Math.PI});
-          Kspr('chair_A', cx - 100, cy + 40, {s:2.2});
-          Kspr('chair_A', cx + 100, cy + 40, {s:2.2, rot:Math.PI});
-          Kspr('armchair', cx, cy - 90, {s:2.4});
-          Kspr('cactus_small_A', x + 60, y + 50, {s:2.2});
-          Kspr('cactus_small_A', x + w - 60, y + 50, {s:2.2});
-          Kspr('cactus_small_A', x + 60, y + h - 50, {s:2.2});
-          Kspr('cactus_small_A', x + w - 60, y + h - 50, {s:2.2});
+          placeModel('rug_oval_A', cx, cy, 0);
+          placeModel('table_medium', cx, cy, 0);
+          placeModel('chair_A', cx - 100, cy - 20, 0);
+          placeModel('chair_A', cx + 100, cy - 20, Math.PI);
+          placeModel('chair_A', cx - 100, cy + 40, 0);
+          placeModel('chair_A', cx + 100, cy + 40, Math.PI);
+          placeModel('armchair', cx, cy - 90, 0);
+          placeModel('cactus_small_A', x + 60, y + 50, 0);
+          placeModel('cactus_small_A', x + w - 60, y + 50, 0);
+          placeModel('cactus_small_A', x + 60, y + h - 50, 0);
+          placeModel('cactus_small_A', x + w - 60, y + h - 50, 0);
           break;
         }
         case 'bodrum': case 'bodrum2': {
-          for (let i=0;i<3;i++) Kspr('shelf_B_large', x + 60, y + 80 + i*52, {s:2.4});
-          for (let i=0;i<4;i++) Kspr('cabinet_small', x + 180 + (i%2)*90, y + 90 + Math.floor(i/2)*80, {s:2.6});
-          for (let i=0;i<3;i++) Kspr('cabinet_small', x + 200 + i*60, y + h - 120, {s:2.6});
-          Kspr('lamp_standing', x + w - 80, y + 60, {s:2.0});
-          Kspr('cactus_small_A', x + 180, y + 40, {s:2.0});
+          for (let i=0;i<3;i++) placeModel('shelf_B_large', x + 60, y + 80 + i*52, 0);
+          for (let i=0;i<4;i++) placeModel('cabinet_small', x + 180 + (i%2)*90, y + 90 + Math.floor(i/2)*80, 0);
+          for (let i=0;i<3;i++) placeModel('cabinet_small', x + 200 + i*60, y + h - 120, 0);
+          placeModel('lamp_standing', x + w - 80, y + 60, 0);
+          placeModel('cactus_small_A', x + 180, y + 40, 0);
           break;
         }
         case 'lounge': {
-          Kspr('couch', cx, y + 80, {s:2.6});
-          Kspr('couch_pillows', cx, y + 140, {s:2.6});
-          Kspr('table_low', cx, cy, {s:2.6});
-          Kspr('pictureframe_large_A', cx, y + 50, {s:3.0});
-          Kspr('shelf_B_small', cx, y + 65, {s:2.6});
-          for (let i=0;i<4;i++) Kspr('chair_stool', x + 100 + i*90, y + h - 60, {s:2.2});
-          Kspr('rug_rectangle_A', cx, cy + 40, {s:3});
-          Kspr('cactus_small_A', x + 40, y + h - 40, {s:2.0});
-          Kspr('cactus_small_A', x + w - 40, y + h - 40, {s:2.0});
+          placeModel('couch', cx, y + 80, 0);
+          placeModel('couch_pillows', cx, y + 140, 0);
+          placeModel('table_low', cx, cy, 0);
+          placeModel('pictureframe_large_A', cx, y + 50, 0);
+          placeModel('shelf_B_small', cx, y + 65, 0);
+          for (let i=0;i<4;i++) placeModel('chair_stool', x + 100 + i*90, y + h - 60, 0);
+          placeModel('rug_rectangle_A', cx, cy + 40, 0);
+          placeModel('cactus_small_A', x + 40, y + h - 40, 0);
+          placeModel('cactus_small_A', x + w - 40, y + h - 40, 0);
           break;
         }
         default: { /* noop */ }
       }
     });
-    ctx.imageSmoothingEnabled = prevSmoothing;
   }
-  /* ---------- çizim ---------- */
-  function drawFloor(flIdx) {
-    const fl = MAPS.floors[flIdx];
-    ctx.fillStyle = '#12080b';
-    ctx.fillRect(0, 0, MAPS.W, MAPS.H);
-    // odalar
+  function buildScene(floorIdx) {
+    if (floorGroup) { scene.remove(floorGroup); floorGroup = null; }
+    currentFloorIdx = floorIdx;
+    floorGroup = new THREE.Group();
+    scene.add(floorGroup);
+    const fl = MAPS.floors[floorIdx];
+    // ground
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(MAPS.W, MAPS.H), new THREE.MeshLambertMaterial({ color: 0x2a1a1f }));
+    ground.rotation.x = -Math.PI/2;
+    ground.position.set(MAPS.W/2, -0.5, MAPS.H/2);
+    floorGroup.add(ground);
+    // room floors
     fl.rooms.forEach(r => {
-      if (r.key === 'terrace') {
-        // açık teras: gökyüzü ve bulutlar
-        ctx.save();
-        ctx.beginPath(); rr(ctx, r.x + 8, r.y + 8, r.w - 16, r.h - 16, 12); ctx.clip();
-        const sky = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-        sky.addColorStop(0, '#87ceeb'); sky.addColorStop(0.55, '#bfe3f5'); sky.addColorStop(1, '#e8f4fb');
-        ctx.fillStyle = sky; ctx.fillRect(r.x + 8, r.y + 8, r.w - 16, r.h - 16);
-        // bulutlar
-        ctx.fillStyle = 'rgba(255,255,255,0.7)';
-        const clouds = [{cx:0.25,cy:0.2,rx:60,ry:18},{cx:0.6,cy:0.35,rx:80,ry:22},{cx:0.8,cy:0.15,rx:50,ry:14},{cx:0.4,cy:0.7,rx:70,ry:20}];
-        clouds.forEach(cld => {
-          const ccx = r.x + r.w * cld.cx, ccy = r.y + r.h * cld.cy;
-          ctx.beginPath(); ctx.ellipse(ccx, ccy, cld.rx, cld.ry, 0, 0, Math.PI*2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(ccx - cld.rx*0.5, ccy + 4, cld.rx*0.6, cld.ry*0.7, 0, 0, Math.PI*2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(ccx + cld.rx*0.5, ccy + 4, cld.rx*0.6, cld.ry*0.7, 0, 0, Math.PI*2); ctx.fill();
-        });
-        // güneş
-        const sun = ctx.createRadialGradient(r.x + r.w - 70, r.y + 60, 0, r.x + r.w - 70, r.y + 60, 60);
-        sun.addColorStop(0, 'rgba(255,240,180,0.95)'); sun.addColorStop(1, 'rgba(255,240,180,0)');
-        ctx.fillStyle = sun; ctx.beginPath(); ctx.arc(r.x + r.w - 70, r.y + 60, 60, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#ffe082'; ctx.beginPath(); ctx.arc(r.x + r.w - 70, r.y + 60, 18, 0, Math.PI*2); ctx.fill();
-        ctx.restore();
-        // kenar
-        ctx.strokeStyle = 'rgba(100,150,180,0.35)'; ctx.lineWidth = 3;
-        rr(ctx, r.x + 14, r.y + 14, r.w - 28, r.h - 28, 10); ctx.stroke();
-        return;
-      }
-      ctx.fillStyle = r.color;
-      rr(ctx, r.x + 8, r.y + 8, r.w - 16, r.h - 16, 12); ctx.fill();
-      // hafif iç gölge
-      ctx.strokeStyle = 'rgba(120,20,45,0.16)';
-      ctx.lineWidth = 3;
-      rr(ctx, r.x + 14, r.y + 14, r.w - 28, r.h - 28, 10); ctx.stroke();
-      // zemin dokusu (ince)
-      if (r.key !== 'hall') {
-        ctx.save();
-        ctx.beginPath(); rr(ctx, r.x + 10, r.y + 10, r.w - 20, r.h - 20, 10); ctx.clip();
-        ctx.strokeStyle = 'rgba(80,40,50,0.06)';
-        ctx.lineWidth = 1;
-        for (let gx = r.x + 10; gx < r.x + r.w - 10; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, r.y + 10); ctx.lineTo(gx, r.y + r.h - 10); ctx.stroke(); }
-        for (let gy = r.y + 10; gy < r.y + r.h - 10; gy += 32) { ctx.beginPath(); ctx.moveTo(r.x + 10, gy); ctx.lineTo(r.x + r.w - 10, gy); ctx.stroke(); }
-        ctx.restore();
-      }
+      const geo = new THREE.PlaneGeometry(Math.max(1, r.w-16), Math.max(1, r.h-16));
+      const mat = new THREE.MeshLambertMaterial({ color: parseInt(r.color.replace('#',''), 16) });
+      const m = new THREE.Mesh(geo, mat);
+      m.rotation.x = -Math.PI/2;
+      m.position.set(r.x + r.w/2, 0.05, r.y + r.h/2);
+      floorGroup.add(m);
     });
-    // mobilya / dekor
-    drawFurniture(fl);
-    // halı / dekor noktaları
-    fl.rooms.forEach(r => {
-      if (r.key === 'hall') return;
-    });
-    // oda isimleri
-    fl.rooms.forEach(r => {
-      const label = lname(r.name);
-      ctx.font = 'bold 21px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const ty = r.key === 'hall' ? r.y + 26 : (r.y + 38);
-      const tw = ctx.measureText(label).width + 22;
-      ctx.fillStyle = 'rgba(70,15,28,0.3)';
-      rr(ctx, r.x + r.w / 2 - tw / 2, ty - 16, tw, 32, 16); ctx.fill();
-      ctx.fillStyle = '#421420';
-      ctx.fillText(label, r.x + r.w / 2, ty);
-    });
-    // duvarlar
+    // walls
     fl.walls.forEach(w => {
-      ctx.fillStyle = '#e8d4d8';
-      ctx.fillRect(w[0], w[1], w[2], w[3]);
-      ctx.fillStyle = 'rgba(120,20,45,0.35)';
-      ctx.fillRect(w[0], w[1] + w[3] - 4, w[2], 4);
-      // üst trim
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
-      ctx.fillRect(w[0], w[1], w[2], 2);
+      const geo = new THREE.BoxGeometry(w[2], 40, w[3]);
+      const mat = new THREE.MeshLambertMaterial({ color: 0xe8d4d8 });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(w[0]+w[2]/2, 20, w[1]+w[3]/2);
+      floorGroup.add(m);
     });
-    // kapı çerçeveleri
-    fl.rooms.forEach(r => {
-      const sides = [
-        { name: 'n', horiz: true, x: r.x, y: r.y, len: r.w },
-        { name: 's', horiz: true, x: r.x, y: r.y + r.h - WALL, len: r.w },
-        { name: 'w', horiz: false, x: r.x, y: r.y + WALL, len: r.h - 2 * WALL },
-        { name: 'e', horiz: false, x: r.x + r.w - WALL, y: r.y + WALL, len: r.h - 2 * WALL }
-      ];
-      sides.forEach(sd => {
-        const ps = r.doors && r.doors[sd.name];
-        if (ps == null) return;
-        const arr = Array.isArray(ps) ? ps : [ps];
-        arr.forEach(p => {
-          const center = p * sd.len;
-          const half = DOOR / 2;
-          if (sd.horiz) {
-            const gx = sd.x + center - half, gy = sd.y;
-            ctx.fillStyle = '#8b5a3a'; ctx.fillRect(gx - 4, gy - 2, DOOR + 8, WALL + 4);
-            ctx.fillStyle = '#a0704a'; ctx.fillRect(gx, gy + 2, DOOR, WALL - 4);
-            ctx.fillStyle = '#6b4a3a'; ctx.fillRect(gx + DOOR / 2 - 2, gy + 2, 4, WALL - 4);
-          } else {
-            const gx = sd.x, gy = sd.y + center - half;
-            ctx.fillStyle = '#8b5a3a'; ctx.fillRect(gx - 2, gy - 4, WALL + 4, DOOR + 8);
-            ctx.fillStyle = '#a0704a'; ctx.fillRect(gx + 2, gy, WALL - 4, DOOR);
-            ctx.fillStyle = '#6b4a3a'; ctx.fillRect(gx + 2, gy + DOOR / 2 - 2, WALL - 4, 4);
-          }
-        });
-      });
-    });
-    // merdivenler
+    // stairs
     fl.stairs.forEach(s => {
-      const g = ctx.createLinearGradient(s.x, s.y, s.x, s.y + s.h);
-      g.addColorStop(0, s.dir === 'up' ? '#c2183f' : '#5a3a42');
-      g.addColorStop(1, s.dir === 'up' ? '#7a0f2a' : '#2e1a20');
-      ctx.fillStyle = g;
-      rr(ctx, s.x, s.y, s.w, s.h, 10); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2;
-      rr(ctx, s.x + 3, s.y + 3, s.w - 6, s.h - 6, 8); ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold 22px system-ui, sans-serif';
-      ctx.fillText(s.dir === 'up' ? '▲' : '▼', s.x + s.w / 2, s.y + s.h / 2 - 6);
-      ctx.font = 'bold 11px system-ui, sans-serif';
-      ctx.fillText(s.dir === 'up' ? lname(MAPS.floors[s.to].name) : lname(MAPS.floors[s.to].name), s.x + s.w / 2, s.y + s.h - 14);
+      const geo = new THREE.BoxGeometry(s.w, 6, s.h);
+      const mat = new THREE.MeshLambertMaterial({ color: s.dir==='up' ? 0xc2183f : 0x5a3a42 });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(s.x+s.w/2, 3, s.y+s.h/2);
+      floorGroup.add(m);
     });
+    buildFurniture3D(fl);
+    // terrace sky backdrop
+    const terrace = fl.rooms.find(r => r.key === 'terrace');
+    if (terrace) {
+      const sky = new THREE.Mesh(new THREE.PlaneGeometry(terrace.w, 500), new THREE.MeshBasicMaterial({ color: 0x87ceeb, side: THREE.DoubleSide }));
+      sky.position.set(terrace.x + terrace.w/2, 220, terrace.y - 120);
+      floorGroup.add(sky);
+    }
   }
-
-  function drawPlayer(p, pos, nowTs) {
+  /* karakter sprite yönetimi */
+  const charCanvas = {};
+  const charTexture = {};
+  const charSprite = {};
+  function ensureCharSprite(pid) {
+    if (charSprite[pid]) return charSprite[pid];
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+    charCanvas[pid] = cv;
+    const tex = new THREE.CanvasTexture(cv);
+    charTexture[pid] = tex;
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(60, 60, 1);
+    charSprite[pid] = sp;
+    scene.add(sp);
+    return sp;
+  }
+  function drawCharToCanvas(pid, p, pos, ts) {
+    const cv = charCanvas[pid]; if (!cv) return;
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, cv.width, cv.height);
     const info = pInfo(p.id);
     const isMe = p.id === meId;
     const dead = !p.a;
     const eq = (info && info.equipped) || {};
-    const girl = info ? info.gender !== 'e' : true;
-    const role = (isMe && F.role && view.state === 'playing') ? F.role : (view.results && view.results[p.id] ? view.results[p.id].role : null);
-    let weapon = null;
-    if (isMe && !dead && F.role && view.state === 'playing') {
-      if (F.role === 'sheriff' || F.role === 'rescuer') weapon = { type: 'gun', color: '#2b2b33' };
-      else if (F.role === 'killer') weapon = { type: 'knife', color: '#2b2b33' };
-    }
-    if (isMe && role && role !== 'innocent' && !dead) {
-      const pulse = 0.5 + 0.5 * Math.sin(nowTs / 250);
-      ctx.save();
-      ctx.translate(pos.x, pos.y);
-      ctx.strokeStyle = role === 'killer' ? 'rgba(255,60,90,' + (0.4 + pulse * 0.5) + ')' : 'rgba(80,220,255,' + (0.4 + pulse * 0.5) + ')';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 8, 23, 9, 0, 0, 7); ctx.stroke();
-      ctx.restore();
-    }
-    F.drawChar(ctx, {
-      x: pos.x, y: pos.y,
+    F.drawChar(c, {
+      x: 64, y: 112,
       body: F.colorHex(eq.color),
       head: skinColor(eq.skin),
       hat: eq.hat || 'hat_none',
@@ -464,79 +431,45 @@
       dead,
       walk: view.walk[p.id] || 0,
       moving: !!view.moving[p.id],
-      t: nowTs,
-      weapon
+      t: ts,
+      weapon: null,
+      scale: 1
     });
-    ctx.save();
-    ctx.translate(pos.x, pos.y);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const roleIc = dead ? 'ghost' : (role ? F.roleEmoji(role) : null);
-    if (roleIc) drawIco(roleIc, 0, -103, 20);
-    const label = Array.from(String(info ? info.name : '?')).slice(0, 22).join('') + (isMe ? ' (' + t('you') + ')' : '');
-    ctx.font = 'bold 13px system-ui, sans-serif';
-    const w = ctx.measureText(label).width + 16;
-    ctx.fillStyle = isMe ? 'rgba(255,214,90,0.95)' : 'rgba(18,12,30,0.82)';
-    rr(ctx, -w / 2, -133, w, 21, 10); ctx.fill();
-    ctx.fillStyle = isMe ? '#2a1a00' : '#ffffff';
-    ctx.fillText(label, 0, -122);
-    ctx.restore();
+    if (charTexture[pid]) charTexture[pid].needsUpdate = true;
   }
 
   function draw(ts) {
     const W = canvas.clientWidth, H = canvas.clientHeight;
     if (!W || !H) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#080405';
-    ctx.fillRect(0, 0, W, H);
-
+    if (!renderer) return;
     const mePos = view.pos[meId];
     const floorIdx = mePos ? mePos.f : 0;
-    const scale = Math.max(0.6, Math.min(1.3, Math.min(W / 760, H / 900)));
-    const halfW = W / (2 * scale), halfH = H / (2 * scale);
-    let camX = mePos ? mePos.x : MAPS.W / 2;
-    let camY = mePos ? mePos.y : MAPS.H / 2;
-    camX = halfW * 2 >= MAPS.W ? MAPS.W / 2 : Math.max(halfW, Math.min(MAPS.W - halfW, camX));
-    camY = halfH * 2 >= MAPS.H ? MAPS.H / 2 : Math.max(halfH, Math.min(MAPS.H - halfH, camY));
-
-    ctx.save();
-    ctx.translate(W / 2, H / 2);
-    ctx.scale(scale, scale);
-    ctx.translate(-camX, -camY);
-
-    drawFloor(floorIdx);
-
-    // düşen silahlar
-    view.guns.forEach(g => {
-      if (g.f !== floorIdx) return;
-      ctx.save();
-      ctx.translate(g.x, g.y);
-      const pulse = 0.6 + 0.4 * Math.sin(ts / 200);
-      ctx.fillStyle = 'rgba(255,220,90,' + (0.22 * pulse) + ')';
-      ctx.beginPath(); ctx.arc(0, 0, 22 + pulse * 6, 0, 7); ctx.fill();
-      drawIco('gun', 0, 0, 30);
-      ctx.restore();
-    });
-
-    // ölü bedenler (rapor edilebilir)
-    (view.bodies || []).forEach(b => {
-      if (b.f !== floorIdx) return;
-      ctx.save();
-      ctx.translate(b.x, b.y);
-      const pulse = 0.5 + 0.5 * Math.sin(ts / 250);
-      ctx.fillStyle = 'rgba(255,60,90,' + (0.14 + 0.12 * pulse).toFixed(2) + ')';
-      ctx.beginPath(); ctx.arc(0, 0, 27, 0, 7); ctx.fill();
-      drawIco('skull', 0, 0, 34);
-      ctx.restore();
-    });
-
-    // oyuncular
+    if (floorIdx !== currentFloorIdx) buildScene(floorIdx);
+    // guns/bodies as simple markers
+    // update character sprites
+    const seen = new Set();
     view.players.forEach(p => {
       const pos = view.pos[p.id];
-      if (!pos || pos.f !== floorIdx) return;
-      drawPlayer(p, pos, ts);
+      if (!pos || pos.f !== floorIdx) { if (charSprite[p.id]) charSprite[p.id].visible = false; return; }
+      seen.add(p.id);
+      const sp = ensureCharSprite(p.id);
+      sp.visible = true;
+      sp.position.set(pos.x, 30, pos.y);
+      drawCharToCanvas(p.id, p, pos, ts);
     });
-    ctx.restore();
+    Object.keys(charSprite).forEach(pid => { if (!seen.has(pid)) charSprite[pid].visible = false; });
+    // camera follow
+    if (mePos) {
+      const tx = mePos.x, tz = mePos.y;
+      const dist = 150, height = 179; // pitch ~50 deg
+      camera.position.set(tx, height, tz - dist);
+      camera.lookAt(tx, 0, tz);
+    } else {
+      camera.position.set(MAPS.W/2, 200, MAPS.H/2 - 150);
+      camera.lookAt(MAPS.W/2, 0, MAPS.H/2);
+    }
+    resize();
+    renderer.render(scene, camera);
   }
 
   /* ---------- HUD ---------- */
