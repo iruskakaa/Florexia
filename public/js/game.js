@@ -179,12 +179,12 @@
           ctx.fillStyle = 'rgba(120,180,255,0.18)'; rr(ctx, cx - 72, y + 48, 144, 74, 6); ctx.fill();
           // lamba
           box(cx - 12, y + 12, 24, 4, '#8b5a3a', 2); circ(cx, y + 4, 6, '#ffd166');
-          // şömine
-          box(x + 90, y + h - 60, 120, 50, '#4a3028', 8);
+          // şömine (ortalanmış, çakışma yok)
+          box(cx - 60, y + h - 60, 120, 50, '#4a3028', 8);
           box(x + 100, y + h - 60, 100, 40, '#2a1a14', 6);
           // ateş
-          ctx.fillStyle = '#ff6f3c'; rr(ctx, x + 120, y + h - 50, 60, 28, 4); ctx.fill();
-          ctx.fillStyle = '#ffd166'; rr(ctx, x + 135, y + h - 48, 30, 20, 3); ctx.fill();
+          ctx.fillStyle = '#ff6f3c'; rr(ctx, cx - 40, y + h - 50, 60, 28, 4); ctx.fill();
+          ctx.fillStyle = '#ffd166'; rr(ctx, cx - 25, y + h - 48, 30, 20, 3); ctx.fill();
           // bitkiler
           plant(x + 55, y + h - 55, 1.1); plant(x + w - 55, y + h - 55, 1.1);
           // tablo
@@ -243,7 +243,7 @@
         }
         case 'bath': {
           // küvet
-          shadow(x + 60, y + 70, w - 120, 120); box(x + 60, y + 70, w - 120, 120, '#f0f6fb', 20);
+          shadow(x + 90, y + 70, w - 180, 120); box(x + 90, y + 70, w - 180, 120, '#f0f6fb', 20);
           box(x + 72, y + 82, w - 144, 96, '#dceaf5', 16);
           box(x + 70, y + 70, 24, 24, '#f0f6fb', 8);
           // musluk
@@ -264,11 +264,11 @@
           box(x + w - 140, y + h - 120, 50, 40, '#dceaf5', 8);
           box(x + w - 135, y + h - 70, 40, 20, '#f0f6fb', 6);
           // duş kabini
-          box(x + w - 130, y + 80, 80, 110, '#cfe6f5', 8);
+          box(x + w - 90, y + 80, 80, 110, '#cfe6f5', 8);
           ctx.strokeStyle = 'rgba(120,180,220,0.6)'; ctx.lineWidth = 2; rr(ctx, x + w - 130, y + 80, 80, 110, 8); ctx.stroke();
           box(x + w - 125, y + 85, 70, 100, 'rgba(200,230,255,0.3)', 6);
           // duş başlığı
-          box(x + w - 95, y + 75, 12, 14, '#999', 2);
+          box(x + w - 55, y + 75, 12, 14, '#999', 2);
           // çamaşır sepeti
           box(x + 40, y + 40, 50, 40, '#d8b4a0', 6);
           ctx.fillStyle = '#c8a490'; for (let i = 0; i < 3; i++) rr(ctx, x + 44, y + 44 + i * 10, 42, 6, 2); ctx.fill();
