@@ -1647,14 +1647,42 @@ function startGame(room) {
   const n = ids.length;
   if (n < 2 || room.game) return;
   room.startVotes = [];
-  const shuffled = [...ids].sort(() => Math.random() - 0.5);
   const killerCount = n >= 8 && Math.random() < 0.5 ? 2 : 1;
   let sheriffCount = n >= 6 && Math.random() < 0.4 ? 2 : 1;
   if (killerCount + sheriffCount > n - 1) sheriffCount = Math.max(1, n - 1 - killerCount);
+  // Rol seçimi: son oyunlarda aynı rolü alan oyunculara düşük öncelik ver,
+  // böylece aynı kişi üst üste katil/şerif olmaz (2 oyuncuda roller sırayla değişir).
+  const shuffled = [...ids];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = shuffled[i]; shuffled[i] = shuffled[j]; shuffled[j] = tmp;
+  }
+  const pickByStreak = (pool, key) => {
+    let min = Infinity;
+    for (const id of pool) { const u = getUser(id); const s = (u && u[key]) || 0; if (s < min) min = s; }
+    const low = pool.filter(id => { const u = getUser(id); return ((u && u[key]) || 0) === min; });
+    return low[Math.floor(Math.random() * low.length)];
+  };
+  const pool = [...shuffled];
+  const killers = [], sheriffs = [];
+  for (let i = 0; i < killerCount && pool.length; i++) {
+    const id = pickByStreak(pool, 'killerStreak');
+    killers.push(id); pool.splice(pool.indexOf(id), 1);
+  }
+  for (let i = 0; i < sheriffCount && pool.length; i++) {
+    const id = pickByStreak(pool, 'sheriffStreak');
+    sheriffs.push(id); pool.splice(pool.indexOf(id), 1);
+  }
   const roles = {};
-  shuffled.forEach((id, i) => {
-    roles[id] = i < killerCount ? 'killer' : (i < killerCount + sheriffCount ? 'sheriff' : 'innocent');
-  });
+  for (const id of ids) {
+    roles[id] = killers.includes(id) ? 'killer' : (sheriffs.includes(id) ? 'sheriff' : 'innocent');
+    const u = getUser(id);
+    if (!u) continue;
+    if (roles[id] === 'killer') { u.killerStreak = (u.killerStreak || 0) + 1; u.sheriffStreak = 0; }
+    else if (roles[id] === 'sheriff') { u.sheriffStreak = (u.sheriffStreak || 0) + 1; u.killerStreak = 0; }
+    else { u.killerStreak = 0; u.sheriffStreak = 0; }
+  }
+  D.save();
   const floor0 = MAPS.floors[0];
   const players = {};
   ids.forEach((id, i) => {
