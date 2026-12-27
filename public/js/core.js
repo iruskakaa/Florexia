@@ -186,8 +186,9 @@
   });
 
   /* ---- Avatar / çerçeve ---- */
-  F.FRAME_IDS = ['frame_lace', 'frame_ornate', 'frame_birds', 'frame_text', 'frame_heart', 'frame_flowers', 'frame_net', 'frame_gothic', 'frame_flag', 'frame_snow', 'frame_bow', 'frame_ribbon', 'frame_lily', 'frame_master', 'frame_pearl', 'frame_gothic2', 'frame_lacebow', 'frame_smoke', 'frame_snake', 'frame_floral', 'frame_heartlace', 'frame_wings', 'frame_music', 'frame_piano', 'frame_thorns', 'frame_inkring', 'frame_cathedral', 'frame_rosegarland', 'frame_inksplash', 'frame_silverfiligree', 'frame_crystal', 'frame_blueskulls'];
+  F.FRAME_IDS = ['frame_lace', 'frame_ornate', 'frame_birds', 'frame_text', 'frame_heart', 'frame_flowers', 'frame_net', 'frame_gothic', 'frame_flag', 'frame_snow', 'frame_bow', 'frame_ribbon', 'frame_lily', 'frame_master', 'frame_pearl', 'frame_gothic2', 'frame_lacebow', 'frame_smoke', 'frame_snake', 'frame_floral', 'frame_heartlace', 'frame_wings', 'frame_music', 'frame_piano', 'frame_thorns', 'frame_inkring', 'frame_cathedral', 'frame_rosegarland', 'frame_inksplash', 'frame_silverfiligree', 'frame_crystal', 'frame_blueskulls', 'frame_diamondwreath', 'frame_heroic', 'frame_billionaire'];
   F.FRAME_SVG = new Set(['frame_flag', 'frame_snow', 'frame_bow', 'frame_ribbon', 'frame_lily', 'frame_master', 'frame_pearl', 'frame_gothic2', 'frame_lacebow', 'frame_smoke', 'frame_snake', 'frame_floral', 'frame_heartlace', 'frame_wings', 'frame_music', 'frame_piano']);
+  F.FRAME_GIF = new Set(['frame_diamondwreath', 'frame_heroic', 'frame_billionaire']);
   F.avatar = (u, size, extra) => {
     size = size || 56;
     const frame = (u && u.frame) || 'frame_default';
@@ -199,7 +200,8 @@
     const g = (u && u.gender) === 'e' ? 'g-m' : 'g-f';
     const hasFrame = F.FRAME_IDS.includes(frame);
     const isSvgFrame = F.FRAME_SVG.has(frame);
-          const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + (isSvgFrame ? '.svg?v=5' : '.png?v=4') + '" alt="">' : '';
+    const isGifFrame = F.FRAME_GIF.has(frame);
+    const frameImg = hasFrame ? '<img class="av-frame" src="/img/frames/' + F.esc(frame) + (isGifFrame ? '.gif?v=1' : isSvgFrame ? '.svg?v=5' : '.png?v=4') + '" alt="">' : '';
     return '<div class="av f-' + F.esc(frame) + ' ' + g + ' ' + (isSvgFrame ? 'svg-frame ' : '') + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px">' + frameImg + '<div class="av-core">' + inner + '</div></div>';
   };
 

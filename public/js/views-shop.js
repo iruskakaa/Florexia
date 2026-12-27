@@ -191,7 +191,7 @@
     });
     const ms = (F.catalog.quests || []).filter(q => q.milestone);
     if (ms.length) {
-      const wins = { win_sheriff: F.me.sheriffWins || 0, win_killer: F.me.killerWins || 0 };
+      const wins = { win_sheriff: F.me.sheriffWins || 0, win_killer: F.me.killerWins || 0, win_hero: F.me.heroWins || 0 };
       h += '</div><h2 class="mt-16">' + F.icon('crown', 'h-ic') + '<span>' + E(t('milestoneTitle')) + '</span></h2><div class="cards-list">';
       ms.forEach(def => {
         const cur = Math.min(def.target, wins[def.type] || 0);

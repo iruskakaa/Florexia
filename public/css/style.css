@@ -145,6 +145,9 @@ a { color: var(--pink); }
 .av.f-frame_silverfiligree .av-frame { width: 146%; height: 146%; filter: drop-shadow(0 0 4px rgba(255,255,255,0.45)); }
 .av.f-frame_crystal .av-frame { width: 148%; height: 148%; filter: drop-shadow(0 0 5px rgba(255,255,255,0.55)); }
 .av.f-frame_blueskulls .av-frame { width: 146%; height: 146%; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45)); }
+.av.f-frame_diamondwreath .av-frame { width: 148%; height: 148%; filter: drop-shadow(0 0 5px rgba(255,255,255,0.5)); }
+.av.f-frame_heroic .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.55)); }
+.av.f-frame_billionaire .av-frame { width: 150%; height: 150%; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.55)); }
 /* Yeni SVG çerçeveler: çember tam avatar kenarına oturur, süsler dışarıda kalır */
 .av.svg-frame { padding: 0; background: none; align-items: center; justify-content: center; }
 .av.svg-frame .av-core { width: 100%; height: 100%; }
