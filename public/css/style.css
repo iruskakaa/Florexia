@@ -1161,3 +1161,13 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
   .tk-drop-ico { width: 48px; height: 48px; }
   .tk-tap-item .tk-art, .tk-piece .tk-art { width: 38px; height: 38px; }
 }
+
+/* ---------- profil fotoğrafı kırpma ---------- */
+.crop-ov{position:fixed;inset:0;z-index:100000;background:rgba(10,8,20,.9);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.crop-box{background:var(--card,#1d1830);border-radius:18px;padding:16px;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.crop-box h3{margin:0;font-size:1.05rem}
+.crop-stage{position:relative;width:min(76vw,340px,46vh);aspect-ratio:1/1;overflow:hidden;border-radius:14px;background:#000;touch-action:none;user-select:none;cursor:grab}
+.crop-stage:active{cursor:grabbing}
+.crop-img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none;transform-origin:center}
+.crop-ring{position:absolute;inset:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 999px rgba(0,0,0,.5);pointer-events:none}
+.crop-zoom{width:100%;max-width:280px;accent-color:#ff4f8b}

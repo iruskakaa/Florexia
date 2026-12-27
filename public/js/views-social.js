@@ -732,7 +732,7 @@
     };
     m.querySelector('#epAvatarFile').addEventListener('change', async (e) => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-      try { avatar = await F.readImage(f, 512); redraw(); } catch (err) { F.toastErr(err); }
+      try { const out = await F.cropImage(f, { size: 512 }); if (out) { avatar = out; redraw(); } } catch (err) { F.toastErr(err); }
     });
     m.querySelector('#epBannerFile').addEventListener('change', async (e) => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;

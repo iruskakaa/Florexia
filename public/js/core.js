@@ -294,6 +294,100 @@
     fr.readAsDataURL(file);
   });
 
+  /* ---- Profil fotoğrafı kırpma: sürükle, yakınlaştır, daireye yerleştir ---- */
+  /* Çözünürlüğü opts.size kadar kare JPEG dataURL döner. Vazgeçilirse null. */
+  F.cropImage = (file, opts) => new Promise((resolve, reject) => {
+    opts = opts || {};
+    const OUT = opts.size || 512;
+    if (!file) return reject('NO_MEDIA');
+    if (file.size > 9 * 1024 * 1024) return reject('TOO_BIG');
+    /* Küçük GIF'ler animasyonlu kalsın, kırpılmaz */
+    if (file.type === 'image/gif' && file.size <= 1.5 * 1024 * 1024) return F.readImage(file, OUT).then(resolve, reject);
+    const fr = new FileReader();
+    fr.onerror = () => reject('READ');
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject('BAD_IMAGE');
+      img.onload = () => {
+        const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+        if (!iw || !ih) return reject('BAD_IMAGE');
+        const ov = document.createElement('div');
+        ov.className = 'crop-ov';
+        ov.innerHTML =
+          '<div class="crop-box"><h3>' + F.esc(t('cropTitle')) + '</h3>' +
+          '<div class="crop-stage"><img class="crop-img" alt="" draggable="false"><div class="crop-ring"></div></div>' +
+          '<input type="range" class="crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="zoom">' +
+          '<p class="muted small">' + F.esc(t('cropHint')) + '</p>' +
+          '<div class="row end gap"><button class="btn ghost" data-crop="cancel">' + F.esc(t('cancel')) + '</button>' +
+          '<button class="btn primary" data-crop="ok">' + F.esc(t('cropOk')) + '</button></div></div>';
+        document.body.appendChild(ov);
+        const stage = ov.querySelector('.crop-stage'), imgEl = ov.querySelector('.crop-img'), slider = ov.querySelector('.crop-zoom');
+        imgEl.src = img.src;
+        const SW = stage.clientWidth || 300;
+        const k = Math.max(SW / iw, SW / ih);   // zoom 1: daireyi tamamen kaplar
+        const w = iw * k, h = ih * k;
+        let z = 1, x = 0, y = 0;
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+        const apply = () => {
+          const mx = Math.max(0, (w * z - SW) / 2), my = Math.max(0, (h * z - SW) / 2);
+          x = clamp(x, -mx, mx); y = clamp(y, -my, my);
+          imgEl.style.width = w + 'px'; imgEl.style.height = h + 'px';
+          imgEl.style.transform = 'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px) scale(' + z + ')';
+        };
+        apply();
+        const pts = new Map();
+        let pinchDist = 0;
+        const dist = () => { const a = [...pts.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
+        stage.addEventListener('pointerdown', (e) => {
+          stage.setPointerCapture(e.pointerId);
+          pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pts.size === 2) pinchDist = dist();
+        });
+        stage.addEventListener('pointermove', (e) => {
+          const p = pts.get(e.pointerId);
+          if (!p) return;
+          if (pts.size === 1) {
+            x += e.clientX - p.x; y += e.clientY - p.y;
+            p.x = e.clientX; p.y = e.clientY;
+            apply();
+          } else if (pts.size === 2) {
+            p.x = e.clientX; p.y = e.clientY;
+            const d = dist();
+            if (pinchDist > 0 && d > 0) { z = clamp(z * (d / pinchDist), 1, 4); slider.value = z; apply(); }
+            pinchDist = d;
+          }
+        });
+        const up = (e) => { pts.delete(e.pointerId); pinchDist = 0; };
+        stage.addEventListener('pointerup', up);
+        stage.addEventListener('pointercancel', up);
+        stage.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          z = clamp(z * (e.deltaY < 0 ? 1.1 : 0.9), 1, 4); slider.value = z; apply();
+        }, { passive: false });
+        slider.addEventListener('input', () => { z = clamp(+slider.value, 1, 4); apply(); });
+        ov.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-crop]');
+          if (!b) return;
+          if (b.dataset.crop === 'cancel') { ov.remove(); return resolve(null); }
+          try {
+            const sw = SW / (k * z);
+            const sx = clamp(iw / 2 - x / (k * z), 0, Math.max(0, iw - sw));
+            const sy = clamp(ih / 2 - y / (k * z), 0, Math.max(0, ih - sw));
+            const c = document.createElement('canvas'); c.width = OUT; c.height = OUT;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, OUT, OUT);
+            ctx.drawImage(img, sx, sy, sw, sw, 0, 0, OUT, OUT);
+            const out = c.toDataURL('image/jpeg', 0.88);
+            ov.remove();
+            resolve(out);
+          } catch (err) { ov.remove(); reject('BAD_IMAGE'); }
+        });
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+
   F.readMedia = (file, max) => new Promise((resolve, reject) => {
     if (!file) return reject('NO_MEDIA');
     if (file.size > 9 * 1024 * 1024) return reject('TOO_BIG');
