@@ -925,6 +925,8 @@ h2 .ic.h-ic { width: 26px; height: 26px; margin-right: 8px; filter: drop-shadow(
 .conf-form textarea:focus { outline: none; border-color: var(--pink2); }
 .conf-card { padding: 14px 16px; }
 .conf-text { margin: 10px 0 0; white-space: pre-wrap; word-break: break-word; line-height: 1.5; font-size: 15px; }
+.note-card { padding: 12px 14px; margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; background: rgba(0,0,0,0.18); }
+.note-text { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; line-height: 1.45; font-size: 14px; }
 
 /* ---------- etiketleme, ziyaretçi defteri, profil önizleme, itiraf yanıtları ---------- */
 .mention { color: #ffb1c4; font-weight: 700; text-decoration: none; }

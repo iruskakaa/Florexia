@@ -251,6 +251,12 @@ function confessionView(c, uid) {
   const replies = Array.isArray(c.replies) ? c.replies : [];
   return { id: c.id, text: c.text, ts: c.ts, likes: likes.length, likedByMe: likes.includes(uid), replies: replies.slice(-50).map(r => ({ id: r.id, text: r.text, ts: r.ts })) };
 }
+function noteView(n, uid) {
+  const likes = Array.isArray(n.likes) ? n.likes : [];
+  const author = getUser(n.by);
+  const tagUser = n.tag ? getUser(n.tag) : null;
+  return { id: n.id, text: n.text, ts: n.ts, likes: likes.length, likedByMe: likes.includes(uid), author: author ? miniUser(author) : null, tag: tagUser ? miniUser(tagUser) : null };
+}
 
 /* ============================ REST API ============================ */
 const api = express.Router();
@@ -1351,6 +1357,69 @@ api.post('/confessions', auth, (req, res) => {
   if (all.length > 2000) all.splice(0, all.length - 2000);
   D.save();
   res.json({ ok: true, confession: { id: c.id, text: c.text, ts: c.ts } });
+});
+
+/* ----- Arkadaş notları (Instagram notları gibi) ----- */
+api.get('/notes', auth, (req, res) => {
+  const u = req.user;
+  const uid = u.id;
+  const list = (D.db.notes || []).slice()
+    .filter(n => n && n.by && n.text)
+    .filter(n => {
+      if (n.by === uid) return true;
+      const author = getUser(n.by);
+      if (!author || blockedEither(u, author)) return false;
+      return (author.friends || []).some(f => f.userId === uid) || (u.friends || []).some(f => f.userId === n.by);
+    })
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+    .slice(0, 100)
+    .map(n => noteView(n, uid));
+  res.json({ notes: list });
+});
+api.post('/notes', auth, (req, res) => {
+  const u = req.user;
+  const ip = clientIp(req);
+  const text = cleanText(req.body.text, 120).replace(/\s+/g, ' ');
+  if (text.length < 1) return res.status(400).json({ error: 'EMPTY' });
+  const tag = (req.body.tag && typeof req.body.tag === 'string') ? req.body.tag.trim() : '';
+  let tagId = '';
+  if (tag) {
+    const tu = getUser(tag) || findUserByUsername(tag);
+    if (!tu) return res.status(400).json({ error: 'NOT_FOUND' });
+    tagId = tu.id;
+  }
+  const all = D.db.notes;
+  const nowTs = now();
+  const mine = all.filter(n => n && n.by === u.id);
+  const last = mine.reduce((m, n) => Math.max(m, n.ts || 0), 0);
+  if (last && nowTs - last < 30 * 1000) return res.status(400).json({ error: 'CONF_COOLDOWN' });
+  if (mine.filter(n => nowTs - (n.ts || 0) < 3600 * 1000).length >= 10) return res.status(400).json({ error: 'CONF_LIMIT' });
+  if (ip && all.filter(n => n && n.ip === ip && nowTs - (n.ts || 0) < 3600 * 1000).length >= 20) return res.status(400).json({ error: 'CONF_LIMIT' });
+  const n = { id: crypto.randomBytes(6).toString('hex'), text, ts: nowTs, by: u.id, ip, likes: [], tag: tagId };
+  all.push(n);
+  if (all.length > 2000) all.splice(0, all.length - 2000);
+  D.save();
+  res.json({ ok: true, note: noteView(n, u.id) });
+});
+api.post('/notes/:id/like', auth, (req, res) => {
+  const u = req.user;
+  const n = (D.db.notes || []).find(x => x && x.id === req.params.id);
+  if (!n) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (!Array.isArray(n.likes)) n.likes = [];
+  const i = n.likes.indexOf(u.id);
+  if (i >= 0) n.likes.splice(i, 1); else n.likes.push(u.id);
+  D.save();
+  res.json({ ok: true, liked: i < 0, likes: n.likes.length, note: noteView(n, u.id) });
+});
+api.delete('/notes/:id', auth, (req, res) => {
+  const u = req.user;
+  const all = D.db.notes || [];
+  const idx = all.findIndex(x => x && x.id === req.params.id);
+  if (idx < 0) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (all[idx].by !== u.id) return res.status(403).json({ error: 'BAD' });
+  all.splice(idx, 1);
+  D.save();
+  res.json({ ok: true });
 });
 
 api.get('/catalog', auth, (req, res) => {

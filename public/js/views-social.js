@@ -932,6 +932,14 @@
       '<div class="row gap"><input id="frSearch" placeholder="' + E(t('searchUsers')) + '" maxlength="24"><button class="btn primary" id="frSearchBtn">' + E(t('search')) + '</button></div>' +
       '<div id="frResults" class="cards-list"></div></section>';
 
+    const friendOpts = (F.me.friends || []).map(f => {
+      const p = map[f.userId] || { id: f.userId, name: F.userNameCache[f.userId] || '?' };
+      return '<option value="' + E(f.userId) + '">' + E(p.name || '?') + '</option>';
+    }).join('');
+    h += '<section class="card"><h3>' + F.icon('edit') + ' ' + E(t('notesTitle')) + '</h3>' +
+      '<div class="row gap wrap"><input id="noteText" placeholder="' + E(t('notePlaceholder')) + '" maxlength="120" style="flex:1"><select id="noteTag"><option value="">' + E(t('noteTagNone')) + '</option>' + friendOpts + '</select><button class="btn primary" id="noteSend">' + E(t('noteSend')) + '</button></div>' +
+      '<div id="notesList" class="cards-list mt-8"></div></section>';
+
     if (F.me.friendReqs.length) {
       h += '<section class="card"><h3>' + F.icon('mail') + ' ' + E(t('requests')) + ' <span class="muted small">' + F.me.friendReqs.length + '</span></h3><div class="cards-list">';
       F.me.friendReqs.forEach(r => {
@@ -987,7 +995,61 @@
     root.querySelector('#frSearchBtn').addEventListener('click', search);
     root.querySelector('#frSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
 
+    const renderNotes = async () => {
+      const box = root.querySelector('#notesList');
+      if (!box) return;
+      const r = await F.api('/notes');
+      if (!r.ok) { box.innerHTML = ''; return; }
+      const list = r.data.notes || [];
+      if (!list.length) { box.innerHTML = '<p class="muted small">' + E(t('noteEmpty')) + '</p>'; return; }
+      box.innerHTML = list.map(n => {
+        const a = n.author || { id: '', name: '?', frame: 'frame_default' };
+        const tag = n.tag ? ' <span class="muted small">→ ' + E(n.tag.name || '?') + '</span>' : '';
+        const liked = !!n.likedByMe;
+        const del = (a.id === F.me.id) ? '<button class="btn small ghost" data-note-del="' + E(n.id) + '">' + E(t('delete')) + '</button>' : '';
+        return '<div class="note-card">' +
+          '<div class="row between center gap wrap"><div class="row gap center">' + F.avatar(a, 32) + '<b>' + E(a.name || '?') + '</b>' + tag + '</div><span class="muted small">' + E(F.timeAgo(n.ts)) + '</span></div>' +
+          '<p class="note-text">' + F.linkify(n.text || '') + '</p>' +
+          '<div class="row gap"><button type="button" class="pill-btn note-like ' + (liked ? 'liked' : '') + '" data-note-like="' + E(n.id) + '">' + (liked ? F.icon('heart') : F.icon('heart', 'off')) + ' <span>' + (n.likes || 0) + '</span></button>' + del + '</div>' +
+        '</div>';
+      }).join('');
+    };
+    const sendNote = async () => {
+      const inp = root.querySelector('#noteText');
+      const tagSel = root.querySelector('#noteTag');
+      const text = inp ? inp.value.trim() : '';
+      if (!text) return;
+      const btn = root.querySelector('#noteSend');
+      if (btn) btn.disabled = true;
+      const res = await F.api('/notes', 'POST', { text, tag: tagSel ? (tagSel.value || '') : '' });
+      if (btn) btn.disabled = false;
+      if (!res.ok) return F.toastErr(res.error);
+      if (inp) inp.value = '';
+      if (tagSel) tagSel.value = '';
+      F.toast(t('noteSent'), 'ok');
+      renderNotes();
+    };
+    const noteSendBtn = root.querySelector('#noteSend');
+    if (noteSendBtn) noteSendBtn.addEventListener('click', sendNote);
+    const noteInput = root.querySelector('#noteText');
+    if (noteInput) noteInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendNote(); });
+    renderNotes();
+
     F.viewClick(root, async (e) => {
+      const noteLike = e.target.closest('[data-note-like]');
+      if (noteLike) {
+        const res = await F.api('/notes/' + noteLike.dataset.noteLike + '/like', 'POST');
+        if (!res.ok) return F.toastErr(res.error);
+        renderNotes();
+        return;
+      }
+      const noteDel = e.target.closest('[data-note-del]');
+      if (noteDel) {
+        const res = await F.api('/notes/' + noteDel.dataset.noteDel, 'DELETE');
+        if (!res.ok) return F.toastErr(res.error);
+        renderNotes();
+        return;
+      }
       const v = e.target.closest('[data-act="view"]');
       if (v && !e.target.closest('[data-fr]')) { F.openUserProfile(v.dataset.id); return; }
       const el = e.target.closest('[data-fr]');
