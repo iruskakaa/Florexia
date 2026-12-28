@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0305">
+<title>Florexia — Android Uygulaması</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:#f6e7d6;
+    background:
+      radial-gradient(1000px 520px at 50% -10%, #6a1226 0%, rgba(106,18,38,.35) 40%, transparent 72%),
+      radial-gradient(700px 460px at 100% 110%, #4a0d1c 0%, transparent 70%),
+      #080204;
+    min-height:100vh;min-height:100dvh;
+    display:flex;align-items:center;justify-content:center;
+    padding:28px 18px;
+  }
+  .card{
+    width:100%;max-width:440px;text-align:center;
+    background:linear-gradient(180deg, rgba(34,8,14,.92), rgba(12,3,6,.96));
+    border:1px solid rgba(214,166,94,.35);
+    border-radius:26px;
+    padding:34px 24px 28px;
+    box-shadow:0 30px 80px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,220,170,.08);
+  }
+  .logo{
+    width:112px;height:112px;margin:0 auto 18px;border-radius:50%;
+    background:radial-gradient(circle at 35% 28%, #8f1e34 0%, #4d0d1b 60%, #2a0710 100%);
+    border:4px solid #d9a85c;
+    box-shadow:0 0 0 5px #2a0710, 0 0 0 6px rgba(217,168,92,.45), 0 10px 34px rgba(0,0,0,.6);
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+  }
+  .logo span{
+    font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:62px;line-height:1;
+    color:#f1d39a;text-shadow:0 2px 0 #7a5020, 0 0 18px rgba(241,211,154,.35);
+  }
+  .logo::before{
+    content:"";position:absolute;top:8px;left:50%;width:9px;height:9px;
+    transform:translateX(-50%) rotate(45deg);
+    background:#f1d39a;box-shadow:0 0 8px rgba(241,211,154,.7);
+  }
+  h1{
+    font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;
+    font-size:2.1rem;letter-spacing:.5px;color:#f7ddb0;
+    text-shadow:0 2px 14px rgba(150,30,50,.6);
+  }
+  .sub{font-size:.78rem;letter-spacing:.32em;text-transform:uppercase;color:#c9987a;margin:6px 0 22px}
+  .divider{display:flex;align-items:center;gap:10px;margin:0 auto 22px;max-width:260px;color:#d6a65e}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#b9863f)}
+  .divider::after{background:linear-gradient(90deg,#b9863f,transparent)}
+  .divider i{width:6px;height:6px;background:#e6b96e;transform:rotate(45deg);display:block}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    width:100%;padding:16px 18px;border-radius:16px;
+    font-weight:800;font-size:1.05rem;letter-spacing:.2px;text-decoration:none;
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:active{transform:translateY(1px) scale(.99)}
+  .btn svg{width:22px;height:22px;flex:none}
+  .btn-primary{
+    color:#2a0a12;
+    background:linear-gradient(180deg,#ffe1a8 0%,#e9b96a 45%,#c98f3e 100%);
+    box-shadow:0 10px 26px rgba(201,143,62,.35), inset 0 1px 0 rgba(255,255,255,.55);
+    margin-bottom:12px;
+  }
+  .btn-primary:hover{box-shadow:0 12px 32px rgba(201,143,62,.5), inset 0 1px 0 rgba(255,255,255,.55)}
+  .btn-ghost{
+    color:#f3d6ad;background:rgba(120,22,42,.35);
+    border:1.5px solid rgba(214,166,94,.5);
+  }
+  .btn-ghost:hover{background:rgba(140,28,52,.5)}
+  .meta{
+    display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0 20px;
+    font-size:.78rem;color:#d9b591;
+  }
+  .meta span{
+    background:rgba(120,22,42,.4);border:1px solid rgba(214,166,94,.28);
+    padding:5px 11px;border-radius:999px;
+  }
+  .steps{
+    text-align:left;background:rgba(8,2,4,.55);
+    border:1px solid rgba(214,166,94,.22);border-radius:16px;
+    padding:14px 16px;margin-bottom:18px;
+    font-size:.88rem;line-height:1.6;color:#e7cfb6;
+  }
+  .steps b{display:block;color:#f3d6ad;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px}
+  .steps ol{padding-left:18px}
+  .steps li::marker{color:#e6b96e;font-weight:700}
+  .note{font-size:.76rem;color:#a98a70;line-height:1.5}
+  @media (max-width:360px){h1{font-size:1.75rem}.logo{width:96px;height:96px}.logo span{font-size:52px}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="logo" aria-label="Florexia"><span>F</span></div>
+  <h1>Florexia</h1>
+  <div class="sub">Gizemli Malikâne</div>
+  <div class="divider"><i></i></div>
+
+  <a class="btn btn-primary" href="/Florexia.apk" download="Florexia.apk">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+    APK'yı İndir
+  </a>
+  <a class="btn btn-ghost" href="https://florexia-45670.web.app/">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.2 3 14.8 0 18"/><path d="M12 3c-3 3.2-3 14.8 0 18"/></svg>
+    Siteyi Aç (Tarayıcı)
+  </a>
+
+  <div class="meta">
+    <span>Android 7.0+</span>
+    <span>Sürüm 1.0.1</span>
+    <span>152 KB</span>
+  </div>
+
+  <div class="steps">
+    <b>Kurulum</b>
+    <ol>
+      <li>Yukarıdaki <strong>APK'yı İndir</strong> tuşuna bas.</li>
+      <li>İnen <strong>Florexia.apk</strong> dosyasına dokun.</li>
+      <li>İzin istenirse "Bilinmeyen kaynaklara izin ver"i aç.</li>
+      <li>"Yükle"ye bas; uyarı çıkarsa "Yine de yükle"yi seç.</li>
+    </ol>
+  </div>
+
+  <p class="note">Uygulama oyunu canlı siteden yükler; bu yüzden güncelleme gerekmeden hep son sürümü oynarsın. İnternet bağlantısı gerekir.</p>
+</main>
+</body>
+</html>

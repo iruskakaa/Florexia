@@ -120,7 +120,12 @@ app.use('/api', (req, res, next) => {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Android APK indirme
+// Android APK indirme sayfası (bordo/siyah, tuşlu)
+app.get('/indir', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'indir.html'));
+});
+
+// Android APK dosyası
 app.get('/Florexia.apk', (req, res) => {
   res.type('application/vnd.android.package-archive');
   res.setHeader('Content-Disposition', 'attachment; filename="Florexia.apk"');
