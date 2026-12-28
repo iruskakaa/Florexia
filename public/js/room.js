@@ -263,21 +263,30 @@
 
     const strip = el.querySelector('#rgPlayers');
     if (strip) {
-      let ph = '';
-      for (let s = 0; s < room.max; s++) {
+      // Sol sütun: 1-5, sağ sütun: 6-10. Boş yerler de numarasıyla görünür.
+      const total = Math.min(10, room.max || 10);
+      const half = Math.ceil(total / 2);
+      const seat = (s) => {
         const p = room.players.find(x => x.slot === s) || null;
         const locked = room.locked.includes(s);
+        const num = '<span class="rg-seat-num">' + (s + 1) + '</span>';
         if (!p) {
-          ph += '<button class="rp empty ' + (locked ? 'locked' : '') + '" ' + (iAmHost ? 'data-lock="' + s + '" data-locked="' + (locked ? '1' : '0') + '"' : 'disabled') + ' title="' + E(locked ? t('lockedSlot') : t('emptySlot')) + '">' + F.icon(locked ? 'lock' : 'sprout') + '</button>';
-        } else {
-          const isHost = room.hostId === p.id;
-          ph += '<button class="rp ' + (p.id === F.me.id ? 'me' : '') + '" data-pinfo="' + E(p.id) + '">' + F.avatar(p, 26) +
-            (isHost ? '<img class="ic rp-crown" src="/img/icons/crown.svg?v=1" alt="">' : '') +
-            '<span class="rp-name">' + E(p.name) + '</span></button>';
+          const label = locked ? t('lockedSlot') : t('emptySlot');
+          const lockAttrs = iAmHost ? ' data-lock="' + s + '" data-locked="' + (locked ? '1' : '0') + '" role="button"' : '';
+          return '<div class="rg-seat empty ' + (locked ? 'locked' : '') + '" data-seat="' + s + '" title="' + E(label + ' • ' + (s + 1)) + '"' + lockAttrs + '>' +
+            '<span class="rg-seat-av">' + num + F.icon(locked ? 'lock' : 'sprout') + '</span>' +
+            '<span class="rg-seat-name">' + E(label) + '</span></div>';
         }
-      }
-      strip.innerHTML = ph;
-      strip.querySelectorAll('[data-pinfo]').forEach(b => b.addEventListener('click', () => openPlayerModal(b.dataset.pinfo)));
+        const isHost = room.hostId === p.id;
+        return '<button type="button" class="rg-seat filled ' + (p.id === F.me.id ? 'me' : '') + '" data-pinfo="' + E(p.id) + '" title="' + E(p.name) + '">' +
+          '<span class="rg-seat-av">' + num + F.avatar(p, 46) +
+          (isHost ? '<span class="rg-seat-crown">' + F.icon('crown') + '</span>' : '') + '</span>' +
+          '<span class="rg-seat-name">' + E(p.name) + '</span></button>';
+      };
+      let lh = '', rh = '';
+      for (let s = 0; s < total; s++) { if (s < half) lh += seat(s); else rh += seat(s); }
+      strip.innerHTML = '<div class="rg-col left">' + lh + '</div><div class="rg-col right">' + rh + '</div>';
+      strip.querySelectorAll('[data-pinfo]').forEach(b => bindSeat(b, b.dataset.pinfo));
       strip.querySelectorAll('[data-lock]').forEach(b => b.addEventListener('click', () => {
         if (F.socket) F.socket.emit('room:lock', { slot: Number(b.dataset.lock), locked: b.dataset.locked !== '1' });
       }));
@@ -310,6 +319,40 @@
     if (sendBtn) sendBtn.textContent = t('send');
 
     if (F.updateGardenRoom) F.updateGardenRoom(room);
+  }
+
+  // Koltukta profili açar: oda ekranı gizlenir, "Odaya dön" ile geri gelinir.
+  function openProfileFromRoom(pid) {
+    const p = F.currentRoom && F.currentRoom.players.find(x => x.id === pid);
+    if (!p) return;
+    F.closeModal();
+    const el = scr();
+    if (el) el.classList.add('hidden');
+    document.body.classList.remove('in-room');
+    if (F.hideGarden) F.hideGarden();
+    F._profileFromRoom = true;
+    F.openUserProfile(pid);
+  }
+
+  // Koltuk: kısa basınca profil, uzun basınca (hediye/at/host) oyuncu menüsü.
+  function bindSeat(btn, pid) {
+    let timer = 0, longFired = false;
+    const cancel = () => { clearTimeout(timer); timer = 0; };
+    btn.addEventListener('pointerdown', () => {
+      longFired = false;
+      cancel();
+      timer = setTimeout(() => { timer = 0; longFired = true; openPlayerModal(pid); }, 550);
+    });
+    btn.addEventListener('pointerup', cancel);
+    btn.addEventListener('pointerleave', cancel);
+    btn.addEventListener('pointercancel', cancel);
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      cancel();
+      if (longFired) { longFired = false; return; }
+      openProfileFromRoom(pid);
+    });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   function renderRoom() {
@@ -392,17 +435,7 @@
       if (act === 'gift') openRoomGift(p.id);
       if (act === 'host' && F.socket) F.socket.emit('room:host', { userId: p.id });
       if (act === 'kick' && F.socket) F.socket.emit('room:kick', { userId: p.id });
-      if (act === 'profile') {
-        // Profili görüntülemek odayı terk etmesin: oda ekranı gizlenir,
-        // kullanıcı "Odaya dön" ile aynı odaya geri döner.
-        const el = scr();
-        if (el) el.classList.add('hidden');
-        document.body.classList.remove('in-room');
-        if (F.hideGarden) F.hideGarden();
-        F._profileFromRoom = true;
-        F.openUserProfile(p.id);
-        return;
-      }
+      if (act === 'profile') { openProfileFromRoom(p.id); return; }
     });
   }
 
