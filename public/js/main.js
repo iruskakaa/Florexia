@@ -9,9 +9,9 @@
     ['shop', 'shop', 'nav_shop'], ['quests', 'quests', 'nav_quests'], ['clubs', 'clubs', 'nav_clubs'],
     ['newspaper', 'news', 'nav_newspaper'], ['confessions', 'confession', 'nav_confessions'], ['settings', 'settings', 'nav_settings']
   ];
-  // Arama motorları ve yapay zeka araçları için sayfadaki tanıtım metnini uygulama açılınca kaldır.
+  // Arama motorları ve yapay zeka araçları için tanıtım metni sayfada kalır; sadece gizlenir.
   const siteIntro = document.getElementById('siteIntro');
-  if (siteIntro) siteIntro.remove();
+  if (siteIntro) siteIntro.style.display = 'none';
 
   F.view = 'lobby';
   F.catalog = null;
