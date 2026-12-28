@@ -827,6 +827,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
     charCanvas[pid] = cv;
     const tex = new THREE.CanvasTexture(cv);
+    if (tex.colorSpace !== undefined && THREE.SRGBColorSpace !== undefined) tex.colorSpace = THREE.SRGBColorSpace;
     charTexture[pid] = tex;
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
     mat.depthTest = false;

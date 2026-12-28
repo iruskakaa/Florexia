@@ -2369,6 +2369,33 @@ async function initData() {
           try { await cloud.pushNow(); } catch (e) {}
           console.log('reset all levels applied');
         }
+        // Tek seferlik: test hesaplarini (zztest/zzta/zztb) ve izlerini sil.
+        if (!D.db._cleanTestUsers1) {
+          for (const u of Object.values(D.db.users)) {
+            if (!/^zz(test|ta|tb)\d+$/.test(u.username || '')) continue;
+            const tid = u.id;
+            delete D.db.users[tid];
+            for (const [tok, uid] of Object.entries(D.db.sessions || {})) if (uid === tid) delete D.db.sessions[tok];
+            for (const o of Object.values(D.db.users)) {
+              o.friends = (o.friends || []).filter(f => f.userId !== tid);
+              o.bestFriends = (o.bestFriends || []).filter(b => b.userId !== tid);
+              o.blocked = (o.blocked || []).filter(id => id !== tid);
+              o.marriages = (o.marriages || []).filter(m => m.partnerId !== tid);
+              o.exMarriages = (o.exMarriages || []).filter(m => m.partnerId !== tid);
+              o.friendReqs = (o.friendReqs || []).filter(r => r.fromId !== tid);
+            }
+            for (const [cid, c] of Object.entries(D.db.conversations || {})) {
+              if (c && Array.isArray(c.members) && c.members.includes(tid)) {
+                if (c.type === 'dm') delete D.db.conversations[cid];
+                else c.members = c.members.filter(id => id !== tid);
+              }
+            }
+          }
+          D.db._cleanTestUsers1 = true;
+          D.saveNow();
+          try { await cloud.pushNow(); } catch (e) {}
+          console.log('clean test users applied');
+        }
       }
     }
   } catch (e) { console.error('Bulut başlatılamadı:', e.message); }

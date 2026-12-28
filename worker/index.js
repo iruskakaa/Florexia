@@ -25,7 +25,7 @@ export default {
     if (url.pathname === '/' || url.pathname === '') {
       return Response.redirect('https://florexia-45670.web.app/', 302);
     }
-    const id = env.GAME.idFromName('main');
+    const id = env.GAME.idFromName('main2');
     const stub = env.GAME.get(id);
     return stub.fetch(request);
   }
