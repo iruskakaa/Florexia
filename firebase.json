@@ -14,6 +14,8 @@
       { "source": "/css/**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
     ],
     "rewrites": [
+      { "source": "/indir", "destination": "/indir.html" },
+      { "source": "/hakkinda", "destination": "/hakkinda.html" },
       { "source": "**", "destination": "/index.html" }
     ]
   }
