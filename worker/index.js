@@ -22,6 +22,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/Florexia.apk') return apkResponse();
+    if (url.pathname === '/' || url.pathname === '') {
+      return Response.redirect('https://florexia-45670.web.app/', 302);
+    }
     const id = env.GAME.idFromName('main');
     const stub = env.GAME.get(id);
     return stub.fetch(request);
