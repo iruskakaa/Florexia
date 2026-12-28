@@ -6,3 +6,4 @@ data.json
 serviceAccount*.json
 *.pem
 .apk-build/
+.wrangler/

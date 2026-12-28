@@ -1,0 +1,20 @@
+name = "florexa-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-20"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[durable_objects]
+bindings = [
+  { name = "GAME", class_name = "Game" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Game"]
+
+[vars]
+CORS_ORIGINS = "https://florexia-45670.web.app,https://florexia-45670.firebaseapp.com"
+
+[observability]
+enabled = true

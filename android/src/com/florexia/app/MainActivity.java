@@ -29,6 +29,8 @@ public class MainActivity extends Activity {
         host = host.toLowerCase();
         return host.equals("florexia-45670.web.app")
                 || host.equals("florexia-45670.firebaseapp.com")
+                || host.equals("florexa-api.florexa-api.workers.dev")
+                || host.endsWith(".florexa-api.workers.dev")
                 || host.equals("florexa-api.onrender.com")
                 || host.endsWith(".onrender.com");
     }

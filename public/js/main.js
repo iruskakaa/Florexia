@@ -194,7 +194,7 @@
 
   F.connectSocket = () => {
     if (F.socket) { try { F.socket.removeAllListeners(); F.socket.disconnect(); } catch (e) { /* yok */ } }
-    const s = F.socket = window.FLOREXIA_API ? window.io(window.FLOREXIA_API, { forceNew: true }) : window.io({ forceNew: true });
+    const s = F.socket = window.FLOREXIA_API ? window.io(window.FLOREXIA_API, { forceNew: true, transports: ['websocket'] }) : window.io({ forceNew: true, transports: ['websocket'] });
     s.on('connect', () => s.emit('hello', { token: F.token }));
     s.on('authfail', () => { F.logoutLocal(); window.showAuth(); });
     s.on('banned', () => { F.logoutLocal(); window.showAuth(); F.toast(F.err('BANNED'), 'error'); });
