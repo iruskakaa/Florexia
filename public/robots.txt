@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://florexia-45670.web.app/sitemap.xml
