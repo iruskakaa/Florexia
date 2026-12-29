@@ -36,7 +36,7 @@ const BASE = `projects/${PROJECT}/sites/${SITE}`;
 
   let r = await fetch(`${API}/sites/${SITE}/versions`, {
     method: 'POST', headers: H,
-    body: JSON.stringify({ config: { rewrites: [{ glob: '**', path: '/index.html' }], headers: [{ glob: '/', headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' } }, { glob: '/index.html', headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' } }, { glob: '/js/**', headers: { 'Cache-Control': 'no-cache' } }, { glob: '/css/**', headers: { 'Cache-Control': 'no-cache' } }] } })
+    body: JSON.stringify({ config: { rewrites: [{ glob: '/indir', path: '/indir.html' }, { glob: '/hakkinda', path: '/hakkinda.html' }, { glob: '**', path: '/index.html' }], headers: [{ glob: '/', headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' } }, { glob: '/index.html', headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' } }, { glob: '/indir', headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' } }, { glob: '/indir.html', headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' } }, { glob: '/hakkinda', headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' } }, { glob: '/hakkinda.html', headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' } }, { glob: '/js/**', headers: { 'Cache-Control': 'no-cache' } }, { glob: '/css/**', headers: { 'Cache-Control': 'no-cache' } }] } })
   });
   let v = await r.json();
   if (!r.ok) throw new Error('create version: ' + JSON.stringify(v));
@@ -90,7 +90,7 @@ const BASE = `projects/${PROJECT}/sites/${SITE}`;
 
   r = await fetch(`${API}/projects/${PROJECT}/sites/${SITE}/channels/live/releases?versionName=${encodeURIComponent(`${BASE}/versions/${versionId}`)}`, {
     method: 'POST', headers: H,
-    body: JSON.stringify({ message: 'Mağaza ayakkabı görselleri satır içi SVG' })
+    body: JSON.stringify({ message: 'Yürüyüş animasyonu ve hareket yumuşatma düzeltmesi' })
   });
   const rel = await r.json();
   if (!r.ok) throw new Error('release: ' + JSON.stringify(rel));

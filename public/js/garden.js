@@ -5,7 +5,7 @@
   let room = null, meId = null;
   let gJoy = null, gKnob = null, gJoyId = null;
   let keys = { up: false, down: false, left: false, right: false };
-  let pos = {}, walk = {}, moving = {};
+  let pos = {}, walk = {}, moving = {}, gait = {};
   let bg = null;
   let hiddenFlag = false, snapPending = false;
   let bubbles = {};
@@ -594,7 +594,7 @@
         head: skinColor(eq.skin),
         hat: eq.hat || 'hat_none',
         shoes: eq.shoes || 'shoe_none',
-        walk: walk[p.id] || 0, moving: !!moving[p.id], t: ts
+        walk: walk[p.id] || 0, moving: !!moving[p.id], gait: gait[p.id] || 0, t: ts
       });
       const label = Array.from(String(p.name || '?')).slice(0, 22).join('') + (isMe ? ' (' + t('you') + ')' : '');
       ctx.font = 'bold 13px system-ui, sans-serif';
@@ -683,6 +683,14 @@
         moving[meId] = hasInput;
         if (moving[meId]) walk[meId] = (walk[meId] || 0) + dt * 8;
       }
+      const gk = Math.min(1, dt * 9);
+      (room.players || []).forEach(p => {
+        const gt = moving[p.id] ? 1 : 0;
+        const gc = gait[p.id] || 0;
+        let ng = gc + (gt - gc) * gk;
+        if (ng < 0.01 && !gt) ng = 0;
+        gait[p.id] = ng;
+      });
       draw(ts);
     }
     raf = requestAnimationFrame(frame);
@@ -697,7 +705,7 @@
       const isMe = p.id === meId;
       if (snapPending) {
         pos[p.id] = { x: p.x, y: p.y, tx: p.x, ty: p.y };
-        walk[p.id] = 0; moving[p.id] = false;
+        walk[p.id] = 0; moving[p.id] = false; gait[p.id] = 0;
       } else if (isMe) {
         if (!cur) pos[p.id] = { x: p.x, y: p.y, tx: p.x, ty: p.y };
         else {
@@ -843,7 +851,7 @@
     hiddenFlag = false; snapPending = false;
     stopLoop();
     room = null;
-    pos = {}; walk = {}; moving = {}; bubbles = {}; lastChatTs = 0;
+    pos = {}; walk = {}; moving = {}; gait = {}; bubbles = {}; lastChatTs = 0;
     canvas = null; ctx = null;
   };
 

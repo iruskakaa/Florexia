@@ -525,9 +525,10 @@
     const shoes = o.shoes || 'shoe_none';
     const t = o.t || 0;
     const moving = !!o.moving;
-    const walk = o.walk || 0;
-    const bob = moving ? -Math.abs(Math.sin(walk * 2)) * 2.4 : Math.sin(t / 800) * 0.8;
-    const swing = moving ? Math.sin(walk * 2) * 4 : 0;
+    const g = o.gait != null ? o.gait : (moving ? 1 : 0);
+    const ph = t * 0.001 * Math.PI * 2;
+    const bob = -Math.abs(Math.sin(ph)) * 2.4 * g + Math.sin(t / 800) * 0.8 * (1 - g);
+    const swing = Math.sin(ph) * 4 * g;
     const TOP = -86; // gövde üstü
 
     c.save();
@@ -621,7 +622,7 @@
       // gözler: büyük, parlak, koyu
       [-1, 1].forEach(side => {
         const ex = side * 8, ey = -61.5;
-        const look = moving ? Math.sin(walk * 0.5) * 0.6 : 0;
+        const look = Math.sin(ph) * 0.6 * g;
         const eg = c.createRadialGradient(ex - 1.6 + look, ey - 2.4, 0.5, ex + look, ey, 7);
         eg.addColorStop(0, '#4a3a55'); eg.addColorStop(0.5, '#231a2e'); eg.addColorStop(1, '#120c18');
         c.fillStyle = eg;
@@ -665,9 +666,13 @@
     const im = tintedChar(o.body);
     if (im) {
       const H = o.height || SPRITE_H, sc = H / im.height, w = im.width * sc;
-      const t = o.t || 0, moving = !!o.moving, walk = o.walk || 0;
-      const bob = moving ? -Math.abs(Math.sin(walk * 2)) * 2 : Math.sin(t / 800) * 0.9;
-      const lean = moving ? Math.sin(walk * 2) * 0.05 : 0;
+      const t = o.t || 0, moving = !!o.moving;
+      const g = o.gait != null ? o.gait : (moving ? 1 : 0);
+      // normal yürüyüş: saniyede 2 adım, yumuşak zıplama ve hafif sağa-sola sallanma
+      const ph = t * 0.001 * Math.PI * 2;
+      const bob = -Math.abs(Math.sin(ph)) * 2.2 * g + Math.sin(t / 800) * 0.9 * (1 - g);
+      const lean = Math.sin(ph) * 0.045 * g;
+      const sway = Math.sin(ph) * 1.4 * g;
       c.save();
       c.translate(o.x, o.y);
       if (o.scale) c.scale(o.scale, o.scale);
@@ -677,7 +682,7 @@
       sg.addColorStop(0, 'rgba(0,0,0,0.46)'); sg.addColorStop(0.6, 'rgba(0,0,0,0.22)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
       c.fillStyle = sg; c.beginPath(); c.arc(0, 0, w * 0.52, 0, Math.PI * 2); c.fill();
       c.restore();
-      c.translate(0, bob);
+      c.translate(sway, bob);
       c.rotate(lean);
       if (dead) {
         c.globalAlpha *= 0.55;

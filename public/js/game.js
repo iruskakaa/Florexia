@@ -19,13 +19,35 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   let feed = [];
   let endedAt = 0;
   let resultShown = false;
-  const view = { players: [], pos: {}, guns: [], bodies: [], alive: [], meeting: null, state: null, timeLeft: 0, result: null, reason: '', results: null, walk: {}, moving: {} };
+  const view = { players: [], pos: {}, guns: [], bodies: [], alive: [], meeting: null, state: null, timeLeft: 0, result: null, reason: '', results: null, walk: {}, moving: {}, gait: {} };
   let meetingChat = [];
   let meetingVote = null;
   const fmtSec = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const SHOE = { shoes_basic: '#3b3b44', shoes_sneakers: '#f4f4f4', shoes_boots: '#6b3e1d', shoes_heels: '#d81b60', shoes_neon: '#00e5ff' };
   const WEAPON = { weapon_black: '#2b2b33', weapon_gold: '#f5c542', weapon_ruby: '#e0355c', weapon_neon: '#00e5ff', weapon_ice: '#a8e6ff' };
   const KNIFE = { knife_black: '#2b2b33', knife_gold: '#f5c542', knife_ruby: '#e0355c', knife_neon: '#00e5ff', knife_ice: '#a8e6ff' };
+
+  function hitsWall(fl, x, y, r) {
+    if (!fl) return false;
+    const mw = fl.W || MAPS.W, mh = fl.H || MAPS.H;
+    const edge = (fl.edge || 16) + r;
+    if (x < edge || x > mw - edge || y < edge || y > mh - edge) return true;
+    const walls = fl.walls || [];
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i];
+      const cx = Math.max(w[0], Math.min(x, w[0] + w[2]));
+      const cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
+      const dx = x - cx, dy = y - cy;
+      if (dx * dx + dy * dy < r * r) return true;
+    }
+    const obs = (fl.circles || []).concat(fl.obstacles || []);
+    for (let i = 0; i < obs.length; i++) {
+      const c = obs[i];
+      const dx = x - c.x, dy = y - c.y, rr2 = c.r + r;
+      if (dx * dx + dy * dy < rr2 * rr2) return true;
+    }
+    return false;
+  }
 
   const gameEl = () => document.getElementById('gameScreen');
   F.gameVisible = () => { const el = gameEl(); return !!el && !el.classList.contains('hidden'); };
@@ -112,7 +134,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     closeTaskUI();
     view.players = []; view.pos = {}; view.guns = []; view.bodies = []; view.alive = []; view.meeting = null; view.state = 'playing'; view.timeLeft = 0;
     view.tasks = []; view.progress = { done: 0, total: 0 }; view.emergencyReady = false;
-    view.result = null; view.reason = ''; view.results = null; view.walk = {}; view.moving = {};
+    view.result = null; view.reason = ''; view.results = null; view.walk = {}; view.moving = {}; view.gait = {};
     el.classList.remove('hidden');
     document.body.classList.add('in-game');
     enterLandscape();
@@ -137,7 +159,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     if (F.resetJoy) F.resetJoy();
     closeMeetingUI();
     closeTaskUI();
-    view.players = []; view.pos = {}; view.guns = []; view.bodies = []; view.alive = []; view.meeting = null; view.results = null; view.result = null; view.walk = {}; view.moving = {};
+    view.players = []; view.pos = {}; view.guns = []; view.bodies = []; view.alive = []; view.meeting = null; view.results = null; view.result = null; view.walk = {}; view.moving = {}; view.gait = {};
     view.tasks = []; view.progress = { done: 0, total: 0 }; view.emergencyReady = false;
     resultShown = false;
   };
@@ -856,6 +878,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       dead,
       walk: view.walk[p.id] || 0,
       moving: !!view.moving[p.id],
+      gait: view.gait[p.id] || 0,
       t: ts,
       weapon: null,
       scale: 1
@@ -1066,16 +1089,51 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     lastTs = ts;
     if (localCd > 0) localCd = Math.max(0, localCd - dt);
     const k = Math.min(1, dt * 12);
+    const gk = Math.min(1, dt * 9);
+    const canWalk = view.state === 'playing' && !view.meeting && !taskUI;
+    const inDx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const inDy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
     view.players.forEach(p => {
       const cur = view.pos[p.id];
       if (!cur) return;
-      if (cur.f !== p.f) { cur.f = p.f; cur.x = p.x; cur.y = p.y; return; }
-      const d = Math.hypot(p.x - cur.x, p.y - cur.y);
-      if (d > 90) { cur.x = p.x; cur.y = p.y; view.moving[p.id] = false; return; }
-      view.moving[p.id] = d > 1.2;
-      if (d > 1.2) view.walk[p.id] = (view.walk[p.id] || 0) + dt * 11;
-      cur.x += (p.x - cur.x) * k;
-      cur.y += (p.y - cur.y) * k;
+      if (cur.f !== p.f) { cur.f = p.f; cur.x = p.x; cur.y = p.y; view.moving[p.id] = false; return; }
+      if (p.id === meId) {
+        // kendi karakter: sunucuyu beklemeden anında yürü, sunucu konumu sonradan düzeltir
+        const hasInput = canWalk && !!(inDx || inDy);
+        if (hasInput) {
+          const l = Math.hypot(inDx, inDy) || 1;
+          const sp = (p.a ? 145 : 175) * dt;
+          const fl = MAPS.floors[cur.f];
+          const nx = cur.x + (inDx / l) * sp, ny = cur.y + (inDy / l) * sp;
+          if (!hitsWall(fl, nx, cur.y, 13)) cur.x = nx;
+          if (!hitsWall(fl, cur.x, ny, 13)) cur.y = ny;
+        }
+        const err = Math.hypot(p.x - cur.x, p.y - cur.y);
+        if (err > 140) { cur.x = p.x; cur.y = p.y; }
+        else if (!hasInput && err > 1.5) {
+          const ck = Math.min(1, dt * 6);
+          cur.x += (p.x - cur.x) * ck;
+          cur.y += (p.y - cur.y) * ck;
+        }
+        view.moving[p.id] = hasInput;
+      } else {
+        const d = Math.hypot(p.x - cur.x, p.y - cur.y);
+        if (d > 90) { cur.x = p.x; cur.y = p.y; view.moving[p.id] = false; }
+        else {
+          view.moving[p.id] = d > 0.6;
+          cur.x += (p.x - cur.x) * k;
+          cur.y += (p.y - cur.y) * k;
+        }
+      }
+      if (view.moving[p.id]) view.walk[p.id] = (view.walk[p.id] || 0) + dt;
+    });
+    // yürüme animasyonu yumuşak başlar ve yumuşak durur (takılma olmasın)
+    view.players.forEach(p => {
+      const gt = view.moving[p.id] ? 1 : 0;
+      const gc = view.gait[p.id] || 0;
+      let ng = gc + (gt - gc) * gk;
+      if (ng < 0.01 && !gt) ng = 0;
+      view.gait[p.id] = ng;
     });
     draw(ts);
     updateHud();
@@ -1095,7 +1153,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     }
     if (s.state === 'playing' && resultShown) {
       resultShown = false; endedAt = 0; feed = [];
-      view.pos = {}; view.results = null; view.result = null; view.walk = {}; view.moving = {};
+      view.pos = {}; view.results = null; view.result = null; view.walk = {}; view.moving = {}; view.gait = {};
       const r = document.getElementById('hudResult');
       if (r) { r.classList.add('hidden'); r.innerHTML = ''; }
     }
@@ -1124,9 +1182,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     view.players.forEach(p => {
       seen.add(p.id);
       const cur = view.pos[p.id];
-      if (!cur || cur.f !== p.f || Math.hypot(p.x - cur.x, p.y - cur.y) > 80) view.pos[p.id] = { x: p.x, y: p.y, f: p.f };
+      const lim = p.id === meId ? 140 : 80;
+      if (!cur || cur.f !== p.f || Math.hypot(p.x - cur.x, p.y - cur.y) > lim) view.pos[p.id] = { x: p.x, y: p.y, f: p.f };
     });
-    Object.keys(view.pos).forEach(id => { if (!seen.has(id)) { delete view.pos[id]; delete view.walk[id]; delete view.moving[id]; } });
+    Object.keys(view.pos).forEach(id => { if (!seen.has(id)) { delete view.pos[id]; delete view.walk[id]; delete view.moving[id]; delete view.gait[id]; } });
     if (s.results) {
       view.results = s.results;
       if (!resultShown) { resultShown = true; endedAt = Date.now(); renderResult(); }
