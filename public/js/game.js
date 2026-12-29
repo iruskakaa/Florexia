@@ -1108,12 +1108,19 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
           if (!hitsWall(fl, nx, cur.y, 13)) cur.x = nx;
           if (!hitsWall(fl, cur.x, ny, 13)) cur.y = ny;
         }
+        // Sunucu ile aradaki farkı yavaşça kapat; asla geri sıçrama yapma.
         const err = Math.hypot(p.x - cur.x, p.y - cur.y);
         if (err > 140) { cur.x = p.x; cur.y = p.y; }
-        else if (!hasInput && err > 1.5) {
-          const ck = Math.min(1, dt * 6);
-          cur.x += (p.x - cur.x) * ck;
-          cur.y += (p.y - cur.y) * ck;
+        else if (hasInput) {
+          if (err > 60) {
+            const cs = Math.min(err, 70 * dt);
+            cur.x += (p.x - cur.x) / err * cs;
+            cur.y += (p.y - cur.y) / err * cs;
+          }
+        } else if (err > 1.5) {
+          const cs = Math.min(err, Math.max(err * Math.min(1, dt * 8), 40 * dt));
+          cur.x += (p.x - cur.x) / err * cs;
+          cur.y += (p.y - cur.y) / err * cs;
         }
         view.moving[p.id] = hasInput;
       } else {

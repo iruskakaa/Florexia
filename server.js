@@ -102,7 +102,7 @@ function ensureBadgeVotePeriod(type) {
 }
 const ROOM_MAX = 10;
 const GAME_TIME = 8 * 60 * 1000;
-const MEETING_TIME = Number(process.env.MEETING_TIME_MS) || 150 * 1000;
+const MEETING_TIME = Number(process.env.MEETING_TIME_MS) || 60 * 1000;
 
 app.use(express.json({ limit: '20mb' }));
 
@@ -1610,7 +1610,12 @@ function broadcastLobby(room) {
   if (room) io.to('room:' + room.code).emit('lobby', lobbyView(room));
 }
 function stepLobby(room) {
-  const dt = 0.05, R = 13, sp = 150 * dt;
+  const tnow = Date.now();
+  let dt = room._lobbyAt ? (tnow - room._lobbyAt) / 1000 : 0.05;
+  room._lobbyAt = tnow;
+  if (!(dt > 0)) dt = 0.05;
+  dt = Math.min(dt, 0.25);
+  const R = 13, sp = 150 * dt;
   if (!room.lobby) return;
   for (const [id, p] of Object.entries(room.lobby)) {
     const inp = room.inputs[id];
@@ -1988,43 +1993,56 @@ function finishGame(room, winner, reason) {
 
 function stepGame(room) {
   const g = room.game;
+  // Gerçek geçen süre: zamanlayıcı gecikse bile hız ve mesafe doğru kalır.
+  const tnow = Date.now();
+  let dt = g._stepAt ? (tnow - g._stepAt) / 1000 : 0.05;
+  g._stepAt = tnow;
+  if (!(dt > 0)) dt = 0.05;
+  dt = Math.min(dt, 0.25);
   // Toplantı sırasında oyun duraklar; oyun süresi de durur.
   if (g.meeting) {
-    g.endsAt += 50;
+    g.endsAt += dt * 1000;
     if (now() >= g.meeting.endsAt) finishMeeting(room);
     return;
   }
-  const dt = 0.05;
   const fl = MAPS.floors;
   const R = 13;
-  for (const [id, p] of Object.entries(g.players)) {
-    const inp = room.inputs[id];
-    if (p.cd > 0) p.cd = Math.max(0, p.cd - dt);
-    if (p.stairCd > 0) p.stairCd = Math.max(0, p.stairCd - dt);
-    let dx = 0, dy = 0;
-    if (inp) {
-      if (inp.up) dy -= 1;
-      if (inp.down) dy += 1;
-      if (inp.left) dx -= 1;
-      if (inp.right) dx += 1;
-    }
-    if (dx || dy) {
-      const len = Math.hypot(dx, dy) || 1;
-      const sp = (p.alive ? 145 : 175) * dt;
-      const nx = p.x + (dx / len) * sp;
-      const ny = p.y + (dy / len) * sp;
-      if (!hitsWall(fl[p.f], nx, p.y, R)) p.x = nx;
-      if (!hitsWall(fl[p.f], p.x, ny, R)) p.y = ny;
-    }
-    if (p.stairCd <= 0) {
-      for (const s of fl[p.f].stairs) {
-        if (p.x > s.x + 2 && p.x < s.x + s.w - 2 && p.y > s.y + 2 && p.y < s.y + s.h - 2) {
-          p.f = s.to; p.x = s.tx; p.y = s.ty; p.stairCd = 1.6;
-          io.to('room:' + room.code).emit('gameev', { type: 'stairs', by: id });
-          break;
+  // Uzun karelerde duvardan geçmemek için hareketi 50 ms'lik küçük adımlara böl.
+  const steps = Math.max(1, Math.ceil(dt / 0.05));
+  const sdt = dt / steps;
+  for (let s = 0; s < steps; s++) {
+    for (const [id, p] of Object.entries(g.players)) {
+      const inp = room.inputs[id];
+      if (p.cd > 0) p.cd = Math.max(0, p.cd - sdt);
+      if (p.stairCd > 0) p.stairCd = Math.max(0, p.stairCd - sdt);
+      let dx = 0, dy = 0;
+      if (inp) {
+        if (inp.up) dy -= 1;
+        if (inp.down) dy += 1;
+        if (inp.left) dx -= 1;
+        if (inp.right) dx += 1;
+      }
+      if (dx || dy) {
+        const len = Math.hypot(dx, dy) || 1;
+        const sp = (p.alive ? 145 : 175) * sdt;
+        const nx = p.x + (dx / len) * sp;
+        const ny = p.y + (dy / len) * sp;
+        if (!hitsWall(fl[p.f], nx, p.y, R)) p.x = nx;
+        if (!hitsWall(fl[p.f], p.x, ny, R)) p.y = ny;
+      }
+      if (p.stairCd <= 0) {
+        for (const s2 of fl[p.f].stairs) {
+          if (p.x > s2.x + 2 && p.x < s2.x + s2.w - 2 && p.y > s2.y + 2 && p.y < s2.y + s2.h - 2) {
+            p.f = s2.to; p.x = s2.tx; p.y = s2.ty; p.stairCd = 1.6;
+            io.to('room:' + room.code).emit('gameev', { type: 'stairs', by: id });
+            break;
+          }
         }
       }
     }
+  }
+  for (const [id, p] of Object.entries(g.players)) {
+    const inp = room.inputs[id];
     if (inp && inp.action) {
       inp.action = false;
       if (p.alive && p.cd <= 0) doAction(room, id, p);

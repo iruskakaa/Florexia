@@ -673,12 +673,19 @@
           if (!hitsWall(nx, my.y, 13)) my.x = nx;
           if (!hitsWall(my.x, ny, 13)) my.y = ny;
         }
+        // Sunucu ile aradaki farkı yavaşça kapat; asla geri sıçrama yapma.
         const err = Math.hypot(my.tx - my.x, my.ty - my.y);
         if (err > 140) { my.x = my.tx; my.y = my.ty; walk[meId] = 0; }
-        else if (!hasInput && err > 22) {
-          const fk = Math.min(1, dt * 6);
-          my.x += (my.tx - my.x) * fk;
-          my.y += (my.ty - my.y) * fk;
+        else if (hasInput) {
+          if (err > 60) {
+            const cs = Math.min(err, 70 * dt);
+            my.x += (my.tx - my.x) / err * cs;
+            my.y += (my.ty - my.y) / err * cs;
+          }
+        } else if (err > 1.5) {
+          const cs = Math.min(err, Math.max(err * Math.min(1, dt * 8), 40 * dt));
+          my.x += (my.tx - my.x) / err * cs;
+          my.y += (my.ty - my.y) / err * cs;
         }
         moving[meId] = hasInput;
         if (moving[meId]) walk[meId] = (walk[meId] || 0) + dt * 8;
