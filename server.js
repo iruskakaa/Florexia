@@ -1934,9 +1934,15 @@ function doAction(room, id, p) {
     if (best) {
       p.cd = 3;
       const t = g.players[best];
-      if (t && t.role === 'killer') p.heroKilledKiller = true;
       io.to('room:' + room.code).emit('gameev', { type: 'shot', by: id, x: t.x, y: t.y, f: t.f });
-      killPlayer(room, best, 'shot', id);
+      if (t && t.role === 'killer') {
+        p.heroKilledKiller = true;
+        killPlayer(room, best, 'shot', id);
+      } else {
+        // Şerif masumu vurursa: masum ölür, şerif de ölür, silahı düşer, oyun devam eder.
+        killPlayer(room, best, 'shot', id);
+        killPlayer(room, id, 'friendly', id);
+      }
     }
   }
 }
